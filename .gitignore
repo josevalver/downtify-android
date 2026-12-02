@@ -55,3 +55,8 @@ replay_pid*
 
 # Generated using ignr.py - github.com/Antrikshy/ignr.py
 
+
+# BEGIN oh-my-opencode-slim worktrees
+.slim/worktrees/
+.slim/worktrees.json
+# END oh-my-opencode-slim worktrees

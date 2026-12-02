@@ -9,7 +9,7 @@ android {
     namespace = "com.henriquesebastiao.downtify"
 
     defaultConfig {
-        applicationId = "com.henriquesebastiao.downtify"
+        applicationId = "com.josevalver.downtify"
         versionCode = 8
         versionName = "0.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
