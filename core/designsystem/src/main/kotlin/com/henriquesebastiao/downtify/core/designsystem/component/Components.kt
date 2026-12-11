@@ -55,6 +55,7 @@ fun SectionHeader(
     subtitle: String? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    actionEnabled: Boolean = true,
 ) {
     Row(
         modifier = modifier.fillMaxWidth().padding(start = Spacing.screen, end = Spacing.xs),
@@ -75,7 +76,7 @@ fun SectionHeader(
             }
         }
         if (actionLabel != null && onAction != null) {
-            TextButton(onClick = onAction) { Text(actionLabel) }
+            TextButton(onClick = onAction, enabled = actionEnabled) { Text(actionLabel) }
         }
     }
 }

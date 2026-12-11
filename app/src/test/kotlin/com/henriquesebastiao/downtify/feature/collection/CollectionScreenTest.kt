@@ -41,6 +41,7 @@ class CollectionScreenTest {
         onShuffle: () -> Unit = {},
         onToggleOffline: () -> Unit = {},
         onToggleFavorite: () -> Unit = {},
+        onDownloadMissing: () -> Unit = {},
     ) {
         compose.setContent {
             DowntifyTheme {
@@ -53,6 +54,7 @@ class CollectionScreenTest {
                     onShuffle = onShuffle,
                     onToggleOffline = onToggleOffline,
                     onToggleFavorite = onToggleFavorite,
+                    onDownloadMissing = onDownloadMissing,
                 )
             }
         }
@@ -162,6 +164,40 @@ class CollectionScreenTest {
             ),
         )
         compose.onNodeWithText("Try again").assertExists()
+    }
+
+    @Test
+    fun downloadMissingChipShowsWhenExternalRowsExist() {
+        val remote = remoteSong("Harbor Echoes")
+        show(mergedState(remote))
+        compose.onNodeWithText("Download 1 missing song").assertExists()
+    }
+
+    @Test
+    fun downloadMissingChipHidesWhenDiscoverIsNull() {
+        show(state.copy(kind = CollectionKind.Album, discover = null))
+        compose.onNodeWithText("Download 1 missing song").assertDoesNotExist()
+    }
+
+    @Test
+    fun downloadMissingChipHidesWhenDiscoverFailed() {
+        show(
+            state.copy(
+                kind = CollectionKind.Album,
+                tracks = emptyList(),
+                discover = AlbumDiscoverState.Failed(null),
+            ),
+        )
+        compose.onNodeWithText("Download 1 missing song").assertDoesNotExist()
+    }
+
+    @Test
+    fun downloadMissingChipFiresActionOnClick() {
+        var fired = 0
+        val remote = remoteSong("Harbor Echoes")
+        show(mergedState(remote), onDownloadMissing = { fired++ })
+        compose.onNodeWithText("Download 1 missing song").performClick()
+        assertEquals(1, fired)
     }
 
     @Test

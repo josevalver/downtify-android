@@ -81,8 +81,13 @@ fun ArtistRoute(
     viewModel: ArtistViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val downloadAllBusy by viewModel.discoverActions.downloadAllBusy.collectAsStateWithLifecycle()
+    val downloadAllError by viewModel.discoverActions.downloadAllError.collectAsStateWithLifecycle()
     ArtistScreen(
-        state = state,
+        state = state.copy(
+            discoverDownloadBusy = downloadAllBusy,
+            discoverDownloadError = downloadAllError,
+        ),
         onBack = onBack,
         onAlbum = onAlbum,
         onOpenLink = onOpenLink,
@@ -97,6 +102,7 @@ fun ArtistRoute(
             onMoveToTrash = LocalMoveToTrash.current,
         ),
         discoverActions = viewModel.discoverActions,
+        onDownloadAll = viewModel.discoverActions::downloadAll,
         modifier = modifier,
     )
 }
@@ -119,6 +125,7 @@ fun ArtistScreen(
     modifier: Modifier = Modifier,
     trackActions: TrackActions = TrackActions(),
     discoverActions: ArtistViewModel.DiscoverActions = ArtistViewModel.DiscoverActions(),
+    onDownloadAll: () -> Unit = {},
 ) {
     val covers = LocalCoverUrls.current
     Scaffold(
@@ -226,6 +233,9 @@ fun ArtistScreen(
                             actions = discoverActions,
                             onOpenLink = onOpenLink,
                             onSimilar = onSimilar,
+                            onDownloadAll = onDownloadAll,
+                            downloadAllBusy = state.discoverDownloadBusy,
+                            downloadAllError = state.discoverDownloadError,
                             modifier = Modifier.padding(top = Spacing.lg),
                         )
                     }
@@ -272,20 +282,36 @@ private fun DiscoverSection(
     actions: ArtistViewModel.DiscoverActions,
     onOpenLink: (String) -> Unit,
     onSimilar: (String, String) -> Unit,
+    onDownloadAll: () -> Unit,
+    downloadAllBusy: Boolean = false,
+    downloadAllError: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val header = when (state) {
         is ArtistDiscoverState.Idle,
         is ArtistDiscoverState.Loading,
-        is ArtistDiscoverState.Ready,
-        -> {
-            val remoteName = (state as? ArtistDiscoverState.Ready)?.discover?.remoteName
-            val sub = if (remoteName != null && remoteName != artistName) remoteName else null
+        -> Quad(
+            title = stringResource(R.string.artist_more_from),
+            subtitle = null,
+            actionLabel = null,
+            onAction = null,
+        )
+
+        is ArtistDiscoverState.Ready -> {
+            val remoteName = state.discover.remoteName
+            val sub = if (remoteName != artistName) remoteName else null
+            val hasContent = state.songs.isNotEmpty() || state.discover.albums.isNotEmpty()
             Quad(
                 title = stringResource(R.string.artist_more_from),
                 subtitle = sub,
-                actionLabel = null,
-                onAction = null,
+                actionLabel = if (hasContent) {
+                    stringResource(
+                        if (downloadAllBusy) R.string.artist_downloading_all else R.string.artist_download_all,
+                    )
+                } else {
+                    null
+                },
+                onAction = if (hasContent) onDownloadAll else null,
             )
         }
 
@@ -303,7 +329,16 @@ private fun DiscoverSection(
             subtitle = header.subtitle,
             actionLabel = header.actionLabel,
             onAction = header.onAction,
+            actionEnabled = !downloadAllBusy,
         )
+        if (state is ArtistDiscoverState.Ready && downloadAllError) {
+            Text(
+                text = stringResource(R.string.artist_download_all_failed),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = Spacing.screen),
+            )
+        }
         when (state) {
             is ArtistDiscoverState.Idle,
             is ArtistDiscoverState.Loading,

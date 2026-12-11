@@ -12,6 +12,7 @@ import com.henriquesebastiao.downtify.core.model.CatalogSource
 import com.henriquesebastiao.downtify.core.model.RemoteAlbum
 import com.henriquesebastiao.downtify.core.model.RemoteSong
 import com.henriquesebastiao.downtify.ui.common.PreviewData
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,7 +50,7 @@ class ArtistScreenTest {
         releaseType = "Album",
     )
 
-    private fun show(state: ArtistUiState) {
+    private fun show(state: ArtistUiState, onDownloadAll: () -> Unit = {}) {
         compose.setContent {
             DowntifyTheme {
                 ArtistScreen(
@@ -62,6 +63,7 @@ class ArtistScreenTest {
                     onPlayOrPause = {},
                     onShuffle = {},
                     discoverActions = ArtistViewModel.DiscoverActions(),
+                    onDownloadAll = onDownloadAll,
                 )
             }
         }
@@ -112,6 +114,75 @@ class ArtistScreenTest {
             ),
         )
         compose.onNodeWithText("Try again").assertExists()
+    }
+
+    @Test
+    fun downloadAllButtonShowsWhenSectionIsReady() {
+        val discover = ArtistDiscover(
+            remoteName = artist.name,
+            coverUrl = null,
+            songs = listOf(remoteSong),
+            albums = listOf(remoteAlbum),
+        )
+        val rows = listOf(DiscoverSongRow(remoteSong, job = null, isPlaying = false, isResolving = false))
+        show(
+            ArtistUiState(
+                loading = false,
+                artist = artist.copy(albums = emptyList(), tracks = emptyList()),
+                songs = emptyList(),
+                discover = ArtistDiscoverState.Ready(discover, rows, emptyMap()),
+            ),
+        )
+        compose.onNodeWithText("Download all").assertExists()
+    }
+
+    @Test
+    fun downloadAllButtonFiresActionOnClick() {
+        var fired = 0
+        val discover = ArtistDiscover(
+            remoteName = artist.name,
+            coverUrl = null,
+            songs = listOf(remoteSong),
+            albums = emptyList(),
+        )
+        val rows = listOf(DiscoverSongRow(remoteSong, job = null, isPlaying = false, isResolving = false))
+        show(
+            ArtistUiState(
+                loading = false,
+                artist = artist.copy(albums = emptyList(), tracks = emptyList()),
+                songs = emptyList(),
+                discover = ArtistDiscoverState.Ready(discover, rows, emptyMap()),
+            ),
+            onDownloadAll = { fired++ },
+        )
+        compose.onNodeWithText("Download all").performClick()
+        assertEquals(1, fired)
+    }
+
+    @Test
+    fun downloadAllButtonIsHiddenWhenDiscoverIsNull() {
+        show(
+            ArtistUiState(
+                loading = false,
+                artist = artist.copy(albums = emptyList(), tracks = emptyList()),
+                songs = emptyList(),
+                discover = null,
+            ),
+        )
+        compose.onNodeWithText("Download all").assertDoesNotExist()
+    }
+
+    @Test
+    fun downloadAllButtonIsHiddenWhenDiscoverFailed() {
+        show(
+            ArtistUiState(
+                loading = false,
+                artist = artist.copy(albums = emptyList(), tracks = emptyList()),
+                songs = emptyList(),
+                discover = ArtistDiscoverState.Failed(null),
+            ),
+        )
+        compose.onNodeWithText("Download all").assertDoesNotExist()
     }
 
     @Test

@@ -134,6 +134,13 @@
     <string name="artist_more_from_failed">Неуспешно зареждане на още от %1$s</string>
     <string name="artist_more_from_empty">Няма повече песни или албуми от %1$s</string>
     <string name="album_external_failed">Неуспешно зареждане на целия албум</string>
+    <plurals name="album_download_missing">
+        <item quantity="one">Изтегли %d липсваща песен</item>
+        <item quantity="other">Изтегли %d липсващи песни</item>
+    </plurals>
+    <string name="artist_download_all">Изтегли всички</string>
+    <string name="artist_downloading_all">Изтегляне…</string>
+    <string name="artist_download_all_failed">Неуспешно изтегляне на всички</string>
 
     <!-- Search -->
     <string name="search_placeholder">Търси или постави линк от Spotify или YouTube</string>

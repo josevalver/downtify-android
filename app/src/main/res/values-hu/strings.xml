@@ -134,6 +134,13 @@
     <string name="artist_more_from_failed">Nem sikerült többet betölteni %1$s-tól</string>
     <string name="artist_more_from_empty">Nincs több dal vagy album %1$s-tól</string>
     <string name="album_external_failed">Nem sikerült betölteni a teljes albumot</string>
+    <plurals name="album_download_missing">
+        <item quantity="one">%d hiányzó dal letöltése</item>
+        <item quantity="other">%d hiányzó dal letöltése</item>
+    </plurals>
+    <string name="artist_download_all">Összes letöltése</string>
+    <string name="artist_downloading_all">Letöltés…</string>
+    <string name="artist_download_all_failed">Nem sikerült az összes letöltése</string>
 
     <!-- Search -->
     <string name="search_placeholder">Keress, vagy illessz be Spotify- vagy YouTube-linket</string>

@@ -63,6 +63,7 @@ data class CollectionUiState(
     val favoriteError: Boolean = false,
     /** Full album tracklist from the server, merged with local tracks. */
     val discover: AlbumDiscoverState? = null,
+    val discoverBusy: Boolean = false,
     val streamVideoId: String? = null,
 ) {
     val durationSeconds: Double get() = tracks.sumOf { it.duration }
@@ -312,6 +313,11 @@ class CollectionViewModel @Inject constructor(
         songsProvider = {
             (uiState.value.discover as? AlbumDiscoverState.Ready)?.discover?.tracks.orEmpty()
         },
+        externalSongsProvider = {
+            (uiState.value.discover as? AlbumDiscoverState.Ready)?.rows.orEmpty()
+                .filterIsInstance<AlbumRow.External>()
+                .map { it.song }
+        },
         streamVideoIdProvider = { uiState.value.streamVideoId },
         onRetry = { loadDiscover(uiState.value.title, uiState.value.artist) },
     )
@@ -324,9 +330,13 @@ class CollectionViewModel @Inject constructor(
         private val albumIdProvider: () -> String = { "" },
         private val albumTitleProvider: () -> String = { "" },
         private val songsProvider: () -> List<RemoteSong> = { emptyList() },
+        private val externalSongsProvider: () -> List<RemoteSong> = { emptyList() },
         private val streamVideoIdProvider: () -> String? = { null },
         private val onRetry: () -> Unit = {},
     ) {
+        private val mutableDownloadMissingBusy = MutableStateFlow(false)
+        val downloadMissingBusy = mutableDownloadMissingBusy.asStateFlow()
+
         fun retry() = onRetry()
 
         fun playRemote(song: RemoteSong) {
@@ -358,6 +368,24 @@ class CollectionViewModel @Inject constructor(
                     throw e
                 } catch (_: Exception) {
                     // The queue will show no progress; the user can retry from the row menu.
+                }
+            }
+        }
+
+        fun downloadMissing() {
+            val repo = catalog ?: return
+            val songs = externalSongsProvider()
+            if (songs.isEmpty()) return
+            mutableDownloadMissingBusy.value = true
+            scope.launch {
+                try {
+                    repo.download(songs)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // The queue will show no progress; the user can retry from the row menu.
+                } finally {
+                    mutableDownloadMissingBusy.value = false
                 }
             }
         }

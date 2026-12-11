@@ -32,6 +32,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
@@ -62,6 +63,8 @@ data class ArtistUiState(
     val likedIds: Set<String> = emptySet(),
     /** Null when the server is library-only: the whole "More from" section is hidden. */
     val discover: ArtistDiscoverState? = null,
+    val discoverDownloadBusy: Boolean = false,
+    val discoverDownloadError: Boolean = false,
     val streamVideoId: String? = null,
     val resolvingStreamId: String? = null,
 )
@@ -222,6 +225,9 @@ class ArtistViewModel @Inject constructor(
         songsProvider = {
             (uiState.value.discover as? ArtistDiscoverState.Ready)?.discover?.songs.orEmpty()
         },
+        albumsProvider = {
+            (uiState.value.discover as? ArtistDiscoverState.Ready)?.discover?.albums.orEmpty()
+        },
         streamVideoIdProvider = { uiState.value.streamVideoId },
         onRetry = ::loadDiscover,
     )
@@ -234,9 +240,15 @@ class ArtistViewModel @Inject constructor(
         private val artistIdProvider: () -> String = { "" },
         private val artistNameProvider: () -> String? = { null },
         private val songsProvider: () -> List<RemoteSong> = { emptyList() },
+        private val albumsProvider: () -> List<RemoteAlbum> = { emptyList() },
         private val streamVideoIdProvider: () -> String? = { null },
         private val onRetry: (String) -> Unit = {},
     ) {
+        private val mutableDownloadAllBusy = MutableStateFlow(false)
+        val downloadAllBusy = mutableDownloadAllBusy.asStateFlow()
+        private val mutableDownloadAllError = MutableStateFlow(false)
+        val downloadAllError = mutableDownloadAllError.asStateFlow()
+
         fun retry() {
             val name = artistNameProvider() ?: return
             onRetry(name)
@@ -284,6 +296,39 @@ class ArtistViewModel @Inject constructor(
                     throw e
                 } catch (_: Exception) {
                     // Same as [download]: the queue is the source of truth.
+                }
+            }
+        }
+
+        fun downloadAll() {
+            val repo = catalog ?: return
+            val songs = songsProvider()
+            val albums = albumsProvider()
+            if (songs.isEmpty() && albums.isEmpty()) return
+            mutableDownloadAllBusy.value = true
+            mutableDownloadAllError.value = false
+            scope.launch {
+                try {
+                    if (songs.isNotEmpty()) {
+                        val result = repo.download(songs)
+                        if (result !is ServerResult.Ok) {
+                            mutableDownloadAllError.value = true
+                            return@launch
+                        }
+                    }
+                    albums.forEach { album ->
+                        val result = repo.downloadAlbum(album)
+                        if (result !is ServerResult.Ok) {
+                            mutableDownloadAllError.value = true
+                            return@launch
+                        }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    mutableDownloadAllError.value = true
+                } finally {
+                    mutableDownloadAllBusy.value = false
                 }
             }
         }

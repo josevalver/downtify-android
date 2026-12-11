@@ -53,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -192,8 +193,13 @@ fun CollectionRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val favoriteBusy by viewModel.favoriteBusy.collectAsStateWithLifecycle()
     val favoriteError by viewModel.favoriteError.collectAsStateWithLifecycle()
+    val downloadMissingBusy by viewModel.discoverActions.downloadMissingBusy.collectAsStateWithLifecycle()
     CollectionScreen(
-        state = state.copy(favoriteBusy = favoriteBusy, favoriteError = favoriteError),
+        state = state.copy(
+            favoriteBusy = favoriteBusy,
+            favoriteError = favoriteError,
+            discoverBusy = downloadMissingBusy,
+        ),
         onBack = onBack,
         onArtist = onArtist,
         onPlay = viewModel::play,
@@ -202,6 +208,7 @@ fun CollectionRoute(
         onToggleOffline = viewModel::toggleOffline,
         onPlayRemote = viewModel.discoverActions::playRemote,
         onDownloadRemote = viewModel.discoverActions::download,
+        onDownloadMissing = viewModel.discoverActions::downloadMissing,
         onRetryDiscover = viewModel.discoverActions::retry,
         trackActions = TrackActions(
             onToggleLike = viewModel::toggleLike,
@@ -233,6 +240,7 @@ fun CollectionScreen(
     onToggleOffline: () -> Unit = {},
     onPlayRemote: (RemoteSong) -> Unit = {},
     onDownloadRemote: (RemoteSong) -> Unit = {},
+    onDownloadMissing: () -> Unit = {},
     onRetryDiscover: () -> Unit = {},
     trackActions: TrackActions = TrackActions(),
     onToggleFavorite: () -> Unit = {},
@@ -308,6 +316,7 @@ fun CollectionScreen(
                                 onPlayOrPause,
                                 onShuffle,
                                 onToggleOffline,
+                                onDownloadMissing,
                             )
                         }
                     }
@@ -369,6 +378,7 @@ private fun Header(
     onPlayOrPause: () -> Unit,
     onShuffle: () -> Unit,
     onToggleOffline: () -> Unit,
+    onDownloadMissing: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(
@@ -415,7 +425,7 @@ private fun Header(
             }
             Details(state)
         }
-        Actions(state, title, onPlayOrPause, onShuffle, onToggleOffline)
+        Actions(state, title, onPlayOrPause, onShuffle, onToggleOffline, onDownloadMissing)
     }
 }
 
@@ -444,10 +454,15 @@ private fun Actions(
     onPlayOrPause: () -> Unit,
     onShuffle: () -> Unit,
     onToggleOffline: () -> Unit,
+    onDownloadMissing: () -> Unit,
 ) {
     val playing = state.isCurrentContext && state.isPlaying
     val scheme = MaterialTheme.colorScheme
     var confirmRemove by remember { mutableStateOf(false) }
+    val readyDiscover = state.discover as? AlbumDiscoverState.Ready
+    val externalRows = readyDiscover?.rows?.filterIsInstance<AlbumRow.External>().orEmpty()
+    val pendingExternal = externalRows.filter { readyDiscover?.extras?.get(it.song.id)?.job == null }
+    val showDownloadMissing = state.kind == CollectionKind.Album && pendingExternal.isNotEmpty()
     Row(
         Modifier
             .fillMaxWidth()
@@ -455,6 +470,13 @@ private fun Actions(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
+        if (showDownloadMissing) {
+            DownloadMissingChip(
+                count = pendingExternal.size,
+                busy = state.discoverBusy,
+                onClick = onDownloadMissing,
+            )
+        }
         OfflineChip(
             offline = state.offline,
             enabled = state.tracks.isNotEmpty() || state.offline.kept,
@@ -532,6 +554,35 @@ private fun OfflineChip(offline: CollectionOffline, enabled: Boolean, onClick: (
                 tint = if (offline.kept) MaterialTheme.colorScheme.primary else LocalContentColor.current,
                 modifier = Modifier.size(FilterChipDefaults.IconSize),
             )
+        },
+        shape = CircleShape,
+        modifier = Modifier.heightIn(min = 40.dp),
+    )
+}
+
+/** Compact chip for the album action row: download every external song at once. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun DownloadMissingChip(count: Int, busy: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = false,
+        onClick = onClick,
+        enabled = !busy,
+        label = { Text(pluralStringResource(R.plurals.album_download_missing, count, count)) },
+        leadingIcon = {
+            if (busy) {
+                LoadingIndicator(
+                    color = LocalContentColor.current,
+                    modifier = Modifier.size(FilterChipDefaults.IconSize),
+                )
+            } else {
+                Icon(
+                    painterResource(DowntifyIcons.Downloads),
+                    contentDescription = null,
+                    tint = LocalContentColor.current,
+                    modifier = Modifier.size(FilterChipDefaults.IconSize),
+                )
+            }
         },
         shape = CircleShape,
         modifier = Modifier.heightIn(min = 40.dp),

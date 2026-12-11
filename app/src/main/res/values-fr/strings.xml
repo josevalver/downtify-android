@@ -136,6 +136,14 @@
     <string name="artist_more_from_failed">Impossible de charger plus de %1$s</string>
     <string name="artist_more_from_empty">Aucun morceau ni album supplémentaire pour %1$s</string>
     <string name="album_external_failed">Impossible de charger l\u2019album complet</string>
+    <plurals name="album_download_missing">
+        <item quantity="one">Télécharger %d titre manquant</item>
+        <item quantity="many">Télécharger les %d de titres manquants</item>
+        <item quantity="other">Télécharger les %d titres manquants</item>
+    </plurals>
+    <string name="artist_download_all">Tout télécharger</string>
+    <string name="artist_downloading_all">Téléchargement…</string>
+    <string name="artist_download_all_failed">Impossible de tout télécharger</string>
 
     <!-- Search -->
     <string name="search_placeholder">Recherchez ou collez un lien Spotify ou YouTube</string>
