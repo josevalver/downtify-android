@@ -35,6 +35,8 @@ The Artist screen shows songs and albums by that artist that are not in the serv
 
 On servers with `library_only: true`, the external music routes answer 409, so the app hides the section. The `library_only` field is returned by `GET /api/server/info` from 3.10.0.
 
+The same two routes (`GET /api/albums/search` and `GET /api/url/resolve`) also power the album page's merged tracklist, which fills in any songs the server doesn't have yet while keeping the album's original order.
+
 ### Podcast writes need the web session, not the device token
 
 `POST /api/podcasts/subscribe`, `PATCH`/`DELETE /api/podcasts/shows/{id}` and `DELETE /api/podcasts/episodes/{id}` need a signed-in browser session — any account, not a device token (`auth.py`'s `USER` rules for `/api/podcasts/`; a device token is always client scope, even for an admin account). Reads (shows, episodes, search, resolve, downloads, playback progress) work with the device token. For writes the app signs in through `POST /api/auth/login` with the account password, keeps the returned `downtify_session` cookie encrypted on the phone, and sends the cookie (with `Origin`) instead of a Bearer token — the same session the web page uses. It does not ask for or use admin endpoints. The cost is a password entry per session; a device-scoped "may manage podcasts" permission, or an account-level switch, would remove that. `DELETE /api/podcasts/episodes/{id}` (remove a downloaded file) stays out: the app still leaves downloads to the server's retention rules.

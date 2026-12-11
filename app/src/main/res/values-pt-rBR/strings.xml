@@ -135,6 +135,7 @@
     <string name="artist_more_from">Mais de</string>
     <string name="artist_more_from_failed">Não foi possível carregar mais de %1$s</string>
     <string name="artist_more_from_empty">Nenhuma música ou álbum adicional encontrado para %1$s</string>
+    <string name="album_external_failed">Não foi possível carregar o álbum completo</string>
 
     <!-- Search -->
     <string name="search_placeholder">Busque ou cole um link do Spotify ou do YouTube</string>

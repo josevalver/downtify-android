@@ -134,6 +134,7 @@
     <string name="artist_more_from">More from</string>
     <string name="artist_more_from_failed">Couldn\u0027t load more from %1$s</string>
     <string name="artist_more_from_empty">No more songs or albums found for %1$s</string>
+    <string name="album_external_failed">Couldn\u0027t load the full album</string>
 
     <!-- Search -->
     <string name="search_placeholder">Search, or paste a Spotify or YouTube link</string>

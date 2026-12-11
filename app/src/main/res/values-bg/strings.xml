@@ -133,6 +133,7 @@
     <string name="artist_more_from">Още от</string>
     <string name="artist_more_from_failed">Неуспешно зареждане на още от %1$s</string>
     <string name="artist_more_from_empty">Няма повече песни или албуми от %1$s</string>
+    <string name="album_external_failed">Неуспешно зареждане на целия албум</string>
 
     <!-- Search -->
     <string name="search_placeholder">Търси или постави линк от Spotify или YouTube</string>
