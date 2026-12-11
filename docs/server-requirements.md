@@ -25,6 +25,16 @@ Deleting library files stays out: the contract answers `403` for devices, so the
 
 The web UI's album search exists in the server's code (`api.py`, `search_albums_endpoint`) and the reference only mentions it in passing (`search_albums` preference). The app uses it for the albums under "Not in your library yet". It answers `[]` when the user turned album search off, which the app shows as "no albums". Worth a section in the reference, with the album summary's fields.
 
+### Artist page "More from" uses three undocumented web routes
+
+The Artist screen shows songs and albums by that artist that are not in the server's library. It uses three web routes that exist in server 3.10.0 but are not listed in the API reference's "Mobile API (v1)" device list:
+
+- `GET /api/artists/search?query=<name>` — returns up to 10 YouTube Music channels.
+- `GET /api/artists/top_songs/url?url=<artist URL>` — returns the artist's top songs.
+- `GET /api/url/resolve?url=<artist URL>` — returns the artist's full discography (slow for prolific artists).
+
+On servers with `library_only: true`, the external music routes answer 409, so the app hides the section. The `library_only` field is returned by `GET /api/server/info` from 3.10.0.
+
 ### Podcast writes need the web session, not the device token
 
 `POST /api/podcasts/subscribe`, `PATCH`/`DELETE /api/podcasts/shows/{id}` and `DELETE /api/podcasts/episodes/{id}` need a signed-in browser session — any account, not a device token (`auth.py`'s `USER` rules for `/api/podcasts/`; a device token is always client scope, even for an admin account). Reads (shows, episodes, search, resolve, downloads, playback progress) work with the device token. For writes the app signs in through `POST /api/auth/login` with the account password, keeps the returned `downtify_session` cookie encrypted on the phone, and sends the cookie (with `Origin`) instead of a Bearer token — the same session the web page uses. It does not ask for or use admin endpoints. The cost is a password entry per session; a device-scoped "may manage podcasts" permission, or an account-level switch, would remove that. `DELETE /api/podcasts/episodes/{id}` (remove a downloaded file) stays out: the app still leaves downloads to the server's retention rules.
