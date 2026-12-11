@@ -170,13 +170,13 @@ class CollectionScreenTest {
     fun downloadMissingChipShowsWhenExternalRowsExist() {
         val remote = remoteSong("Harbor Echoes")
         show(mergedState(remote))
-        compose.onNodeWithText("Download 1 missing song").assertExists()
+        compose.onNodeWithText("Download missing · 1").assertExists()
     }
 
     @Test
     fun downloadMissingChipHidesWhenDiscoverIsNull() {
         show(state.copy(kind = CollectionKind.Album, discover = null))
-        compose.onNodeWithText("Download 1 missing song").assertDoesNotExist()
+        compose.onNodeWithText("Download missing · 1").assertDoesNotExist()
     }
 
     @Test
@@ -188,7 +188,7 @@ class CollectionScreenTest {
                 discover = AlbumDiscoverState.Failed(null),
             ),
         )
-        compose.onNodeWithText("Download 1 missing song").assertDoesNotExist()
+        compose.onNodeWithText("Download missing · 1").assertDoesNotExist()
     }
 
     @Test
@@ -196,7 +196,7 @@ class CollectionScreenTest {
         var fired = 0
         val remote = remoteSong("Harbor Echoes")
         show(mergedState(remote), onDownloadMissing = { fired++ })
-        compose.onNodeWithText("Download 1 missing song").performClick()
+        compose.onNodeWithText("Download missing · 1").performClick()
         assertEquals(1, fired)
     }
 

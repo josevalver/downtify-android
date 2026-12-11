@@ -134,10 +134,7 @@
     <string name="artist_more_from_failed">%1$s\'tan daha fazlası yüklenemedi</string>
     <string name="artist_more_from_empty">%1$s için başka şarkı veya albüm bulunamadı</string>
     <string name="album_external_failed">Tam albüm yüklenemedi</string>
-    <plurals name="album_download_missing">
-        <item quantity="one">%d eksik şarkıyı indir</item>
-        <item quantity="other">%d eksik şarkıyı indir</item>
-    </plurals>
+    <string name="album_download_missing">Eksikleri indir</string>
     <string name="artist_download_all">Tümünü indir</string>
     <string name="artist_downloading_all">İndiriliyor…</string>
     <string name="artist_download_all_failed">Tümü indirilemedi</string>

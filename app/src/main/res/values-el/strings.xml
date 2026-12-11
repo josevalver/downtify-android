@@ -134,10 +134,7 @@
     <string name="artist_more_from_failed">Δεν ήταν δυνατή η φόρτωση περισσοτέρων από %1$s</string>
     <string name="artist_more_from_empty">Δεν βρέθηκαν άλλα τραγούδια ή άλμπουμ για %1$s</string>
     <string name="album_external_failed">Δεν ήταν δυνατή η φόρτωση του πλήρους άλμπουμ</string>
-    <plurals name="album_download_missing">
-        <item quantity="one">Λήψη %d λείποντος τραγουδιού</item>
-        <item quantity="other">Λήψη %d λειπόντων τραγουδιών</item>
-    </plurals>
+    <string name="album_download_missing">Λήψη λειπόντων</string>
     <string name="artist_download_all">Λήψη όλων</string>
     <string name="artist_downloading_all">Γίνεται λήψη…</string>
     <string name="artist_download_all_failed">Δεν ήταν δυνατή η λήψη όλων</string>

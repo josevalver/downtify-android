@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -312,6 +313,7 @@ private fun DiscoverSection(
                     null
                 },
                 onAction = if (hasContent) onDownloadAll else null,
+                actionIcon = if (hasContent) painterResource(DowntifyIcons.Downloads) else null,
             )
         }
 
@@ -330,6 +332,8 @@ private fun DiscoverSection(
             actionLabel = header.actionLabel,
             onAction = header.onAction,
             actionEnabled = !downloadAllBusy,
+            actionIcon = header.actionIcon,
+            actionLoading = downloadAllBusy,
         )
         if (state is ArtistDiscoverState.Ready && downloadAllError) {
             Text(
@@ -369,6 +373,7 @@ private data class Quad(
     val subtitle: String?,
     val actionLabel: String?,
     val onAction: (() -> Unit)?,
+    val actionIcon: Painter? = null,
 )
 
 @Composable

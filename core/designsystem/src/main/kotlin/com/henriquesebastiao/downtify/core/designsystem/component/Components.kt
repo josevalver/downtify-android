@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -48,6 +51,7 @@ fun DowntifyLogo(modifier: Modifier = Modifier, size: Dp = 32.dp) {
 }
 
 /** A section title (titleLarge) with an optional subtitle and text action ("See all"). */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SectionHeader(
     title: String,
@@ -56,6 +60,8 @@ fun SectionHeader(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     actionEnabled: Boolean = true,
+    actionIcon: Painter? = null,
+    actionLoading: Boolean = false,
 ) {
     Row(
         modifier = modifier.fillMaxWidth().padding(start = Spacing.screen, end = Spacing.xs),
@@ -76,7 +82,19 @@ fun SectionHeader(
             }
         }
         if (actionLabel != null && onAction != null) {
-            TextButton(onClick = onAction, enabled = actionEnabled) { Text(actionLabel) }
+            TextButton(onClick = onAction, enabled = actionEnabled) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (actionLoading) {
+                        LoadingIndicator(Modifier.size(18.dp))
+                    } else if (actionIcon != null) {
+                        Icon(actionIcon, contentDescription = null, modifier = Modifier.size(18.dp))
+                    }
+                    Text(actionLabel)
+                }
+            }
         }
     }
 }

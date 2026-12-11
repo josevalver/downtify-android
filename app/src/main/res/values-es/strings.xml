@@ -136,11 +136,7 @@
     <string name="artist_more_from_failed">No se pudieron cargar más de %1$s</string>
     <string name="artist_more_from_empty">No se encontraron más canciones ni álbumes de %1$s</string>
     <string name="album_external_failed">No se pudo cargar el álbum completo</string>
-    <plurals name="album_download_missing">
-        <item quantity="one">Descargar %d canción faltante</item>
-        <item quantity="many">Descargar las %d de canciones faltantes</item>
-        <item quantity="other">Descargar las %d canciones faltantes</item>
-    </plurals>
+    <string name="album_download_missing">Descargar faltantes</string>
     <string name="artist_download_all">Descargar todo</string>
     <string name="artist_downloading_all">Descargando…</string>
     <string name="artist_download_all_failed">No se pudo descargar todo</string>
