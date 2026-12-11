@@ -20,6 +20,15 @@ android {
     // with the debug key: it installs, but can't be updated by a release signed with the real key.
     val releaseKeystore = providers.environmentVariable("DOWNTIFY_KEYSTORE_FILE").orNull
     signingConfigs {
+        // Debug builds sign with a stable key committed in the fork: the default
+        // ~/.android/debug.keystore differs per machine, and an APK signed elsewhere
+        // can't replace an installed build (INSTALL_FAILED_UPDATE_INCOMPATIBLE).
+        create("debugStable") {
+            storeFile = rootProject.file("keystores/debug.keystore")
+            storePassword = "android"
+            keyAlias = "downtifydebug"
+            keyPassword = "android"
+        }
         if (releaseKeystore != null) {
             create("release") {
                 storeFile = file(releaseKeystore)
@@ -33,6 +42,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            signingConfig = signingConfigs.getByName("debugStable")
         }
         release {
             isMinifyEnabled = true
