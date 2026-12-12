@@ -137,6 +137,7 @@
     <string name="album_add_missing">Προσθήκη λειπόντων</string>
     <string name="artist_add_all">Προσθήκη καλλιτέχνη</string>
     <string name="artist_adding_all">Προσθήκη…</string>
+    <string name="artist_added_to_server">Προστέθηκε στον διακομιστή</string>
     <string name="artist_add_all_failed">Δεν ήταν δυνατή η προσθήκη όλων</string>
 
     <!-- Search -->

@@ -137,6 +137,7 @@
     <string name="album_add_missing">Hiányzók hozzáadása</string>
     <string name="artist_add_all">Előadó hozzáadása</string>
     <string name="artist_adding_all">Hozzáadás…</string>
+    <string name="artist_added_to_server">Hozzáadva a kiszolgálóhoz</string>
     <string name="artist_add_all_failed">Nem sikerült mindent hozzáadni</string>
 
     <!-- Search -->

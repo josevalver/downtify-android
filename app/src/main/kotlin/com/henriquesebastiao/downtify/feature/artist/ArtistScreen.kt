@@ -22,7 +22,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
@@ -38,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -84,10 +87,12 @@ fun ArtistRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val downloadAllBusy by viewModel.discoverActions.downloadAllBusy.collectAsStateWithLifecycle()
     val downloadAllError by viewModel.discoverActions.downloadAllError.collectAsStateWithLifecycle()
+    val downloadAllCompleted by viewModel.discoverActions.downloadAllCompleted.collectAsStateWithLifecycle()
     ArtistScreen(
         state = state.copy(
             discoverDownloadBusy = downloadAllBusy,
             discoverDownloadError = downloadAllError,
+            discoverAddCompleted = downloadAllCompleted,
         ),
         onBack = onBack,
         onAlbum = onAlbum,
@@ -191,7 +196,15 @@ fun ArtistScreen(
                         )
                     }
                 }
-                item(key = "actions") { Actions(state, artist.name, onPlayOrPause, onShuffle) }
+                item(key = "actions") {
+                    Actions(
+                        state = state,
+                        name = artist.name,
+                        onPlayOrPause = onPlayOrPause,
+                        onShuffle = onShuffle,
+                        onAddArtist = onDownloadAll,
+                    )
+                }
                 if (artist.albums.isNotEmpty()) {
                     item(key = "albums-header") { SectionHeader(stringResource(R.string.artist_albums)) }
                     item(key = "albums") {
@@ -234,8 +247,6 @@ fun ArtistScreen(
                             actions = discoverActions,
                             onOpenLink = onOpenLink,
                             onSimilar = onSimilar,
-                            onDownloadAll = onDownloadAll,
-                            downloadAllBusy = state.discoverDownloadBusy,
                             downloadAllError = state.discoverDownloadError,
                             modifier = Modifier.padding(top = Spacing.lg),
                         )
@@ -250,13 +261,59 @@ fun ArtistScreen(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Actions(state: ArtistUiState, name: String, onPlayOrPause: () -> Unit, onShuffle: () -> Unit) {
+private fun Actions(
+    state: ArtistUiState,
+    name: String,
+    onPlayOrPause: () -> Unit,
+    onShuffle: () -> Unit,
+    onAddArtist: () -> Unit,
+) {
     val playing = state.isCurrentContext && state.isPlaying
+    val ready = state.discover as? ArtistDiscoverState.Ready
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End),
     ) {
+        if (ready != null) {
+            val addingLabel = stringResource(R.string.artist_adding_all)
+            val done = state.discoverAddCompleted ||
+                (ready.songs.isEmpty() && ready.discover.albums.isEmpty())
+            when {
+                state.discoverDownloadBusy -> FilledTonalIconButton(
+                    onClick = {},
+                    enabled = false,
+                    shapes = IconButtonDefaults.shapes(),
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    modifier = Modifier
+                        .size(48.dp)
+                        .semantics {
+                            contentDescription = addingLabel
+                        },
+                ) {
+                    LoadingIndicator(Modifier.size(24.dp))
+                }
+
+                done -> CircleButton(
+                    DowntifyIcons.Check,
+                    stringResource(R.string.artist_added_to_server),
+                    onClick = {},
+                    enabled = false,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+
+                else -> CircleButton(
+                    DowntifyIcons.Add,
+                    stringResource(R.string.artist_add_all),
+                    onAddArtist,
+                )
+            }
+        }
+        Spacer(Modifier.weight(1f))
         CircleButton(DowntifyIcons.Shuffle, stringResource(R.string.collection_shuffle), onShuffle)
         FilledIconButton(
             onClick = onPlayOrPause,
@@ -283,8 +340,6 @@ private fun DiscoverSection(
     actions: ArtistViewModel.DiscoverActions,
     onOpenLink: (String) -> Unit,
     onSimilar: (String, String) -> Unit,
-    onDownloadAll: () -> Unit,
-    downloadAllBusy: Boolean = false,
     downloadAllError: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -301,19 +356,12 @@ private fun DiscoverSection(
         is ArtistDiscoverState.Ready -> {
             val remoteName = state.discover.remoteName
             val sub = if (remoteName != artistName) remoteName else null
-            val hasContent = state.songs.isNotEmpty() || state.discover.albums.isNotEmpty()
             Quad(
                 title = stringResource(R.string.artist_more_from),
                 subtitle = sub,
-                actionLabel = if (hasContent) {
-                    stringResource(
-                        if (downloadAllBusy) R.string.artist_adding_all else R.string.artist_add_all,
-                    )
-                } else {
-                    null
-                },
-                onAction = if (hasContent) onDownloadAll else null,
-                actionIcon = if (hasContent) painterResource(DowntifyIcons.Add) else null,
+                actionLabel = null,
+                onAction = null,
+                actionIcon = null,
             )
         }
 
@@ -331,9 +379,7 @@ private fun DiscoverSection(
             subtitle = header.subtitle,
             actionLabel = header.actionLabel,
             onAction = header.onAction,
-            actionEnabled = !downloadAllBusy,
             actionIcon = header.actionIcon,
-            actionLoading = downloadAllBusy,
         )
         if (state is ArtistDiscoverState.Ready && downloadAllError) {
             Text(

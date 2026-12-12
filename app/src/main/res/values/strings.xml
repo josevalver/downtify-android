@@ -138,6 +138,7 @@
     <string name="album_add_missing">Add missing</string>
     <string name="artist_add_all">Add artist</string>
     <string name="artist_adding_all">Adding…</string>
+    <string name="artist_added_to_server">Added to the server</string>
     <string name="artist_add_all_failed">Couldn\u0027t add everything</string>
 
     <!-- Search -->

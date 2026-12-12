@@ -139,6 +139,7 @@
     <string name="album_add_missing">Adicionar faltantes</string>
     <string name="artist_add_all">Adicionar artista</string>
     <string name="artist_adding_all">Adicionando…</string>
+    <string name="artist_added_to_server">Adicionado ao servidor</string>
     <string name="artist_add_all_failed">Não foi possível adicionar tudo</string>
 
     <!-- Search -->

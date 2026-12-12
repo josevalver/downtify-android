@@ -65,6 +65,7 @@ data class ArtistUiState(
     val discover: ArtistDiscoverState? = null,
     val discoverDownloadBusy: Boolean = false,
     val discoverDownloadError: Boolean = false,
+    val discoverAddCompleted: Boolean = false,
     val streamVideoId: String? = null,
     val resolvingStreamId: String? = null,
 )
@@ -225,6 +226,9 @@ class ArtistViewModel @Inject constructor(
         songsProvider = {
             (uiState.value.discover as? ArtistDiscoverState.Ready)?.discover?.songs.orEmpty()
         },
+        songRowsProvider = {
+            (uiState.value.discover as? ArtistDiscoverState.Ready)?.songs.orEmpty()
+        },
         albumsProvider = {
             (uiState.value.discover as? ArtistDiscoverState.Ready)?.discover?.albums.orEmpty()
         },
@@ -240,6 +244,7 @@ class ArtistViewModel @Inject constructor(
         private val artistIdProvider: () -> String = { "" },
         private val artistNameProvider: () -> String? = { null },
         private val songsProvider: () -> List<RemoteSong> = { emptyList() },
+        private val songRowsProvider: () -> List<DiscoverSongRow> = { emptyList() },
         private val albumsProvider: () -> List<RemoteAlbum> = { emptyList() },
         private val streamVideoIdProvider: () -> String? = { null },
         private val onRetry: (String) -> Unit = {},
@@ -248,10 +253,16 @@ class ArtistViewModel @Inject constructor(
         val downloadAllBusy = mutableDownloadAllBusy.asStateFlow()
         private val mutableDownloadAllError = MutableStateFlow(false)
         val downloadAllError = mutableDownloadAllError.asStateFlow()
+        private val mutableDownloadAllCompleted = MutableStateFlow(false)
+        val downloadAllCompleted = mutableDownloadAllCompleted.asStateFlow()
 
         fun retry() {
             val name = artistNameProvider() ?: return
             onRetry(name)
+        }
+
+        fun resetDownloadAllCompleted() {
+            mutableDownloadAllCompleted.value = false
         }
 
         fun playRemote(song: RemoteSong) {
@@ -302,11 +313,13 @@ class ArtistViewModel @Inject constructor(
 
         fun downloadAll() {
             val repo = catalog ?: return
-            val songs = songsProvider()
+            val rows = songRowsProvider()
+            val songs = rows.filter { it.job == null }.map { it.song }
             val albums = albumsProvider()
             if (songs.isEmpty() && albums.isEmpty()) return
             mutableDownloadAllBusy.value = true
             mutableDownloadAllError.value = false
+            mutableDownloadAllCompleted.value = false
             scope.launch {
                 try {
                     if (songs.isNotEmpty()) {
@@ -323,6 +336,7 @@ class ArtistViewModel @Inject constructor(
                             return@launch
                         }
                     }
+                    mutableDownloadAllCompleted.value = true
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -336,6 +350,7 @@ class ArtistViewModel @Inject constructor(
 
     private fun loadDiscover(name: String) {
         if (discoverJob?.isActive == true) return
+        discoverActions.resetDownloadAllCompleted()
         discoverState.value = ArtistDiscoverState.Loading
         discoverJob = viewModelScope.launch {
             val result = discoverRepo.moreFrom(name)

@@ -133,7 +133,7 @@ class ArtistScreenTest {
                 discover = ArtistDiscoverState.Ready(discover, rows, emptyMap()),
             ),
         )
-        compose.onNodeWithText("Add artist").assertExists()
+        compose.onNodeWithContentDescription("Add artist").assertExists()
     }
 
     @Test
@@ -155,7 +155,7 @@ class ArtistScreenTest {
             ),
             onDownloadAll = { fired++ },
         )
-        compose.onNodeWithText("Add artist").performClick()
+        compose.onNodeWithContentDescription("Add artist").performClick()
         assertEquals(1, fired)
     }
 
@@ -169,7 +169,7 @@ class ArtistScreenTest {
                 discover = null,
             ),
         )
-        compose.onNodeWithText("Add artist").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Add artist").assertDoesNotExist()
     }
 
     @Test
@@ -182,7 +182,56 @@ class ArtistScreenTest {
                 discover = ArtistDiscoverState.Failed(null),
             ),
         )
-        compose.onNodeWithText("Add artist").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Add artist").assertDoesNotExist()
+    }
+
+    @Test
+    fun downloadAllButtonShowsCheckWhenNothingIsMissing() {
+        val discover = ArtistDiscover(
+            remoteName = artist.name,
+            coverUrl = null,
+            songs = emptyList(),
+            albums = emptyList(),
+        )
+        var fired = 0
+        show(
+            ArtistUiState(
+                loading = false,
+                artist = artist.copy(albums = emptyList(), tracks = emptyList()),
+                songs = emptyList(),
+                discover = ArtistDiscoverState.Ready(discover, emptyList(), emptyMap()),
+            ),
+            onDownloadAll = { fired++ },
+        )
+        compose.onNodeWithContentDescription("Added to the server").assertExists()
+        compose.onNodeWithContentDescription("Add artist").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Added to the server").performClick()
+        assertEquals(0, fired)
+    }
+
+    @Test
+    fun downloadAllButtonShowsSpinnerWhenBusy() {
+        val discover = ArtistDiscover(
+            remoteName = artist.name,
+            coverUrl = null,
+            songs = listOf(remoteSong),
+            albums = emptyList(),
+        )
+        val rows = listOf(DiscoverSongRow(remoteSong, job = null, isPlaying = false, isResolving = false))
+        var fired = 0
+        show(
+            ArtistUiState(
+                loading = false,
+                artist = artist.copy(albums = emptyList(), tracks = emptyList()),
+                songs = emptyList(),
+                discover = ArtistDiscoverState.Ready(discover, rows, emptyMap()),
+                discoverDownloadBusy = true,
+            ),
+            onDownloadAll = { fired++ },
+        )
+        compose.onNodeWithContentDescription("Adding…").assertExists()
+        compose.onNodeWithContentDescription("Adding…").performClick()
+        assertEquals(0, fired)
     }
 
     @Test
