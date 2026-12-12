@@ -559,7 +559,7 @@ private fun OfflineChip(offline: CollectionOffline, enabled: Boolean, onClick: (
     )
 }
 
-/** Centered chip under the album details: download every external song at once, on one line. */
+/** Centered chip under the album details: add every external song at once, on one line. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DownloadMissingChip(count: Int, busy: Boolean, onClick: () -> Unit) {
@@ -569,7 +569,7 @@ private fun DownloadMissingChip(count: Int, busy: Boolean, onClick: () -> Unit) 
         enabled = !busy,
         label = {
             Text(
-                "${stringResource(R.string.album_download_missing)} · $count",
+                "${stringResource(R.string.album_add_missing)} · $count",
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
@@ -583,7 +583,7 @@ private fun DownloadMissingChip(count: Int, busy: Boolean, onClick: () -> Unit) 
                 )
             } else {
                 Icon(
-                    painterResource(DowntifyIcons.Downloads),
+                    painterResource(DowntifyIcons.Add),
                     contentDescription = null,
                     tint = LocalContentColor.current,
                     modifier = Modifier.size(FilterChipDefaults.IconSize),

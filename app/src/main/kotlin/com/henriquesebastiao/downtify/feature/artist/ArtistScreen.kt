@@ -307,13 +307,13 @@ private fun DiscoverSection(
                 subtitle = sub,
                 actionLabel = if (hasContent) {
                     stringResource(
-                        if (downloadAllBusy) R.string.artist_downloading_all else R.string.artist_download_all,
+                        if (downloadAllBusy) R.string.artist_adding_all else R.string.artist_add_all,
                     )
                 } else {
                     null
                 },
                 onAction = if (hasContent) onDownloadAll else null,
-                actionIcon = if (hasContent) painterResource(DowntifyIcons.Downloads) else null,
+                actionIcon = if (hasContent) painterResource(DowntifyIcons.Add) else null,
             )
         }
 
@@ -337,7 +337,7 @@ private fun DiscoverSection(
         )
         if (state is ArtistDiscoverState.Ready && downloadAllError) {
             Text(
-                text = stringResource(R.string.artist_download_all_failed),
+                text = stringResource(R.string.artist_add_all_failed),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(horizontal = Spacing.screen),

@@ -134,10 +134,10 @@
     <string name="artist_more_from_failed">%1$s\'tan daha fazlası yüklenemedi</string>
     <string name="artist_more_from_empty">%1$s için başka şarkı veya albüm bulunamadı</string>
     <string name="album_external_failed">Tam albüm yüklenemedi</string>
-    <string name="album_download_missing">Eksikleri indir</string>
-    <string name="artist_download_all">Tümünü indir</string>
-    <string name="artist_downloading_all">İndiriliyor…</string>
-    <string name="artist_download_all_failed">Tümü indirilemedi</string>
+    <string name="album_add_missing">Eksikleri ekle</string>
+    <string name="artist_add_all">Sanatçıyı ekle</string>
+    <string name="artist_adding_all">Ekleniyor…</string>
+    <string name="artist_add_all_failed">Her şey eklenemedi</string>
 
     <!-- Search -->
     <string name="search_placeholder">Ara ya da bir Spotify veya YouTube bağlantısı yapıştır</string>

@@ -136,10 +136,10 @@
     <string name="artist_more_from_failed">No se pudieron cargar más de %1$s</string>
     <string name="artist_more_from_empty">No se encontraron más canciones ni álbumes de %1$s</string>
     <string name="album_external_failed">No se pudo cargar el álbum completo</string>
-    <string name="album_download_missing">Descargar faltantes</string>
-    <string name="artist_download_all">Descargar todo</string>
-    <string name="artist_downloading_all">Descargando…</string>
-    <string name="artist_download_all_failed">No se pudo descargar todo</string>
+    <string name="album_add_missing">Añadir faltantes</string>
+    <string name="artist_add_all">Añadir artista</string>
+    <string name="artist_adding_all">Añadiendo…</string>
+    <string name="artist_add_all_failed">No se pudo añadir todo</string>
 
     <!-- Search -->
     <string name="search_placeholder">Busca o pega un enlace de Spotify o YouTube</string>

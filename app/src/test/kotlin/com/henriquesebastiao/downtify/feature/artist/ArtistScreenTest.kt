@@ -133,7 +133,7 @@ class ArtistScreenTest {
                 discover = ArtistDiscoverState.Ready(discover, rows, emptyMap()),
             ),
         )
-        compose.onNodeWithText("Download all").assertExists()
+        compose.onNodeWithText("Add artist").assertExists()
     }
 
     @Test
@@ -155,7 +155,7 @@ class ArtistScreenTest {
             ),
             onDownloadAll = { fired++ },
         )
-        compose.onNodeWithText("Download all").performClick()
+        compose.onNodeWithText("Add artist").performClick()
         assertEquals(1, fired)
     }
 
@@ -169,7 +169,7 @@ class ArtistScreenTest {
                 discover = null,
             ),
         )
-        compose.onNodeWithText("Download all").assertDoesNotExist()
+        compose.onNodeWithText("Add artist").assertDoesNotExist()
     }
 
     @Test
@@ -182,7 +182,7 @@ class ArtistScreenTest {
                 discover = ArtistDiscoverState.Failed(null),
             ),
         )
-        compose.onNodeWithText("Download all").assertDoesNotExist()
+        compose.onNodeWithText("Add artist").assertDoesNotExist()
     }
 
     @Test

@@ -135,10 +135,10 @@
     <string name="artist_more_from_failed">Couldn\u0027t load more from %1$s</string>
     <string name="artist_more_from_empty">No more songs or albums found for %1$s</string>
     <string name="album_external_failed">Couldn\u0027t load the full album</string>
-    <string name="album_download_missing">Download missing</string>
-    <string name="artist_download_all">Download all</string>
-    <string name="artist_downloading_all">Downloading…</string>
-    <string name="artist_download_all_failed">Couldn\u0027t download everything</string>
+    <string name="album_add_missing">Add missing</string>
+    <string name="artist_add_all">Add artist</string>
+    <string name="artist_adding_all">Adding…</string>
+    <string name="artist_add_all_failed">Couldn\u0027t add everything</string>
 
     <!-- Search -->
     <string name="search_placeholder">Search, or paste a Spotify or YouTube link</string>
