@@ -103,6 +103,9 @@
     <string name="library_empty_body">Pull down to sync with the server.</string>
 
     <string name="liked_songs">Liked songs</string>
+    <string name="playlist_shared_with_you">Shared with you</string>
+    <string name="playlist_public">Public</string>
+    <string name="playlist_by_owner">by %1$s</string>
     <string name="album_subtitle">%1$s · %2$s</string>
     <plurals name="songs_count">
         <item quantity="one">%d song</item>

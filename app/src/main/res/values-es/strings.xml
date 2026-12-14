@@ -102,6 +102,9 @@
     <string name="library_empty_body">Desliza hacia abajo para sincronizar con el servidor.</string>
 
     <string name="liked_songs">Canciones que me gustan</string>
+    <string name="playlist_shared_with_you">Compartida contigo</string>
+    <string name="playlist_public">Pública</string>
+    <string name="playlist_by_owner">de %1$s</string>
     <string name="album_subtitle">%1$s · %2$s</string>
     <plurals name="songs_count">
         <item quantity="one">%d canción</item>

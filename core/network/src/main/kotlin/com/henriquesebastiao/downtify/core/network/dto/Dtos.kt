@@ -237,8 +237,26 @@ data class PlaylistDto(
     @SerialName("track_ids") val trackIds: List<String> = emptyList(),
     val favorite: Boolean? = null,
     @SerialName("display_name") val displayName: String = "",
+    val owner: String = "",
+    val visibility: String = "private",
+    val mine: Boolean = true,
+    @SerialName("shared_with_me") val sharedWithMe: Boolean = false,
+    @SerialName("can_edit_tracks") val canEditTracks: Boolean = false,
 ) {
-    fun toModel() = Playlist(name, liked, cover, trackIds, favorite == true, displayName, favorite != null)
+    fun toModel() = Playlist(
+        name,
+        liked,
+        cover,
+        trackIds,
+        favorite == true,
+        displayName,
+        favorite != null,
+        owner,
+        visibility,
+        mine,
+        sharedWithMe,
+        canEditTracks,
+    )
 }
 
 @Serializable

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.henriquesebastiao.downtify.core.data.settings.LibrarySort
 import com.henriquesebastiao.downtify.core.designsystem.theme.DowntifyTheme
+import com.henriquesebastiao.downtify.core.model.Playlist
 import com.henriquesebastiao.downtify.core.model.formatDuration
 import com.henriquesebastiao.downtify.ui.common.PreviewData
 import com.henriquesebastiao.downtify.ui.common.TrackActions
@@ -172,6 +173,76 @@ class LibraryScreenTest {
         assertEquals(true, toggled)
         // Icons only: the sort's name is the button's description, not a label.
         compose.onNodeWithText("Recently added").assertDoesNotExist()
+    }
+
+    @Test
+    fun sharedAndPublicPlaylistsShowOwnershipBadges() {
+        val shared = Playlist(
+            "Friends",
+            liked = false,
+            cover = "",
+            trackIds = listOf("t2", "t7"),
+            owner = "alice",
+            visibility = "shared",
+            mine = false,
+            sharedWithMe = true,
+        )
+        val public = Playlist(
+            "Public Mix",
+            liked = false,
+            cover = "",
+            trackIds = listOf("t3"),
+            owner = "bob",
+            visibility = "public",
+            mine = false,
+        )
+        compose.setContent {
+            DowntifyTheme {
+                LibraryScreen(
+                    state = LibraryUiState(
+                        loading = false,
+                        tab = LibraryTab.Playlists,
+                        playlists = listOf(
+                            PlaylistItem(shared, shared.title, 2, "t2"),
+                            PlaylistItem(public, public.title, 1, "t3"),
+                        ),
+                    ),
+                    navigation = LibraryNavigation(),
+                    onSelectTab = {},
+                    onSort = {},
+                    onToggleLayout = {},
+                    onRefresh = {},
+                    onPlaySong = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Shared with you · by alice · 2 songs").assertExists()
+        compose.onNodeWithText("Public · by bob · 1 song").assertExists()
+    }
+
+    @Test
+    fun ownPlaylistsHideOwnershipBadge() {
+        val own = PreviewData.playlists[0]
+        compose.setContent {
+            DowntifyTheme {
+                LibraryScreen(
+                    state = LibraryUiState(
+                        loading = false,
+                        tab = LibraryTab.Playlists,
+                        playlists = listOf(PlaylistItem(own, own.title, 3, "t1")),
+                    ),
+                    navigation = LibraryNavigation(),
+                    onSelectTab = {},
+                    onSort = {},
+                    onToggleLayout = {},
+                    onRefresh = {},
+                    onPlaySong = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Shared with you").assertDoesNotExist()
+        compose.onNodeWithText("Public").assertDoesNotExist()
+        compose.onNodeWithText("3 songs").assertExists()
     }
 
     @Test

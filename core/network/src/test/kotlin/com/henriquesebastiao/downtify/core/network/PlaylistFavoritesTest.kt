@@ -27,4 +27,35 @@ class PlaylistFavoritesTest {
         assertTrue(playlist.favorite)
         assertTrue(playlist.favoriteSupported)
     }
+
+    @Test
+    fun ownershipAndSharingFlagsAreParsedFromNewerServers() {
+        val playlist = Json.decodeFromString<PlaylistDto>(
+            """{
+                "name":"Shared",
+                "owner":"alice",
+                "visibility":"shared",
+                "mine":false,
+                "shared_with_me":true,
+                "can_edit_tracks":true,
+                "count":7
+            }""".replace(" ", ""),
+        ).toModel()
+        assertEquals("Shared", playlist.name)
+        assertEquals("alice", playlist.owner)
+        assertEquals("shared", playlist.visibility)
+        assertFalse(playlist.mine)
+        assertTrue(playlist.sharedWithMe)
+        assertTrue(playlist.canEditTracks)
+    }
+
+    @Test
+    fun missingOwnershipFieldsDefaultToOwnPrivatePlaylist() {
+        val playlist = Json.decodeFromString<PlaylistDto>("""{"name":"Mine"}""").toModel()
+        assertEquals("", playlist.owner)
+        assertEquals("private", playlist.visibility)
+        assertTrue(playlist.mine)
+        assertFalse(playlist.sharedWithMe)
+        assertFalse(playlist.canEditTracks)
+    }
 }

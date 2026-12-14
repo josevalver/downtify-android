@@ -102,6 +102,9 @@
     <string name="library_empty_body">Húzd lefelé a szerverrel való szinkronizáláshoz.</string>
 
     <string name="liked_songs">Kedvelt dalok</string>
+    <string name="playlist_shared_with_you">Megosztva veled</string>
+    <string name="playlist_public">Nyilvános</string>
+    <string name="playlist_by_owner">%1$s által</string>
     <string name="album_subtitle">%1$s · %2$s</string>
     <plurals name="songs_count">
         <item quantity="one">%d dal</item>

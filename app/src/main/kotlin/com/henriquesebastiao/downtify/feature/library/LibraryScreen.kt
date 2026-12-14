@@ -85,6 +85,7 @@ import com.henriquesebastiao.downtify.core.designsystem.theme.DowntifyShape
 import com.henriquesebastiao.downtify.core.designsystem.theme.DowntifyTheme
 import com.henriquesebastiao.downtify.core.designsystem.theme.ListStyle
 import com.henriquesebastiao.downtify.core.designsystem.theme.Spacing
+import com.henriquesebastiao.downtify.core.model.Playlist
 import com.henriquesebastiao.downtify.core.model.Track
 import com.henriquesebastiao.downtify.core.network.ServerUrls
 import com.henriquesebastiao.downtify.feature.trash.LocalMoveToTrash
@@ -559,6 +560,23 @@ private fun Artists(state: LibraryUiState, navigation: LibraryNavigation) {
 }
 
 @Composable
+private fun playlistSubtitle(item: PlaylistItem): String {
+    val playlist = item.playlist ?: return songsCount(item.count)
+    if (playlist.mine) return songsCount(item.count)
+    val parts = buildList {
+        when {
+            playlist.sharedWithMe -> add(stringResource(R.string.playlist_shared_with_you))
+            playlist.visibility == "public" -> add(stringResource(R.string.playlist_public))
+        }
+        if (playlist.owner.isNotBlank()) {
+            add(stringResource(R.string.playlist_by_owner, playlist.owner))
+        }
+        add(songsCount(item.count))
+    }
+    return parts.joinToString(" · ")
+}
+
+@Composable
 private fun Playlists(state: LibraryUiState, navigation: LibraryNavigation) {
     val covers = LocalCoverUrls.current
     val liked = stringResource(R.string.liked_songs)
@@ -585,7 +603,7 @@ private fun Playlists(state: LibraryUiState, navigation: LibraryNavigation) {
                 items(state.playlists, key = { it.playlist?.name ?: "" }) { item ->
                     CoverCard(
                         title = item.playlist?.title ?: liked,
-                        subtitle = songsCount(item.count),
+                        subtitle = playlistSubtitle(item),
                         coverUrl = cover(item, 300),
                         onClick = { open(item) },
                         placeholderIcon = placeholder(item),
@@ -599,7 +617,7 @@ private fun Playlists(state: LibraryUiState, navigation: LibraryNavigation) {
                 items(state.playlists, key = { it.playlist?.name ?: "" }) { item ->
                     CoverItem(
                         title = item.playlist?.title ?: liked,
-                        subtitle = songsCount(item.count),
+                        subtitle = playlistSubtitle(item),
                         coverUrl = cover(item, 150),
                         onClick = { open(item) },
                         placeholderIcon = placeholder(item),
@@ -698,6 +716,49 @@ private fun LibrarySongsPreview() {
             onRefresh = {},
             onPlaySong = {},
             trackActions = TrackActions(onAddToQueue = {}),
+        )
+    }
+}
+
+@PhonePreviews
+@Composable
+private fun LibraryPlaylistsPreview() {
+    val shared = Playlist(
+        "Friends",
+        liked = false,
+        cover = "",
+        trackIds = listOf("t2", "t7"),
+        owner = "alice",
+        visibility = "shared",
+        mine = false,
+        sharedWithMe = true,
+    )
+    val public = Playlist(
+        "Public Mix",
+        liked = false,
+        cover = "",
+        trackIds = listOf("t3"),
+        owner = "bob",
+        visibility = "public",
+        mine = false,
+    )
+    DowntifyTheme {
+        LibraryScreen(
+            state = LibraryUiState(
+                loading = false,
+                tab = LibraryTab.Playlists,
+                playlists = listOf(
+                    PlaylistItem(PreviewData.playlists[0], PreviewData.playlists[0].title, 3, "t1"),
+                    PlaylistItem(shared, shared.title, 2, "t2"),
+                    PlaylistItem(public, public.title, 1, "t3"),
+                ),
+            ),
+            navigation = LibraryNavigation(),
+            onSelectTab = {},
+            onSort = {},
+            onToggleLayout = {},
+            onRefresh = {},
+            onPlaySong = {},
         )
     }
 }

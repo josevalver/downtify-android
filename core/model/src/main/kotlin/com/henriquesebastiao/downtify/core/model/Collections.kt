@@ -34,6 +34,11 @@ data class Playlist(
     val favorite: Boolean = false,
     val displayName: String = "",
     val favoriteSupported: Boolean = false,
+    val owner: String = "",
+    val visibility: String = "private",
+    val mine: Boolean = true,
+    val sharedWithMe: Boolean = false,
+    val canEditTracks: Boolean = false,
 ) {
     val title: String get() = displayName.ifBlank { name }
 }

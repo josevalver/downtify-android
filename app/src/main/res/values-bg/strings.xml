@@ -102,6 +102,9 @@
     <string name="library_empty_body">Дръпни надолу, за да синхронизираш със сървъра.</string>
 
     <string name="liked_songs">Харесани песни</string>
+    <string name="playlist_shared_with_you">Споделена с теб</string>
+    <string name="playlist_public">Публична</string>
+    <string name="playlist_by_owner">от %1$s</string>
     <string name="album_subtitle">%1$s · %2$s</string>
     <plurals name="songs_count">
         <item quantity="one">%d песен</item>

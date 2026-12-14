@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.henriquesebastiao.downtify.core.designsystem.theme.DowntifyTheme
 import com.henriquesebastiao.downtify.core.model.PlaybackContextType
+import com.henriquesebastiao.downtify.core.model.Playlist
 import com.henriquesebastiao.downtify.core.model.RecentContext
 import com.henriquesebastiao.downtify.ui.common.PreviewData
 import org.junit.Assert.assertEquals
@@ -122,5 +123,28 @@ class HomeScreenTest {
         val songsRecent = RecentContext(PlaybackContextType.Songs, "", "", null, 0)
         show(state.copy(jumpBackIn = listOf(songsRecent)))
         compose.onNodeWithText("Songs").assertExists()
+    }
+
+    @Test
+    fun favoritePlaylistTilesShowOwnershipContext() {
+        val shared = Playlist(
+            "Friends",
+            liked = false,
+            cover = "",
+            trackIds = listOf("t2", "t7"),
+            owner = "alice",
+            visibility = "shared",
+            mine = false,
+            sharedWithMe = true,
+        )
+        val own = Playlist("Mine", liked = false, cover = "", trackIds = listOf("t1"))
+        show(
+            state.copy(
+                jumpBackIn = emptyList(),
+                favoritePlaylists = listOf(shared, own),
+            ),
+        )
+        compose.onNodeWithText("Shared with you · by alice").assertExists()
+        compose.onNodeWithText("Mine").assertExists()
     }
 }

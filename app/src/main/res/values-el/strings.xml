@@ -102,6 +102,9 @@
     <string name="library_empty_body">Τράβηξε προς τα κάτω για συγχρονισμό με τον διακομιστή.</string>
 
     <string name="liked_songs">Αγαπημένα τραγούδια</string>
+    <string name="playlist_shared_with_you">Μοιρασμένη μαζί σου</string>
+    <string name="playlist_public">Δημόσια</string>
+    <string name="playlist_by_owner">από %1$s</string>
     <string name="album_subtitle">%1$s · %2$s</string>
     <plurals name="songs_count">
         <item quantity="one">%d τραγούδι</item>

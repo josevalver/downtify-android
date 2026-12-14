@@ -413,12 +413,36 @@ private fun QuickAccessTile(
                 tone = if (entry.type == PlaybackContextType.Liked) ArtworkTone.Primary else ArtworkTone.Neutral,
                 modifier = Modifier.size(48.dp),
             )
-            Text(
-                title,
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            val subtitle = if (entry.type == PlaybackContextType.Playlist && playlist != null && !playlist.mine) {
+                buildList {
+                    when {
+                        playlist.sharedWithMe -> add(stringResource(R.string.playlist_shared_with_you))
+                        playlist.visibility == "public" -> add(stringResource(R.string.playlist_public))
+                    }
+                    if (playlist.owner.isNotBlank()) {
+                        add(stringResource(R.string.playlist_by_owner, playlist.owner))
+                    }
+                }.joinToString(" · ")
+            } else {
+                null
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = if (subtitle != null) 1 else 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (subtitle != null) {
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
     }
 }
@@ -481,6 +505,48 @@ private fun HomeEmptyPreview() {
     DowntifyTheme {
         HomeScreen(
             state = HomeUiState(loading = false, serverName = "nas.local", libraryEmpty = true),
+            onOpenSettings = {},
+            onOpenRecent = {},
+            onOpenAlbum = {},
+            onSeeAll = {},
+            onRefresh = {},
+        )
+    }
+}
+
+@PhonePreviews
+@Composable
+private fun HomePlaylistsPreview() {
+    val shared = Playlist(
+        "Friends",
+        liked = false,
+        cover = "",
+        trackIds = listOf("t2", "t7"),
+        owner = "alice",
+        visibility = "shared",
+        mine = false,
+        sharedWithMe = true,
+    )
+    val public = Playlist(
+        "Public Mix",
+        liked = false,
+        cover = "",
+        trackIds = listOf("t3"),
+        owner = "bob",
+        visibility = "public",
+        mine = false,
+    )
+    DowntifyTheme {
+        HomeScreen(
+            state = HomeUiState(
+                loading = false,
+                serverName = "nas.local",
+                favoritePlaylists = listOf(
+                    Playlist("Deep Focus", liked = false, cover = "", trackIds = listOf("t1", "t5", "t8")),
+                    shared,
+                    public,
+                ),
+            ),
             onOpenSettings = {},
             onOpenRecent = {},
             onOpenAlbum = {},
