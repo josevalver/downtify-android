@@ -57,7 +57,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -430,8 +429,7 @@ private fun Header(
             Details(state)
         }
         if (showDownloadMissing) {
-            DownloadMissingChip(
-                count = pendingExternal.size,
+            DownloadMissingButton(
                 busy = state.discoverBusy,
                 onClick = onDownloadMissing,
             )
@@ -559,39 +557,16 @@ private fun OfflineChip(offline: CollectionOffline, enabled: Boolean, onClick: (
     )
 }
 
-/** Centered chip under the album details: add every external song at once, on one line. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** Centered icon-only button under the album details: add every external song at once. */
 @Composable
-private fun DownloadMissingChip(count: Int, busy: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        selected = false,
+private fun DownloadMissingButton(busy: Boolean, onClick: () -> Unit) {
+    CircleButton(
+        icon = DowntifyIcons.Add,
+        contentDescription = stringResource(R.string.album_add_missing),
         onClick = onClick,
         enabled = !busy,
-        label = {
-            Text(
-                "${stringResource(R.string.album_add_missing)} · $count",
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        leadingIcon = {
-            if (busy) {
-                LoadingIndicator(
-                    color = LocalContentColor.current,
-                    modifier = Modifier.size(FilterChipDefaults.IconSize),
-                )
-            } else {
-                Icon(
-                    painterResource(DowntifyIcons.Add),
-                    contentDescription = null,
-                    tint = LocalContentColor.current,
-                    modifier = Modifier.size(FilterChipDefaults.IconSize),
-                )
-            }
-        },
-        shape = CircleShape,
-        modifier = Modifier.heightIn(min = 40.dp),
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     )
 }
 

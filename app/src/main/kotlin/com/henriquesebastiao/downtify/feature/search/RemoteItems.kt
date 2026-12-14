@@ -310,19 +310,21 @@ internal fun RemoteAlbumRow(
         trailing = {
             when {
                 progress == null -> CircleButton(
-                    DowntifyIcons.Downloads,
+                    DowntifyIcons.Add,
                     stringResource(R.string.search_download_to_server, album.title),
                     onDownload,
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
 
-                progress.isActive -> Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                    CircularWavyProgressIndicator(
-                        progress = { progress.done.toFloat() / progress.total.coerceAtLeast(1) },
-                        modifier = Modifier.size(32.dp),
-                    )
-                }
+                progress.isActive -> CircleButton(
+                    DowntifyIcons.Add,
+                    stringResource(R.string.search_download_to_server, album.title),
+                    onClick = {},
+                    enabled = false,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                )
 
                 else -> Icon(
                     painterResource(DowntifyIcons.CheckCircle),

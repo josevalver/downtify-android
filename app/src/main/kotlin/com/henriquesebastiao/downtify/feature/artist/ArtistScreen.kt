@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
@@ -30,11 +29,14 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SearchBar
+import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
@@ -63,6 +65,7 @@ import com.henriquesebastiao.downtify.core.model.ArtistDiscover
 import com.henriquesebastiao.downtify.core.model.CatalogSource
 import com.henriquesebastiao.downtify.core.model.RemoteAlbum
 import com.henriquesebastiao.downtify.core.model.RemoteSong
+import com.henriquesebastiao.downtify.core.model.TextSearch
 import com.henriquesebastiao.downtify.core.network.ServerUrls
 import com.henriquesebastiao.downtify.feature.search.RemoteAlbumRow
 import com.henriquesebastiao.downtify.feature.search.RemoteSongRow
@@ -98,9 +101,12 @@ fun ArtistRoute(
         onAlbum = onAlbum,
         onOpenLink = onOpenLink,
         onSimilar = onSimilar,
-        onPlay = viewModel::play,
+        onPlayVisible = viewModel::playVisible,
         onPlayOrPause = viewModel::playOrPause,
         onShuffle = viewModel::shuffle,
+        onQueryChange = viewModel::onQueryChange,
+        onToggleShowAll = viewModel::toggleShowAll,
+        onToggleLove = viewModel::toggleLove,
         trackActions = TrackActions(
             onToggleLike = viewModel::toggleLike,
             onAddToQueue = viewModel::addToQueue,
@@ -114,8 +120,8 @@ fun ArtistRoute(
 }
 
 /**
- * An artist (v3): their picture in a Material shape (one of the few places a shape carries real
- * content), the name, play and shuffle, their albums as a carousel and their songs as cards.
+ * An artist (v3): their picture in a Material shape, the name, play and shuffle, their albums as a
+ * carousel, their top songs as cards, an in-artist search bar, and a way to love the artist.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -125,15 +131,29 @@ fun ArtistScreen(
     onAlbum: (String) -> Unit,
     onOpenLink: (String) -> Unit,
     onSimilar: (String, String) -> Unit,
-    onPlay: (Int) -> Unit,
+    onPlayVisible: (Int) -> Unit,
     onPlayOrPause: () -> Unit,
     onShuffle: () -> Unit,
+    onQueryChange: (String) -> Unit,
+    onToggleShowAll: () -> Unit,
+    onToggleLove: () -> Unit,
     modifier: Modifier = Modifier,
     trackActions: TrackActions = TrackActions(),
     discoverActions: ArtistViewModel.DiscoverActions = ArtistViewModel.DiscoverActions(),
     onDownloadAll: () -> Unit = {},
 ) {
     val covers = LocalCoverUrls.current
+    val visibleSongs = remember(state.songs, state.topSongs, state.query, state.showAll) {
+        when {
+            state.query.isNotBlank() -> state.songs.filter {
+                TextSearch.matches(state.query, it.displayTitle, it.album, it.artist)
+            }
+
+            state.showAll -> state.songs
+
+            else -> state.topSongs
+        }
+    }
     Scaffold(
         modifier = modifier,
         contentWindowInsets = WindowInsets(0),
@@ -196,12 +216,19 @@ fun ArtistScreen(
                         )
                     }
                 }
+                item(key = "search") {
+                    ArtistSearchBar(
+                        query = state.query,
+                        onQueryChange = onQueryChange,
+                    )
+                }
                 item(key = "actions") {
                     Actions(
                         state = state,
                         name = artist.name,
                         onPlayOrPause = onPlayOrPause,
                         onShuffle = onShuffle,
+                        onToggleLove = onToggleLove,
                         onAddArtist = onDownloadAll,
                     )
                 }
@@ -225,19 +252,46 @@ fun ArtistScreen(
                     }
                 }
                 item(key = "songs-header") {
-                    SectionHeader(stringResource(R.string.artist_songs), modifier = Modifier.padding(top = Spacing.lg))
-                }
-                itemsIndexed(state.songs, key = { i, t -> "$i:${t.id}" }) { index, track ->
-                    TrackItem(
-                        track = track,
-                        onClick = { onPlay(index) },
-                        coverUrl = covers.track(track.id.takeIf { track.hasCover }, ServerUrls.COVER_SMALL),
-                        isCurrent = track.id == state.currentTrackId,
-                        isPlaying = state.isPlaying,
-                        isLiked = track.id in state.likedIds,
-                        actions = trackActions,
-                        modifier = Modifier.padding(horizontal = Spacing.screen),
+                    SectionHeader(
+                        title = stringResource(R.string.artist_songs),
+                        actionLabel = if (state.query.isNotBlank() || state.songs.size <= state.topSongs.size) {
+                            null
+                        } else if (state.showAll) {
+                            stringResource(R.string.artist_show_top)
+                        } else {
+                            stringResource(R.string.artist_show_all)
+                        },
+                        onAction = if (state.query.isNotBlank() || state.songs.size <= state.topSongs.size) {
+                            null
+                        } else {
+                            onToggleShowAll
+                        },
+                        modifier = Modifier.padding(top = Spacing.lg),
                     )
+                }
+                if (visibleSongs.isEmpty()) {
+                    item(key = "songs-empty") {
+                        Empty(
+                            title = if (state.query.isNotBlank()) {
+                                stringResource(R.string.artist_no_matches, state.query)
+                            } else {
+                                stringResource(R.string.artist_more_from_empty, artist.name)
+                            },
+                        )
+                    }
+                } else {
+                    itemsIndexed(visibleSongs, key = { index, track -> "$index:${track.id}" }) { index, track ->
+                        TrackItem(
+                            track = track,
+                            onClick = { onPlayVisible(index) },
+                            coverUrl = covers.track(track.id.takeIf { track.hasCover }, ServerUrls.COVER_SMALL),
+                            isCurrent = track.id == state.currentTrackId,
+                            isPlaying = state.isPlaying,
+                            isLiked = track.id in state.likedIds,
+                            actions = trackActions,
+                            modifier = Modifier.padding(horizontal = Spacing.screen),
+                        )
+                    }
                 }
                 state.discover?.let { discover ->
                     item(key = "discover") {
@@ -252,11 +306,48 @@ fun ArtistScreen(
                         )
                     }
                 }
-                // No navigation bar here: the list clears the system's, unless the mini player under it does.
                 item(key = "system-bar") { Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
             }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ArtistSearchBar(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    SearchBar(
+        inputField = {
+            SearchBarDefaults.InputField(
+                query = query,
+                onQueryChange = onQueryChange,
+                onSearch = {},
+                expanded = false,
+                onExpandedChange = {},
+                placeholder = {
+                    Text(
+                        stringResource(R.string.artist_search_hint),
+                        maxLines = 1,
+                    )
+                },
+                leadingIcon = { Icon(painterResource(DowntifyIcons.Search), contentDescription = null) },
+                trailingIcon = if (query.isNotEmpty()) {
+                    {
+                        CircleButton(
+                            DowntifyIcons.Close,
+                            stringResource(R.string.search_clear),
+                            onClick = { onQueryChange("") },
+                        )
+                    }
+                } else {
+                    null
+                },
+            )
+        },
+        expanded = false,
+        onExpandedChange = {},
+        windowInsets = WindowInsets(0),
+        modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.screen),
+    ) {}
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -266,6 +357,7 @@ private fun Actions(
     name: String,
     onPlayOrPause: () -> Unit,
     onShuffle: () -> Unit,
+    onToggleLove: () -> Unit,
     onAddArtist: () -> Unit,
 ) {
     val playing = state.isCurrentContext && state.isPlaying
@@ -275,28 +367,27 @@ private fun Actions(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End),
     ) {
+        CircleButton(
+            icon = if (state.isLoved) DowntifyIcons.FavoriteFilled else DowntifyIcons.Favorite,
+            contentDescription = stringResource(
+                if (state.isLoved) R.string.artist_unlove else R.string.artist_love,
+            ),
+            onClick = onToggleLove,
+            containerColor = if (state.isLoved) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            },
+            contentColor = if (state.isLoved) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+        )
         if (ready != null) {
-            val addingLabel = stringResource(R.string.artist_adding_all)
             val done = state.discoverAddCompleted ||
                 (ready.songs.isEmpty() && ready.discover.albums.isEmpty())
             when {
-                state.discoverDownloadBusy -> FilledTonalIconButton(
-                    onClick = {},
-                    enabled = false,
-                    shapes = IconButtonDefaults.shapes(),
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-                    modifier = Modifier
-                        .size(48.dp)
-                        .semantics {
-                            contentDescription = addingLabel
-                        },
-                ) {
-                    LoadingIndicator(Modifier.size(24.dp))
-                }
-
                 done -> CircleButton(
                     DowntifyIcons.Check,
                     stringResource(R.string.artist_added_to_server),
@@ -310,6 +401,7 @@ private fun Actions(
                     DowntifyIcons.Add,
                     stringResource(R.string.artist_add_all),
                     onAddArtist,
+                    enabled = !state.discoverDownloadBusy,
                 )
             }
         }
@@ -330,6 +422,17 @@ private fun Actions(
             )
         }
     }
+}
+
+@Composable
+private fun Empty(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.screen, vertical = Spacing.lg),
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -504,14 +607,22 @@ private fun ArtistPreview() {
     val artist = PreviewData.artists.first()
     DowntifyTheme {
         ArtistScreen(
-            state = ArtistUiState(loading = false, artist = artist, songs = artist.tracks),
+            state = ArtistUiState(
+                loading = false,
+                artist = artist,
+                songs = artist.tracks,
+                topSongs = artist.tracks,
+            ),
             onBack = {},
             onAlbum = {},
             onOpenLink = {},
             onSimilar = { _, _ -> },
-            onPlay = {},
+            onPlayVisible = {},
             onPlayOrPause = {},
             onShuffle = {},
+            onQueryChange = {},
+            onToggleShowAll = {},
+            onToggleLove = {},
         )
     }
 }
@@ -532,15 +643,19 @@ private fun ArtistDiscoverPreview() {
                 loading = false,
                 artist = artist,
                 songs = artist.tracks,
+                topSongs = artist.tracks,
                 discover = ArtistDiscoverState.Ready(discover, emptyList(), emptyMap()),
             ),
             onBack = {},
             onAlbum = {},
             onOpenLink = {},
             onSimilar = { _, _ -> },
-            onPlay = {},
+            onPlayVisible = {},
             onPlayOrPause = {},
             onShuffle = {},
+            onQueryChange = {},
+            onToggleShowAll = {},
+            onToggleLove = {},
         )
     }
 }
@@ -555,15 +670,19 @@ private fun ArtistDiscoverLoadingPreview() {
                 loading = false,
                 artist = artist,
                 songs = artist.tracks,
+                topSongs = artist.tracks,
                 discover = ArtistDiscoverState.Loading,
             ),
             onBack = {},
             onAlbum = {},
             onOpenLink = {},
             onSimilar = { _, _ -> },
-            onPlay = {},
+            onPlayVisible = {},
             onPlayOrPause = {},
             onShuffle = {},
+            onQueryChange = {},
+            onToggleShowAll = {},
+            onToggleLove = {},
         )
     }
 }
@@ -578,15 +697,19 @@ private fun ArtistDiscoverFailedPreview() {
                 loading = false,
                 artist = artist,
                 songs = artist.tracks,
+                topSongs = artist.tracks,
                 discover = ArtistDiscoverState.Failed(null),
             ),
             onBack = {},
             onAlbum = {},
             onOpenLink = {},
             onSimilar = { _, _ -> },
-            onPlay = {},
+            onPlayVisible = {},
             onPlayOrPause = {},
             onShuffle = {},
+            onQueryChange = {},
+            onToggleShowAll = {},
+            onToggleLove = {},
         )
     }
 }

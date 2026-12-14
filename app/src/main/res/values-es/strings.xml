@@ -99,6 +99,8 @@
     <string name="library_empty_artists">Aún no hay artistas</string>
     <string name="library_empty_playlists">Aún no hay listas</string>
     <string name="library_empty_songs">Aún no hay canciones</string>
+    <string name="library_filter_loved">Favoritos</string>
+    <string name="library_empty_loved_artists">Aún no hay artistas favoritos</string>
     <string name="library_empty_body">Desliza hacia abajo para sincronizar con el servidor.</string>
 
     <string name="liked_songs">Canciones que me gustan</string>
@@ -135,6 +137,12 @@
     <string name="track_added_to_queue">Añadida a la cola</string>
     <string name="artist_songs">Canciones</string>
     <string name="artist_albums">Álbumes</string>
+    <string name="artist_search_hint">Buscar en este artista</string>
+    <string name="artist_show_all">Mostrar todo</string>
+    <string name="artist_show_top">Mostrar top 10</string>
+    <string name="artist_love">Favorito</string>
+    <string name="artist_unlove">Quitar favorito</string>
+    <string name="artist_no_matches">Ninguna canción coincide con "%1$s".</string>
     <string name="artist_more_from">Más de</string>
     <string name="artist_more_from_failed">No se pudieron cargar más de %1$s</string>
     <string name="artist_more_from_empty">No se encontraron más canciones ni álbumes de %1$s</string>
@@ -166,18 +174,18 @@
     <string name="search_stop_full">Detener %1$s</string>
     <string name="search_similar">Canciones parecidas a %1$s</string>
 
-    <string name="search_download_to_server">Descargar %1$s en el servidor</string>
+    <string name="search_download_to_server">Añadir %1$s al servidor</string>
     <string name="search_job_queued">Esperando al servidor</string>
     <string name="search_job_downloading">El servidor la está descargando</string>
     <string name="search_job_done">Descargada en el servidor</string>
     <string name="search_job_error">La descarga falló. Inténtalo de nuevo</string>
     <string name="search_album_progress">Descargando %1$d/%2$d</string>
     <string name="search_album_done">En el servidor</string>
-    <string name="search_link_download">Descargar en el servidor</string>
+    <string name="search_link_download">Añadir al servidor</string>
     <plurals name="search_link_download_all">
-        <item quantity="one">Descargar %1$d canción en el servidor</item>
-        <item quantity="many">Descargar las %1$d de canciones en el servidor</item>
-        <item quantity="other">Descargar las %1$d canciones en el servidor</item>
+        <item quantity="one">Añadir %1$d canción al servidor</item>
+        <item quantity="many">Añadir las %1$d de canciones al servidor</item>
+        <item quantity="other">Añadir las %1$d canciones al servidor</item>
     </plurals>
     <string name="search_link_play_all">Reproducir todo completo</string>
     <string name="search_source_spotify">Spotify</string>
@@ -292,7 +300,7 @@
     <string name="show_played">Escuchado</string>
     <string name="show_resume_at">Continuar en %1$s</string>
     <string name="show_play_episode">Reproducir %1$s</string>
-    <string name="show_download_episode">Descargar %1$s en el servidor</string>
+    <string name="show_download_episode">Añadir %1$s al servidor</string>
     <string name="show_downloading">El servidor lo está descargando</string>
     <string name="show_episode_options">Opciones para %1$s</string>
     <string name="show_mark_played">Marcar como escuchado</string>

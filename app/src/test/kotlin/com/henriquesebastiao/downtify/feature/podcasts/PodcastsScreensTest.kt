@@ -124,7 +124,7 @@ class PodcastsScreensTest {
             }
         }
         compose.onNodeWithContentDescription("Play Have it").performClick()
-        compose.onNodeWithContentDescription("Download Lack it to the server").performClick()
+        compose.onNodeWithContentDescription("Add Lack it to the server").performClick()
         assertEquals(listOf(1L), played)
         assertEquals(listOf(2L), downloaded)
     }

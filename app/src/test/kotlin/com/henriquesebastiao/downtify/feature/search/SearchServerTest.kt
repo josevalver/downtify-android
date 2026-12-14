@@ -71,7 +71,7 @@ class SearchServerTest {
         compose.onNodeWithText("Harbor Song").performClick()
         assertEquals(harbor, played?.first)
         compose.onNodeWithContentDescription("More options for Harbor Song").performClick()
-        compose.onNodeWithText("Download Harbor Song to the server").performClick()
+        compose.onNodeWithText("Add Harbor Song to the server").performClick()
         assertEquals(harbor, downloaded)
     }
 
@@ -113,7 +113,7 @@ class SearchServerTest {
                 requestedAlbums = mapOf("alb" to listOf("s1", "s2", "s3")),
             ),
         )
-        compose.onNodeWithContentDescription("Downloaded to the server").assertExists()
+        compose.onNodeWithContentDescription("Added to the server").assertExists()
         compose.onNodeWithText("Downloading 1/3").assertExists()
     }
 
@@ -141,7 +141,7 @@ class SearchServerTest {
             }
         }
         compose.onNodeWithContentDescription("More options for Harbor Song").performClick()
-        compose.onNodeWithText("Download Harbor Song to the server").assertDoesNotExist()
+        compose.onNodeWithText("Add Harbor Song to the server").assertDoesNotExist()
         compose.onNodeWithText("Add to Liked songs").performClick()
         org.junit.Assert.assertEquals(downloaded, liked)
         compose.onNodeWithContentDescription("More options for Harbor Song").performClick()
@@ -166,7 +166,7 @@ class SearchServerTest {
             SearchUiState(query = link.url, isLink = true, server = ServerResults.Link(link)),
             RemoteActions(onDownloadLink = { asked = it }),
         )
-        compose.onNodeWithText("Download all 2 songs to the server").performClick()
+        compose.onNodeWithText("Add all 2 songs to the server").performClick()
         assertEquals(link, asked)
     }
 

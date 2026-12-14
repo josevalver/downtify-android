@@ -99,6 +99,8 @@
     <string name="library_empty_artists">Още няма изпълнители</string>
     <string name="library_empty_playlists">Още няма плейлисти</string>
     <string name="library_empty_songs">Още няма песни</string>
+    <string name="library_filter_loved">Любими</string>
+    <string name="library_empty_loved_artists">Още няма любими изпълнители</string>
     <string name="library_empty_body">Дръпни надолу, за да синхронизираш със сървъра.</string>
 
     <string name="liked_songs">Харесани песни</string>
@@ -133,6 +135,12 @@
     <string name="track_added_to_queue">Добавена в опашката</string>
     <string name="artist_songs">Песни</string>
     <string name="artist_albums">Албуми</string>
+    <string name="artist_search_hint">Търси в този изпълнител</string>
+    <string name="artist_show_all">Покажи всички</string>
+    <string name="artist_show_top">Покажи топ 10</string>
+    <string name="artist_love">Любим изпълнител</string>
+    <string name="artist_unlove">Премахни от любими</string>
+    <string name="artist_no_matches">Няма песни, които отговарят на „%1$s“.</string>
     <string name="artist_more_from">Още от</string>
     <string name="artist_more_from_failed">Неуспешно зареждане на още от %1$s</string>
     <string name="artist_more_from_empty">Няма повече песни или албуми от %1$s</string>
@@ -164,17 +172,17 @@
     <string name="search_stop_full">Спри %1$s</string>
     <string name="search_similar">Песни като %1$s</string>
 
-    <string name="search_download_to_server">Изтегли %1$s на сървъра</string>
+    <string name="search_download_to_server">Добави %1$s към сървъра</string>
     <string name="search_job_queued">Изчакване на сървъра</string>
     <string name="search_job_downloading">Сървърът я изтегля</string>
     <string name="search_job_done">Изтеглена на сървъра</string>
     <string name="search_job_error">Изтеглянето не успя. Опитай отново</string>
     <string name="search_album_progress">Изтегляне %1$d/%2$d</string>
     <string name="search_album_done">На сървъра</string>
-    <string name="search_link_download">Изтегли на сървъра</string>
+    <string name="search_link_download">Добави към сървъра</string>
     <plurals name="search_link_download_all">
-        <item quantity="one">Изтегли %1$d песен на сървъра</item>
-        <item quantity="other">Изтегли всичките %1$d песни на сървъра</item>
+        <item quantity="one">Добави %1$d песен към сървъра</item>
+        <item quantity="other">Добави всичките %1$d песни към сървъра</item>
     </plurals>
     <string name="search_link_play_all">Пусни всички цели</string>
     <string name="search_source_spotify">Spotify</string>
@@ -287,7 +295,7 @@
     <string name="show_played">Прослушан</string>
     <string name="show_resume_at">Продължи от %1$s</string>
     <string name="show_play_episode">Пусни %1$s</string>
-    <string name="show_download_episode">Изтегли %1$s на сървъра</string>
+    <string name="show_download_episode">Добави %1$s към сървъра</string>
     <string name="show_downloading">Сървърът го изтегля</string>
     <string name="show_episode_options">Опции за %1$s</string>
     <string name="show_mark_played">Отбележи като прослушан</string>

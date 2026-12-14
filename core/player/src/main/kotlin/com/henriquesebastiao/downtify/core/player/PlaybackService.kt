@@ -183,7 +183,7 @@ class PlaybackService : MediaLibraryService() {
             DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_notification) },
         )
 
-        listens = ListenTracker(player, reporter, scope).also { it.start() }
+        listens = ListenTracker(player, reporter, library, scope).also { it.start() }
         activity = ActivityTracker(player, activityReporter, scope).also { it.start() }
         episodes = EpisodeProgressTracker(player, podcasts, scope).also { it.start() }
         prefetch = StreamPrefetchTracker(player, catalog, scope, enabled = { !readAhead.enabled }).also { it.start() }

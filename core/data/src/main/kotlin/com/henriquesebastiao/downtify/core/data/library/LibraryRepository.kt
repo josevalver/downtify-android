@@ -5,13 +5,16 @@ import android.util.LruCache
 import androidx.room.withTransaction
 import com.henriquesebastiao.downtify.core.data.db.DowntifyDatabase
 import com.henriquesebastiao.downtify.core.data.db.LikeEntity
+import com.henriquesebastiao.downtify.core.data.db.LovedArtistEntity
 import com.henriquesebastiao.downtify.core.data.db.LyricsOffsetEntity
 import com.henriquesebastiao.downtify.core.data.db.PlaylistEntity
+import com.henriquesebastiao.downtify.core.data.db.TrackPlayEntity
 import com.henriquesebastiao.downtify.core.data.di.ApplicationScope
 import com.henriquesebastiao.downtify.core.data.sync.LibraryLocalStore
 import com.henriquesebastiao.downtify.core.data.sync.LibraryRemote
 import com.henriquesebastiao.downtify.core.data.sync.LibrarySyncer
 import com.henriquesebastiao.downtify.core.data.sync.SyncOutcome
+import com.henriquesebastiao.downtify.core.model.Artist
 import com.henriquesebastiao.downtify.core.model.Lyrics
 import com.henriquesebastiao.downtify.core.model.LyricsTiming
 import com.henriquesebastiao.downtify.core.model.Playlist
@@ -31,6 +34,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -69,12 +73,43 @@ class LibraryRepository @Inject constructor(
     val likedIds: StateFlow<List<String>> = db.likes().observeIds()
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
+    /** Client-side play counts by track id. */
+    val plays: StateFlow<Map<String, Int>> = db.trackPlays().observeAll()
+        .map { rows -> rows.associate { it.trackId to it.plays } }
+        .flowOn(Dispatchers.Default)
+        .stateIn(scope, SharingStarted.Eagerly, emptyMap())
+
+    /** Client-side loved artist ids. */
+    val lovedArtistIds: StateFlow<Set<String>> = db.lovedArtists().observeIds()
+        .map { it.toSet() }
+        .flowOn(Dispatchers.Default)
+        .stateIn(scope, SharingStarted.Eagerly, emptySet())
+
     private val status = MutableStateFlow<SyncStatus>(SyncStatus.Idle)
     val syncStatus: StateFlow<SyncStatus> = status.asStateFlow()
     private val successful = MutableStateFlow(0L)
     val successfulSync: StateFlow<Long> = successful.asStateFlow()
 
     private val lyricsCache = LruCache<String, Lyrics>(LYRICS_CACHE_SIZE)
+
+    /** Whether [artistId] is loved by the user. */
+    fun isLoved(artistId: String): Flow<Boolean> = db.lovedArtists().observeLoved(artistId).distinctUntilChanged()
+
+    /** Records another play for [trackId], bumping the client-side play count. */
+    suspend fun recordPlay(trackId: String) {
+        val current = db.trackPlays().plays(trackId) ?: 0
+        db.trackPlays().upsert(TrackPlayEntity(trackId, current + 1, System.currentTimeMillis()))
+    }
+
+    /** Loves or unloves [artist] here at once. */
+    suspend fun toggleLoved(artist: Artist) {
+        val loved = db.lovedArtists().observeLoved(artist.id).first()
+        if (loved) {
+            db.lovedArtists().delete(artist.id)
+        } else {
+            db.lovedArtists().upsert(LovedArtistEntity(artist.id, artist.name, System.currentTimeMillis()))
+        }
+    }
 
     private fun api(): DowntifyApi? = sessions.current?.let { apis.create(it.baseUrl) }
 

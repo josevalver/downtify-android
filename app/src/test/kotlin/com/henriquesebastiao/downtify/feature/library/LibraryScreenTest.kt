@@ -246,6 +246,82 @@ class LibraryScreenTest {
     }
 
     @Test
+    fun artistsTabOffersALovedFilter() {
+        var toggled = false
+        compose.setContent {
+            DowntifyTheme {
+                LibraryScreen(
+                    state = LibraryUiState(
+                        loading = false,
+                        tab = LibraryTab.Artists,
+                        artists = PreviewData.artists,
+                    ),
+                    navigation = LibraryNavigation(),
+                    onSelectTab = {},
+                    onSort = {},
+                    onToggleLayout = {},
+                    onToggleShowLoved = { toggled = true },
+                    onRefresh = {},
+                    onPlaySong = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Loved").assertExists().performClick()
+        assertEquals(true, toggled)
+    }
+
+    @Test
+    fun lovedFilterShowsOnlyLovedArtists() {
+        val loved = PreviewData.artists.first()
+        compose.setContent {
+            DowntifyTheme {
+                LibraryScreen(
+                    state = LibraryUiState(
+                        loading = false,
+                        tab = LibraryTab.Artists,
+                        artists = PreviewData.artists,
+                        lovedArtistIds = setOf(loved.id),
+                        showLovedOnly = true,
+                    ),
+                    navigation = LibraryNavigation(),
+                    onSelectTab = {},
+                    onSort = {},
+                    onToggleLayout = {},
+                    onRefresh = {},
+                    onPlaySong = {},
+                )
+            }
+        }
+        compose.onNodeWithText(loved.name).assertExists()
+        PreviewData.artists.drop(1).forEach {
+            compose.onNodeWithText(it.name).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun lovedFilterEmptyStateShowsNoLovedArtistsMessage() {
+        compose.setContent {
+            DowntifyTheme {
+                LibraryScreen(
+                    state = LibraryUiState(
+                        loading = false,
+                        tab = LibraryTab.Artists,
+                        artists = PreviewData.artists,
+                        showLovedOnly = true,
+                    ),
+                    navigation = LibraryNavigation(),
+                    onSelectTab = {},
+                    onSort = {},
+                    onToggleLayout = {},
+                    onRefresh = {},
+                    onPlaySong = {},
+                )
+            }
+        }
+        compose.onNodeWithText("No loved artists yet").assertExists()
+    }
+
+    @Test
     fun trackMenuFindsSimilarTracks() {
         var similar: Pair<String, String>? = null
         compose.setContent {

@@ -63,6 +63,7 @@ class DerivedLibraryStateTest {
         every { repository.library } returns snapshot
         every { repository.playlists } returns playlists
         every { repository.likedIds } returns likes
+        every { repository.lovedArtistIds } returns MutableStateFlow(emptySet())
         every { repository.syncStatus } returns MutableStateFlow(SyncStatus.Idle)
         every { settings.settings } returns preferences
         every { player.nowPlaying } returns playing

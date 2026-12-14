@@ -35,6 +35,8 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
@@ -126,6 +128,7 @@ fun LibraryRoute(
         onSort = viewModel::setSort,
         onSortDescending = viewModel::setSortDescending,
         onToggleLayout = viewModel::toggleLayout,
+        onToggleShowLoved = viewModel::toggleShowLoved,
         onShuffle = viewModel::shuffle,
         onRefresh = viewModel::refresh,
         onPlaySong = viewModel::playSong,
@@ -153,6 +156,7 @@ fun LibraryScreen(
     onSelectTab: (LibraryTab) -> Unit,
     onSort: (LibrarySort) -> Unit,
     onToggleLayout: () -> Unit,
+    onToggleShowLoved: () -> Unit = {},
     onRefresh: () -> Unit,
     onPlaySong: (Int) -> Unit,
     onShuffle: () -> Unit = {},
@@ -187,7 +191,7 @@ fun LibraryScreen(
                 modifier = Modifier.fillMaxSize().padding(top = Spacing.xs),
             ) {
                 Column {
-                    Toolbar(state, onSort, onSortDescending, onToggleLayout, onShuffle)
+                    Toolbar(state, onSort, onSortDescending, onToggleLayout, onToggleShowLoved, onShuffle)
                     PullToRefreshBox(
                         isRefreshing = state.refreshing,
                         onRefresh = onRefresh,
@@ -259,6 +263,7 @@ private fun Toolbar(
     onSort: (LibrarySort) -> Unit,
     onSortDescending: (Boolean) -> Unit,
     onToggleLayout: () -> Unit,
+    onToggleShowLoved: () -> Unit,
     onShuffle: () -> Unit,
 ) {
     var sorting by rememberSaveable { mutableStateOf(false) }
@@ -284,6 +289,25 @@ private fun Toolbar(
             Text(stringResource(R.string.collection_shuffle), style = MaterialTheme.typography.titleMedium)
         }
         Spacer(Modifier.weight(1f))
+        if (state.tab == LibraryTab.Artists) {
+            FilterChip(
+                selected = state.showLovedOnly,
+                onClick = onToggleShowLoved,
+                label = { Text(stringResource(R.string.library_filter_loved)) },
+                leadingIcon = if (state.showLovedOnly) {
+                    {
+                        Icon(
+                            painterResource(DowntifyIcons.FavoriteFilled),
+                            contentDescription = null,
+                            modifier = Modifier.size(FilterChipDefaults.IconSize),
+                        )
+                    }
+                } else {
+                    null
+                },
+            )
+            Spacer(Modifier.size(Spacing.sm))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
             val sortLabel = stringResource(R.string.library_sort, stringResource(state.sort.label))
             if (state.tab == LibraryTab.Songs) {
@@ -521,7 +545,16 @@ private fun Albums(state: LibraryUiState, navigation: LibraryNavigation) {
 @Composable
 private fun Artists(state: LibraryUiState, navigation: LibraryNavigation) {
     val covers = LocalCoverUrls.current
-    if (state.artists.isEmpty()) return Empty(R.string.library_empty_artists)
+    val artists = if (state.showLovedOnly) {
+        state.artists.filter { it.id in state.lovedArtistIds }
+    } else {
+        state.artists
+    }
+    if (artists.isEmpty()) {
+        return Empty(
+            if (state.showLovedOnly) R.string.library_empty_loved_artists else R.string.library_empty_artists,
+        )
+    }
     Box(Modifier.fillMaxSize()) {
         if (state.layout == LibraryLayout.Grid) {
             val grid = rememberLazyGridState()
@@ -533,7 +566,7 @@ private fun Artists(state: LibraryUiState, navigation: LibraryNavigation) {
                 verticalArrangement = Arrangement.spacedBy(20.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                items(state.artists, key = { it.id }) { artist ->
+                items(artists, key = { it.id }) { artist ->
                     ArtistCard(artist.name, covers.track(artist.coverTrackId), {
                         navigation.onArtist(artist.id)
                     }, size = 104.dp)
@@ -543,7 +576,7 @@ private fun Artists(state: LibraryUiState, navigation: LibraryNavigation) {
         } else {
             val list = rememberLazyListState()
             LazyColumn(Modifier.fillMaxSize(), list, contentPadding = listPadding, verticalArrangement = listGap) {
-                items(state.artists, key = { it.id }) { artist ->
+                items(artists, key = { it.id }) { artist ->
                     CoverItem(
                         artist.name,
                         artistSubtitle(artist),

@@ -9,6 +9,7 @@ import com.henriquesebastiao.downtify.core.model.ListenCounter
 import com.henriquesebastiao.downtify.core.model.StreamIds
 import java.time.Instant
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -22,6 +23,7 @@ import kotlinx.coroutines.launch
 internal class ListenTracker(
     private val player: Player,
     private val reporter: ListenReporter,
+    private val library: com.henriquesebastiao.downtify.core.data.library.LibraryRepository,
     private val scope: CoroutineScope,
 ) : Player.Listener {
     private val counter = ListenCounter()
@@ -65,7 +67,16 @@ internal class ListenTracker(
         when (counter.onPosition(player.currentPosition / MS, duration / MS)) {
             ListenCounter.Progress.Counted -> {
                 val report = Triple(id, playId, startedAt)
-                scope.launch { reporter.report(report.first, report.second, report.third) }
+                scope.launch {
+                    reporter.report(report.first, report.second, report.third)
+                    try {
+                        library.recordPlay(id)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        // The local play count is best-effort; don't disturb playback.
+                    }
+                }
             }
 
             ListenCounter.Progress.NewPlay -> {

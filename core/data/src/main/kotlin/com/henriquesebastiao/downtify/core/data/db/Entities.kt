@@ -144,3 +144,11 @@ data class OfflineFileEntity(
 ) {
     fun toModel() = OfflineFile(trackId, fileName, bytes)
 }
+
+/** Client-side play count for ranking an artist's top songs. */
+@Entity(tableName = "track_plays")
+data class TrackPlayEntity(@PrimaryKey val trackId: String, val plays: Int, val lastPlayed: Long)
+
+/** Artists the user has marked as loved, client-side. */
+@Entity(tableName = "loved_artists")
+data class LovedArtistEntity(@PrimaryKey val artistId: String, val name: String, val addedAt: Long)

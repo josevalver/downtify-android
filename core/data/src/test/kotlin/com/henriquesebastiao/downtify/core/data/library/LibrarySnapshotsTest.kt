@@ -30,6 +30,8 @@ class LibrarySnapshotsTest {
         every { db.tracks().observeAll() } returns flowOf(listOf(row), listOf(row), listOf(changed))
         every { db.playlists().observeAll() } returns flowOf(emptyList())
         every { db.likes().observeIds() } returns flowOf(emptyList())
+        every { db.trackPlays().observeAll() } returns flowOf(emptyList())
+        every { db.lovedArtists().observeIds() } returns flowOf(emptyList())
         val repository = LibraryRepository(db, mockk(), mockk(), mockk(), backgroundScope)
 
         val latest = repository.library.filterNotNull().first { it.tracks.single().title == "Changed" }

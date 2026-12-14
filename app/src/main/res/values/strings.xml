@@ -100,6 +100,8 @@
     <string name="library_empty_artists">No artists yet</string>
     <string name="library_empty_playlists">No playlists yet</string>
     <string name="library_empty_songs">No songs yet</string>
+    <string name="library_filter_loved">Loved</string>
+    <string name="library_empty_loved_artists">No loved artists yet</string>
     <string name="library_empty_body">Pull down to sync with the server.</string>
 
     <string name="liked_songs">Liked songs</string>
@@ -134,6 +136,12 @@
     <string name="track_added_to_queue">Added to queue</string>
     <string name="artist_songs">Songs</string>
     <string name="artist_albums">Albums</string>
+    <string name="artist_search_hint">Search this artist</string>
+    <string name="artist_show_all">Show all</string>
+    <string name="artist_show_top">Show top 10</string>
+    <string name="artist_love">Love artist</string>
+    <string name="artist_unlove">Unlove artist</string>
+    <string name="artist_no_matches">No songs match \"%1$s\".</string>
     <string name="artist_more_from">More from</string>
     <string name="artist_more_from_failed">Couldn\u0027t load more from %1$s</string>
     <string name="artist_more_from_empty">No more songs or albums found for %1$s</string>
@@ -165,17 +173,17 @@
     <string name="search_stop_full">Stop %1$s</string>
     <string name="search_similar">Tracks like %1$s</string>
 
-    <string name="search_download_to_server">Download %1$s to the server</string>
+    <string name="search_download_to_server">Add %1$s to the server</string>
     <string name="search_job_queued">Waiting on the server</string>
     <string name="search_job_downloading">The server is downloading it</string>
-    <string name="search_job_done">Downloaded to the server</string>
+    <string name="search_job_done">Added to the server</string>
     <string name="search_job_error">The download failed. Try again</string>
     <string name="search_album_progress">Downloading %1$d/%2$d</string>
     <string name="search_album_done">On the server</string>
-    <string name="search_link_download">Download to the server</string>
+    <string name="search_link_download">Add to the server</string>
     <plurals name="search_link_download_all">
-        <item quantity="one">Download %1$d song to the server</item>
-        <item quantity="other">Download all %1$d songs to the server</item>
+        <item quantity="one">Add %1$d song to the server</item>
+        <item quantity="other">Add all %1$d songs to the server</item>
     </plurals>
     <string name="search_link_play_all">Play all in full</string>
     <string name="search_source_spotify">Spotify</string>
@@ -288,7 +296,7 @@
     <string name="show_played">Played</string>
     <string name="show_resume_at">Resume at %1$s</string>
     <string name="show_play_episode">Play %1$s</string>
-    <string name="show_download_episode">Download %1$s to the server</string>
+    <string name="show_download_episode">Add %1$s to the server</string>
     <string name="show_downloading">The server is downloading it</string>
     <string name="show_episode_options">Options for %1$s</string>
     <string name="show_mark_played">Mark as played</string>

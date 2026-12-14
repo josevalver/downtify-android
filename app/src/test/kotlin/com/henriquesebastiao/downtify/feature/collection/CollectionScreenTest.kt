@@ -151,7 +151,7 @@ class CollectionScreenTest {
         val remote = remoteSong("Harbor Echoes")
         show(mergedState(remote))
         compose.onNodeWithContentDescription("More options for ${remote.title}").performClick()
-        compose.onNodeWithText("Download ${remote.title} to the server").assertExists()
+        compose.onNodeWithText("Add ${remote.title} to the server").assertExists()
     }
 
     @Test
@@ -167,20 +167,20 @@ class CollectionScreenTest {
     }
 
     @Test
-    fun downloadMissingChipShowsWhenExternalRowsExist() {
+    fun downloadMissingButtonShowsWhenExternalRowsExist() {
         val remote = remoteSong("Harbor Echoes")
         show(mergedState(remote))
-        compose.onNodeWithText("Add missing · 1").assertExists()
+        compose.onNodeWithContentDescription("Add missing").assertExists()
     }
 
     @Test
-    fun downloadMissingChipHidesWhenDiscoverIsNull() {
+    fun downloadMissingButtonHidesWhenDiscoverIsNull() {
         show(state.copy(kind = CollectionKind.Album, discover = null))
-        compose.onNodeWithText("Add missing · 1").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Add missing").assertDoesNotExist()
     }
 
     @Test
-    fun downloadMissingChipHidesWhenDiscoverFailed() {
+    fun downloadMissingButtonHidesWhenDiscoverFailed() {
         show(
             state.copy(
                 kind = CollectionKind.Album,
@@ -188,15 +188,15 @@ class CollectionScreenTest {
                 discover = AlbumDiscoverState.Failed(null),
             ),
         )
-        compose.onNodeWithText("Add missing · 1").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Add missing").assertDoesNotExist()
     }
 
     @Test
-    fun downloadMissingChipFiresActionOnClick() {
+    fun downloadMissingButtonFiresActionOnClick() {
         var fired = 0
         val remote = remoteSong("Harbor Echoes")
         show(mergedState(remote), onDownloadMissing = { fired++ })
-        compose.onNodeWithText("Add missing · 1").performClick()
+        compose.onNodeWithContentDescription("Add missing").performClick()
         assertEquals(1, fired)
     }
 

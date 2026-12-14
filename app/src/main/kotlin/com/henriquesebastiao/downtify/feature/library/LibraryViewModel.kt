@@ -55,6 +55,8 @@ data class LibraryUiState(
     val currentTrackId: String? = null,
     val isPlaying: Boolean = false,
     val likedIds: Set<String> = emptySet(),
+    val lovedArtistIds: Set<String> = emptySet(),
+    val showLovedOnly: Boolean = false,
 ) {
     /** Whether the tab has anything for Shuffle to play. */
     val canShuffle: Boolean get() = shuffleCandidates(this).isNotEmpty()
@@ -99,6 +101,7 @@ class LibraryViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val tab = savedState.getStateFlow(KEY_TAB, LibraryTab.Songs.name)
+    private val showLovedOnly = savedState.getStateFlow(KEY_SHOW_LOVED, false)
 
     /** Only the catalog and sort order can change these sorted lists. */
     private val sorted = combine(
@@ -119,12 +122,14 @@ class LibraryViewModel @Inject constructor(
         sorted,
         library.playlists,
         library.likedIds,
+        library.lovedArtistIds,
         settings.settings.map { it.libraryLayout }.distinctUntilChanged(),
-    ) { (snapshot, lists), playlists, liked, layout ->
+    ) { (snapshot, lists), playlists, liked, loved, layout ->
         lists.copy(
             layout = layout,
             playlists = playlistItems(snapshot, playlists, liked),
             likedIds = liked.toSet(),
+            lovedArtistIds = loved.toSet(),
         )
     }.flowOn(Dispatchers.Default)
 
@@ -133,12 +138,14 @@ class LibraryViewModel @Inject constructor(
         tab,
         library.syncStatus,
         player.nowPlaying,
-    ) { content, tabName, syncStatus, playing ->
+        showLovedOnly,
+    ) { content, tabName, syncStatus, playing, lovedOnly ->
         content.copy(
             tab = LibraryTab.entries.firstOrNull { it.name == tabName } ?: LibraryTab.Songs,
             refreshing = syncStatus == SyncStatus.Syncing,
             currentTrackId = playing.trackId,
             isPlaying = playing.isPlaying,
+            showLovedOnly = lovedOnly,
         )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LibraryUiState())
@@ -158,6 +165,10 @@ class LibraryViewModel @Inject constructor(
     fun toggleLayout() {
         val next = if (uiState.value.layout == LibraryLayout.Grid) LibraryLayout.List else LibraryLayout.Grid
         viewModelScope.launch { settings.setLibraryLayout(next) }
+    }
+
+    fun toggleShowLoved() {
+        savedState[KEY_SHOW_LOVED] = !showLovedOnly.value
     }
 
     fun refresh() = sync.requestSync(refresh = true)
@@ -226,6 +237,7 @@ class LibraryViewModel @Inject constructor(
 
     private companion object {
         const val KEY_TAB = "tab"
+        const val KEY_SHOW_LOVED = "show_loved"
         const val STOP_TIMEOUT_MS = 5_000L
     }
 }

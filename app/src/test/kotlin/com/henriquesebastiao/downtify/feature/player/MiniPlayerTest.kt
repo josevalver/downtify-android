@@ -86,7 +86,7 @@ class MiniPlayerTest {
         }
         // Similar tracks and saving to the server are on Now Playing, not here.
         compose.onNodeWithContentDescription("Tracks like Believe").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Download Believe to the server").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Add Believe to the server").assertDoesNotExist()
         listOf("Previous", "Pause", "Next").forEach { compose.onNodeWithContentDescription(it).assertExists() }
     }
 

@@ -99,6 +99,8 @@
     <string name="library_empty_artists">Aucun artiste pour l’instant</string>
     <string name="library_empty_playlists">Aucune playlist pour l’instant</string>
     <string name="library_empty_songs">Aucun titre pour l’instant</string>
+    <string name="library_filter_loved">Aimés</string>
+    <string name="library_empty_loved_artists">Aucun artiste aimé pour l’instant</string>
     <string name="library_empty_body">Tirez vers le bas pour synchroniser avec le serveur.</string>
 
     <string name="liked_songs">Titres likés</string>
@@ -135,6 +137,12 @@
     <string name="track_added_to_queue">Ajouté à la file d’attente</string>
     <string name="artist_songs">Titres</string>
     <string name="artist_albums">Albums</string>
+    <string name="artist_search_hint">Rechercher dans cet artiste</string>
+    <string name="artist_show_all">Tout afficher</string>
+    <string name="artist_show_top">Afficher le top 10</string>
+    <string name="artist_love">Aimer cet artiste</string>
+    <string name="artist_unlove">Ne plus aimer cet artiste</string>
+    <string name="artist_no_matches">Aucun titre ne correspond à « %1$s ».</string>
     <string name="artist_more_from">Plus de</string>
     <string name="artist_more_from_failed">Impossible de charger plus de %1$s</string>
     <string name="artist_more_from_empty">Aucun morceau ni album supplémentaire pour %1$s</string>
@@ -166,18 +174,18 @@
     <string name="search_stop_full">Arrêter %1$s</string>
     <string name="search_similar">Titres similaires à %1$s</string>
 
-    <string name="search_download_to_server">Télécharger %1$s sur le serveur</string>
+    <string name="search_download_to_server">Ajouter %1$s au serveur</string>
     <string name="search_job_queued">En attente du serveur</string>
     <string name="search_job_downloading">Le serveur le télécharge</string>
     <string name="search_job_done">Téléchargé sur le serveur</string>
     <string name="search_job_error">Échec du téléchargement. Réessayez</string>
     <string name="search_album_progress">Téléchargement %1$d/%2$d</string>
     <string name="search_album_done">Sur le serveur</string>
-    <string name="search_link_download">Télécharger sur le serveur</string>
+    <string name="search_link_download">Ajouter au serveur</string>
     <plurals name="search_link_download_all">
-        <item quantity="one">Télécharger %1$d titre sur le serveur</item>
-        <item quantity="many">Télécharger les %1$d de titres sur le serveur</item>
-        <item quantity="other">Télécharger les %1$d titres sur le serveur</item>
+        <item quantity="one">Ajouter %1$d titre au serveur</item>
+        <item quantity="many">Ajouter les %1$d de titres au serveur</item>
+        <item quantity="other">Ajouter les %1$d titres au serveur</item>
     </plurals>
     <string name="search_link_play_all">Tout lire en entier</string>
     <string name="search_source_spotify">Spotify</string>
@@ -292,7 +300,7 @@
     <string name="show_played">Écouté</string>
     <string name="show_resume_at">Reprendre à %1$s</string>
     <string name="show_play_episode">Lire %1$s</string>
-    <string name="show_download_episode">Télécharger %1$s sur le serveur</string>
+    <string name="show_download_episode">Ajouter %1$s au serveur</string>
     <string name="show_downloading">Le serveur le télécharge</string>
     <string name="show_episode_options">Options pour %1$s</string>
     <string name="show_mark_played">Marquer comme écouté</string>

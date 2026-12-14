@@ -109,7 +109,7 @@ class SimilarScreenTest {
         compose.onNodeWithText("Strong Enough").performClick()
         assertEquals(strong, played)
         compose.onNodeWithContentDescription("More options for Strong Enough").performClick()
-        compose.onNodeWithText("Download Strong Enough to the server").performClick()
+        compose.onNodeWithText("Add Strong Enough to the server").performClick()
         assertEquals(strong, downloaded)
     }
 

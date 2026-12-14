@@ -99,6 +99,8 @@
     <string name="library_empty_artists">Még nincs előadó</string>
     <string name="library_empty_playlists">Még nincs lejátszási lista</string>
     <string name="library_empty_songs">Még nincs dal</string>
+    <string name="library_filter_loved">Szeretett</string>
+    <string name="library_empty_loved_artists">Még nincsenek kedvenc előadók</string>
     <string name="library_empty_body">Húzd lefelé a szerverrel való szinkronizáláshoz.</string>
 
     <string name="liked_songs">Kedvelt dalok</string>
@@ -133,6 +135,12 @@
     <string name="track_added_to_queue">Hozzáadva a sorhoz</string>
     <string name="artist_songs">Dalok</string>
     <string name="artist_albums">Albumok</string>
+    <string name="artist_search_hint">Keresés ezen az előadónál</string>
+    <string name="artist_show_all">Összes megjelenítése</string>
+    <string name="artist_show_top">Top 10 megjelenítése</string>
+    <string name="artist_love">Előadó szeretése</string>
+    <string name="artist_unlove">Előadó nem szeretése</string>
+    <string name="artist_no_matches">Egyetlen dal sem egyezik a(z) „%1$s” kereséssel.</string>
     <string name="artist_more_from">Még több tőle</string>
     <string name="artist_more_from_failed">Nem sikerült többet betölteni %1$s-tól</string>
     <string name="artist_more_from_empty">Nincs több dal vagy album %1$s-tól</string>
@@ -164,17 +172,17 @@
     <string name="search_stop_full">%1$s leállítása</string>
     <string name="search_similar">%1$s-hoz hasonló dalok</string>
 
-    <string name="search_download_to_server">%1$s letöltése a szerverre</string>
+    <string name="search_download_to_server">%1$s hozzáadása a szerverhez</string>
     <string name="search_job_queued">Várakozás a szerverre</string>
     <string name="search_job_downloading">A szerver letölti</string>
     <string name="search_job_done">Letöltve a szerverre</string>
     <string name="search_job_error">A letöltés nem sikerült. Próbáld újra</string>
     <string name="search_album_progress">Letöltés %1$d/%2$d</string>
     <string name="search_album_done">A szerveren</string>
-    <string name="search_link_download">Letöltés a szerverre</string>
+    <string name="search_link_download">Hozzáadás a szerverhez</string>
     <plurals name="search_link_download_all">
-        <item quantity="one">%1$d dal letöltése a szerverre</item>
-        <item quantity="other">Mind a(z) %1$d dal letöltése a szerverre</item>
+        <item quantity="one">%1$d dal hozzáadása a szerverhez</item>
+        <item quantity="other">Mind a(z) %1$d dal hozzáadása a szerverhez</item>
     </plurals>
     <string name="search_link_play_all">Összes lejátszása egészben</string>
     <string name="search_source_spotify">Spotify</string>
@@ -287,7 +295,7 @@
     <string name="show_played">Meghallgatva</string>
     <string name="show_resume_at">Folytatás itt: %1$s</string>
     <string name="show_play_episode">%1$s lejátszása</string>
-    <string name="show_download_episode">%1$s letöltése a szerverre</string>
+    <string name="show_download_episode">%1$s hozzáadása a szerverhez</string>
     <string name="show_downloading">A szerver letölti</string>
     <string name="show_episode_options">Lehetőségek: %1$s</string>
     <string name="show_mark_played">Megjelölés meghallgatottként</string>

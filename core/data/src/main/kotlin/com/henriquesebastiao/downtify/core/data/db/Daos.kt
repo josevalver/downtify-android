@@ -157,3 +157,33 @@ interface OfflineDao {
     @Query("DELETE FROM offline_files WHERE trackId IN (:ids)")
     suspend fun deleteFiles(ids: List<String>)
 }
+
+@Dao
+interface TrackPlayDao {
+    @Query("SELECT * FROM track_plays")
+    fun observeAll(): Flow<List<TrackPlayEntity>>
+
+    @Query("SELECT plays FROM track_plays WHERE trackId = :trackId")
+    suspend fun plays(trackId: String): Int?
+
+    @Upsert
+    suspend fun upsert(entity: TrackPlayEntity)
+
+    @Query("DELETE FROM track_plays WHERE trackId = :trackId")
+    suspend fun delete(trackId: String)
+}
+
+@Dao
+interface LovedArtistDao {
+    @Query("SELECT artistId FROM loved_artists ORDER BY addedAt DESC")
+    fun observeIds(): Flow<List<String>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM loved_artists WHERE artistId = :artistId)")
+    fun observeLoved(artistId: String): Flow<Boolean>
+
+    @Upsert
+    suspend fun upsert(entity: LovedArtistEntity)
+
+    @Query("DELETE FROM loved_artists WHERE artistId = :artistId")
+    suspend fun delete(artistId: String)
+}

@@ -20,6 +20,7 @@ import com.henriquesebastiao.downtify.core.model.ServerDownloadProgress
 import com.henriquesebastiao.downtify.core.model.ServerInfo
 import com.henriquesebastiao.downtify.core.model.ServerJob
 import com.henriquesebastiao.downtify.core.model.StreamVideo
+import com.henriquesebastiao.downtify.core.model.TextSearch
 import com.henriquesebastiao.downtify.core.model.Track
 import com.henriquesebastiao.downtify.core.player.NowPlayingRef
 import com.henriquesebastiao.downtify.core.player.PlayerController
@@ -57,6 +58,8 @@ data class ArtistUiState(
     val artist: Artist? = null,
     /** Every song, album by album (newest album first), in track order. */
     val songs: List<Track> = emptyList(),
+    /** Top [TOP_SONGS_COUNT] songs by client-side play count. */
+    val topSongs: List<Track> = emptyList(),
     val currentTrackId: String? = null,
     val isPlaying: Boolean = false,
     val isCurrentContext: Boolean = false,
@@ -68,11 +71,17 @@ data class ArtistUiState(
     val discoverAddCompleted: Boolean = false,
     val streamVideoId: String? = null,
     val resolvingStreamId: String? = null,
+    /** Query for the in-artist search bar. */
+    val query: String = "",
+    /** Whether the full song list is shown; false shows only [topSongs]. */
+    val showAll: Boolean = false,
+    /** Whether this artist is loved by the user. */
+    val isLoved: Boolean = false,
 )
 
 @HiltViewModel
 class ArtistViewModel @Inject constructor(
-    savedState: SavedStateHandle,
+    private val savedState: SavedStateHandle,
     private val library: LibraryRepository,
     private val player: PlayerController,
     private val server: ServerRepository,
@@ -86,6 +95,9 @@ class ArtistViewModel @Inject constructor(
     private val discoverState = MutableStateFlow<ArtistDiscoverState>(ArtistDiscoverState.Idle)
     private var discoverJob: Job? = null
 
+    private val query = savedState.getStateFlow(KEY_QUERY, "")
+    private val showAll = savedState.getStateFlow(KEY_SHOW_ALL, false)
+
     init {
         viewModelScope.launch {
             val info = server.serverInfo.first { it != null }
@@ -96,9 +108,15 @@ class ArtistViewModel @Inject constructor(
         }
     }
 
+    private data class ArtistLikedAndPlayed(
+        val likedIds: Set<String>,
+        val plays: Map<String, Int>,
+        val lovedIds: Set<String>,
+    )
+
     private data class ArtistLocalState(
         val snapshot: LibrarySnapshot?,
-        val likedIds: Set<String>,
+        val likedAndPlayed: ArtistLikedAndPlayed,
         val nowPlaying: NowPlayingRef,
         val discover: ArtistDiscoverState,
     )
@@ -110,14 +128,31 @@ class ArtistViewModel @Inject constructor(
         val serverInfo: ServerInfo?,
     )
 
+    private val libraryLikedPlayed = combine(
+        library.library,
+        library.likedIds,
+        library.plays,
+        library.lovedArtistIds,
+    ) { snapshot, liked, plays, loved ->
+        snapshot to ArtistLikedAndPlayed(
+            likedIds = liked.toSet(),
+            plays = plays,
+            lovedIds = loved.toSet(),
+        )
+    }
+
     val uiState: StateFlow<ArtistUiState> = combine(
         combine(
-            library.library,
-            library.likedIds,
+            libraryLikedPlayed,
             player.nowPlaying,
             discoverState,
-        ) { snapshot, liked, playing, discover ->
-            ArtistLocalState(snapshot, liked.toSet(), playing, discover)
+        ) { library, playing, discover ->
+            ArtistLocalState(
+                snapshot = library.first,
+                likedAndPlayed = library.second,
+                nowPlaying = playing,
+                discover = discover,
+            )
         },
         combine(
             queue.jobs,
@@ -127,22 +162,26 @@ class ArtistViewModel @Inject constructor(
         ) { jobs, requested, resolving, info ->
             ArtistRemoteState(jobs, requested, resolving, info)
         },
-    ) { local, remote ->
+        query,
+        showAll,
+    ) { local, remote, q, all ->
         val artist = local.snapshot?.artistsById?.get(artistId)
         val inAlbums = artist?.albums.orEmpty().flatMap { it.tracks }
         val loose = artist?.tracks.orEmpty().filter { it.albumId.isEmpty() }
+        val allSongs = inAlbums + loose
         val libraryOnly = remote.serverInfo?.libraryOnly == true
         ArtistUiState(
             loading = local.snapshot == null,
             artist = artist,
-            songs = inAlbums + loose,
+            songs = allSongs,
+            topSongs = topSongs(allSongs, local.likedAndPlayed.plays),
             currentTrackId = local.nowPlaying.trackId,
             isPlaying = local.nowPlaying.isPlaying,
             isCurrentContext =
                 local.nowPlaying.context?.let {
                     it.type == PlaybackContextType.Artist && it.refId == artistId
                 } == true,
-            likedIds = local.likedIds,
+            likedIds = local.likedAndPlayed.likedIds,
             discover = if (libraryOnly || artist == null) {
                 null
             } else {
@@ -158,6 +197,9 @@ class ArtistViewModel @Inject constructor(
             },
             streamVideoId = local.nowPlaying.streamVideoId,
             resolvingStreamId = remote.resolvingId,
+            query = q,
+            showAll = all,
+            isLoved = artistId in local.likedAndPlayed.lovedIds,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ArtistUiState())
 
@@ -203,6 +245,21 @@ class ArtistViewModel @Inject constructor(
         player.play(state.songs, index, PlaybackContext(PlaybackContextType.Artist, artist.id, artist.name), shuffle)
     }
 
+    /** Plays the song at [visibleIndex] in the currently visible song list. */
+    fun playVisible(visibleIndex: Int) {
+        val state = uiState.value
+        val visible = visibleSongs(state)
+        val track = visible.getOrNull(visibleIndex) ?: return
+        val fullIndex = state.songs.indexOfFirst { it.id == track.id }
+        if (fullIndex < 0) return
+        val artist = state.artist ?: return
+        player.play(
+            state.songs,
+            fullIndex,
+            PlaybackContext(PlaybackContextType.Artist, artist.id, artist.name),
+        )
+    }
+
     fun playOrPause() {
         if (uiState.value.isCurrentContext) player.togglePlayPause() else play(0)
     }
@@ -213,6 +270,19 @@ class ArtistViewModel @Inject constructor(
 
     fun toggleLike(track: Track) {
         viewModelScope.launch { library.setLiked(track.id, track.id !in uiState.value.likedIds) }
+    }
+
+    fun onQueryChange(value: String) {
+        savedState[KEY_QUERY] = value
+    }
+
+    fun toggleShowAll() {
+        savedState[KEY_SHOW_ALL] = !showAll.value
+    }
+
+    fun toggleLove() {
+        val artist = uiState.value.artist ?: return
+        viewModelScope.launch { library.toggleLoved(artist) }
     }
 
     /** Actions for the "More from" section at the bottom of the artist page. */
@@ -348,6 +418,22 @@ class ArtistViewModel @Inject constructor(
         }
     }
 
+    private fun visibleSongs(state: ArtistUiState): List<Track> = when {
+        state.query.isNotBlank() -> state.songs.filter { it.matchesQuery(state.query) }
+        state.showAll -> state.songs
+        else -> state.topSongs
+    }
+
+    private fun Track.matchesQuery(query: String): Boolean = TextSearch.matches(query, displayTitle, album, artist)
+
+    private fun topSongs(songs: List<Track>, plays: Map<String, Int>): List<Track> = songs.withIndex()
+        .sortedWith(
+            compareByDescending<IndexedValue<Track>> { plays[it.value.id] ?: 0 }
+                .thenBy { it.index },
+        )
+        .take(TOP_SONGS_COUNT)
+        .map { it.value }
+
     private fun loadDiscover(name: String) {
         if (discoverJob?.isActive == true) return
         discoverActions.resetDownloadAllCompleted()
@@ -367,5 +453,8 @@ class ArtistViewModel @Inject constructor(
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+        const val KEY_QUERY = "artist_query"
+        const val KEY_SHOW_ALL = "artist_show_all"
+        const val TOP_SONGS_COUNT = 10
     }
 }

@@ -51,7 +51,7 @@ class NowPlayingStreamTest {
         }
         compose.onNodeWithText("Believe").assertIsDisplayed()
         compose.onNodeWithText("Cher").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Download Believe to the server").performClick()
+        compose.onNodeWithContentDescription("Add Believe to the server").performClick()
         assertEquals(1, downloaded)
 
         // Nothing to like and no lyrics on a stream.
@@ -77,7 +77,7 @@ class NowPlayingStreamTest {
                 )
             }
         }
-        compose.onNodeWithContentDescription("Download Believe to the server").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Add Believe to the server").assertDoesNotExist()
         compose.onNodeWithContentDescription("Add to Liked songs").performClick()
         compose.onNodeWithContentDescription("Lyrics").performClick()
         assertEquals(1, liked)
@@ -108,7 +108,7 @@ class NowPlayingStreamTest {
             }
         }
         // Nothing to like and no lyrics yet: there is no library id behind them.
-        compose.onNodeWithContentDescription("Download Believe to the server").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Add Believe to the server").assertDoesNotExist()
         compose.onNodeWithContentDescription("Add to Liked songs").assertDoesNotExist()
         compose.onNodeWithContentDescription("Lyrics").assertDoesNotExist()
     }

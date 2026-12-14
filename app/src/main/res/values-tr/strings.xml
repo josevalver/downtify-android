@@ -99,6 +99,8 @@
     <string name="library_empty_artists">Henüz sanatçı yok</string>
     <string name="library_empty_playlists">Henüz çalma listesi yok</string>
     <string name="library_empty_songs">Henüz şarkı yok</string>
+    <string name="library_filter_loved">Sevilenler</string>
+    <string name="library_empty_loved_artists">Henüz sevilen sanatçı yok</string>
     <string name="library_empty_body">Sunucuyla eşzamanlamak için aşağı çek.</string>
 
     <string name="liked_songs">Beğenilen şarkılar</string>
@@ -133,6 +135,12 @@
     <string name="track_added_to_queue">Sıraya eklendi</string>
     <string name="artist_songs">Şarkılar</string>
     <string name="artist_albums">Albümler</string>
+    <string name="artist_search_hint">Bu sanatçıda ara</string>
+    <string name="artist_show_all">Tümünü göster</string>
+    <string name="artist_show_top">Top 10\'u göster</string>
+    <string name="artist_love">Sanatçıyı sev</string>
+    <string name="artist_unlove">Sanatçıyı sevme</string>
+    <string name="artist_no_matches">"%1$s" ile eşleşen şarkı yok.</string>
     <string name="artist_more_from">Daha fazlası</string>
     <string name="artist_more_from_failed">%1$s\'tan daha fazlası yüklenemedi</string>
     <string name="artist_more_from_empty">%1$s için başka şarkı veya albüm bulunamadı</string>
@@ -164,17 +172,17 @@
     <string name="search_stop_full">%1$s şarkısını durdur</string>
     <string name="search_similar">%1$s gibi şarkılar</string>
 
-    <string name="search_download_to_server">%1$s şarkısını sunucuya indir</string>
+    <string name="search_download_to_server">%1$s şarkısını sunucuya ekle</string>
     <string name="search_job_queued">Sunucu bekleniyor</string>
     <string name="search_job_downloading">Sunucu indiriyor</string>
     <string name="search_job_done">Sunucuya indirildi</string>
     <string name="search_job_error">İndirme başarısız oldu. Tekrar dene</string>
     <string name="search_album_progress">İndiriliyor %1$d/%2$d</string>
     <string name="search_album_done">Sunucuda</string>
-    <string name="search_link_download">Sunucuya indir</string>
+    <string name="search_link_download">Sunucuya ekle</string>
     <plurals name="search_link_download_all">
-        <item quantity="one">%1$d şarkıyı sunucuya indir</item>
-        <item quantity="other">%1$d şarkının tümünü sunucuya indir</item>
+        <item quantity="one">%1$d şarkıyı sunucuya ekle</item>
+        <item quantity="other">%1$d şarkının tümünü sunucuya ekle</item>
     </plurals>
     <string name="search_link_play_all">Tümünü tam oynat</string>
     <string name="search_source_spotify">Spotify</string>
@@ -287,7 +295,7 @@
     <string name="show_played">Dinlendi</string>
     <string name="show_resume_at">%1$s noktasından devam et</string>
     <string name="show_play_episode">%1$s oynat</string>
-    <string name="show_download_episode">%1$s bölümünü sunucuya indir</string>
+    <string name="show_download_episode">%1$s bölümünü sunucuya ekle</string>
     <string name="show_downloading">Sunucu indiriyor</string>
     <string name="show_episode_options">%1$s için seçenekler</string>
     <string name="show_mark_played">Dinlendi olarak işaretle</string>
