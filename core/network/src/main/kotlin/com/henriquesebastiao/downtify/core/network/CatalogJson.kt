@@ -124,10 +124,20 @@ object CatalogJson {
         )
     }
 
-    /** `POST /api/download/batch`: the songs as the server sent them. */
-    fun batch(songs: List<RemoteSong>, playlistUrl: String?): JsonObject = buildJsonObject {
+    /**
+     * `POST /api/download/batch`: the songs as the server sent them, plus optional playlist
+     * metadata for links the server resolved as playlists.
+     */
+    fun batch(
+        songs: List<RemoteSong>,
+        playlistUrl: String? = null,
+        playlistName: String? = null,
+        coverUrl: String? = null,
+    ): JsonObject = buildJsonObject {
         put("songs", JsonArray(songs.map { NetworkJson.parseToJsonElement(it.raw) }))
         if (playlistUrl != null) put("playlist_url", playlistUrl)
+        if (playlistName != null) put("playlist_name", playlistName)
+        if (coverUrl != null && coverUrl.isNotBlank()) put("cover_url", coverUrl)
         // A search result or an album isn't a playlist: no M3U for it.
         put("generate_m3u", playlistUrl != null)
     }

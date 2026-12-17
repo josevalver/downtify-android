@@ -11,6 +11,7 @@ import com.henriquesebastiao.downtify.core.data.library.LibrarySnapshot
 import com.henriquesebastiao.downtify.core.model.Album
 import com.henriquesebastiao.downtify.core.model.Artist
 import com.henriquesebastiao.downtify.core.model.CatalogLinks
+import com.henriquesebastiao.downtify.core.model.LinkKind
 import com.henriquesebastiao.downtify.core.model.PlaybackContext
 import com.henriquesebastiao.downtify.core.model.PlaybackContextType
 import com.henriquesebastiao.downtify.core.model.Playlist
@@ -225,9 +226,19 @@ class SearchViewModel @Inject constructor(
 
     fun downloadAlbum(album: RemoteAlbum) = request(album.title, 0) { catalog.downloadAlbum(album) }
 
-    /** Everything a pasted link points at; a playlist stays a playlist on the server. */
+    /** Everything a pasted link points at as loose songs, never grouped as a playlist. */
     fun downloadLink(link: ResolvedLink) = request(link.name, link.tracks.size) {
-        catalog.download(link.tracks, playlistUrl = link.url.takeIf(CatalogLinks::isPlaylist))
+        catalog.download(link.tracks, playlistUrl = null)
+    }
+
+    /** A pasted playlist link, kept together as a named playlist on the server. */
+    fun downloadLinkAsPlaylist(link: ResolvedLink) = request(link.name, link.tracks.size) {
+        catalog.download(
+            link.tracks,
+            playlistUrl = link.url,
+            playlistName = link.name,
+            coverUrl = link.coverUrl.takeIf { it.isNotBlank() },
+        )
     }
 
     fun toggleLike(track: Track) {

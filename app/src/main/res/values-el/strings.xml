@@ -180,6 +180,7 @@
     <string name="search_album_progress">Λήψη %1$d/%2$d</string>
     <string name="search_album_done">Στον διακομιστή</string>
     <string name="search_link_download">Προσθήκη στον διακομιστή</string>
+    <string name="search_link_add_as_playlist">Προσθήκη ως λίστα αναπαραγωγής</string>
     <plurals name="search_link_download_all">
         <item quantity="one">Προσθήκη %1$d τραγουδιού στον διακομιστή</item>
         <item quantity="other">Προσθήκη όλων των %1$d τραγουδιών στον διακομιστή</item>

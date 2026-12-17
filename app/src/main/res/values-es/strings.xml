@@ -182,6 +182,7 @@
     <string name="search_album_progress">Descargando %1$d/%2$d</string>
     <string name="search_album_done">En el servidor</string>
     <string name="search_link_download">Añadir al servidor</string>
+    <string name="search_link_add_as_playlist">Añadir como lista</string>
     <plurals name="search_link_download_all">
         <item quantity="one">Añadir %1$d canción al servidor</item>
         <item quantity="many">Añadir las %1$d de canciones al servidor</item>

@@ -180,6 +180,7 @@
     <string name="search_album_progress">Изтегляне %1$d/%2$d</string>
     <string name="search_album_done">На сървъра</string>
     <string name="search_link_download">Добави към сървъра</string>
+    <string name="search_link_add_as_playlist">Добави като плейлист</string>
     <plurals name="search_link_download_all">
         <item quantity="one">Добави %1$d песен към сървъра</item>
         <item quantity="other">Добави всичките %1$d песни към сървъра</item>

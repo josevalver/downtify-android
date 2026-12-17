@@ -180,6 +180,7 @@
     <string name="search_album_progress">İndiriliyor %1$d/%2$d</string>
     <string name="search_album_done">Sunucuda</string>
     <string name="search_link_download">Sunucuya ekle</string>
+    <string name="search_link_add_as_playlist">Çalma listesi olarak ekle</string>
     <plurals name="search_link_download_all">
         <item quantity="one">%1$d şarkıyı sunucuya ekle</item>
         <item quantity="other">%1$d şarkının tümünü sunucuya ekle</item>

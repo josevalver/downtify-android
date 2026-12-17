@@ -166,8 +166,61 @@ class SearchServerTest {
             SearchUiState(query = link.url, isLink = true, server = ServerResults.Link(link)),
             RemoteActions(onDownloadLink = { asked = it }),
         )
+        compose.onNodeWithText("Add as playlist").assertDoesNotExist()
         compose.onNodeWithText("Add all 2 songs to the server").performClick()
         assertEquals(link, asked)
+    }
+
+    @Test
+    fun aPastedPlaylistOffersAddAsPlaylistAndLooseDownload() {
+        var loose: ResolvedLink? = null
+        var asPlaylist: ResolvedLink? = null
+        val link = ResolvedLink(
+            url = "https://open.spotify.com/playlist/1",
+            kind = LinkKind.Playlist,
+            name = "Tides",
+            subtitle = "Lumen Field",
+            coverUrl = "https://cover/tides",
+            year = "2020",
+            tracks = listOf(song("t1", "One"), song("t2", "Two")),
+            albums = emptyList(),
+        )
+        show(
+            SearchUiState(query = link.url, isLink = true, server = ServerResults.Link(link)),
+            RemoteActions(
+                onDownloadLink = { loose = it },
+                onDownloadLinkAsPlaylist = { asPlaylist = it },
+            ),
+        )
+        compose.onNodeWithText("Add as playlist").assertExists()
+        compose.onNodeWithText("Add as playlist").performClick()
+        assertEquals(link, asPlaylist)
+        compose.onNodeWithText("Add all 2 songs to the server").performClick()
+        assertEquals(link, loose)
+    }
+
+    @Test
+    fun aPastedPlaylistKindWithHeuristicMissStillOffersAddAsPlaylist() {
+        var asPlaylist: ResolvedLink? = null
+        // youtube.com/watch?v=...&list=... is not detected as a playlist by the local URL heuristic,
+        // but the server resolves kind=playlist, so the "Add as playlist" action still appears.
+        val link = ResolvedLink(
+            url = "https://www.youtube.com/watch?v=abc123&list=PLdef",
+            kind = LinkKind.Playlist,
+            name = "Mix",
+            subtitle = "",
+            coverUrl = "",
+            year = "",
+            tracks = listOf(song("t1", "One"), song("t2", "Two")),
+            albums = emptyList(),
+        )
+        show(
+            SearchUiState(query = link.url, isLink = true, server = ServerResults.Link(link)),
+            RemoteActions(onDownloadLinkAsPlaylist = { asPlaylist = it }),
+        )
+        compose.onNodeWithText("Add as playlist").assertExists()
+        compose.onNodeWithText("Add as playlist").performClick()
+        assertEquals(link, asPlaylist)
     }
 
     @Test

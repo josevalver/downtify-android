@@ -181,6 +181,7 @@
     <string name="search_album_progress">Downloading %1$d/%2$d</string>
     <string name="search_album_done">On the server</string>
     <string name="search_link_download">Add to the server</string>
+    <string name="search_link_add_as_playlist">Add as playlist</string>
     <plurals name="search_link_download_all">
         <item quantity="one">Add %1$d song to the server</item>
         <item quantity="other">Add all %1$d songs to the server</item>

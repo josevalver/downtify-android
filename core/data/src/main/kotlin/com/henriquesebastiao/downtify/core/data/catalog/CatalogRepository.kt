@@ -77,11 +77,22 @@ class CatalogRepository @Inject constructor(
         call { api -> api.prefetchStream(PrefetchRequestDto(videoId)) }
     }
 
-    /** Queues [songs] on the server; a [playlistUrl] keeps them together as that playlist. */
-    suspend fun download(songs: List<RemoteSong>, playlistUrl: String? = null): ServerResult<Unit> {
+    /**
+     * Queues [songs] on the server.
+     * A [playlistUrl] keeps them together as that playlist; [playlistName] and [coverUrl] seed the
+     * playlist when the server accepts them.
+     */
+    suspend fun download(
+        songs: List<RemoteSong>,
+        playlistUrl: String? = null,
+        playlistName: String? = null,
+        coverUrl: String? = null,
+    ): ServerResult<Unit> {
         if (songs.isEmpty()) return ServerResult.Ok(Unit)
         val result = call { api ->
-            val response = api.downloadBatch(CatalogJson.batch(songs, playlistUrl))
+            val response = api.downloadBatch(
+                CatalogJson.batch(songs, playlistUrl, playlistName, coverUrl),
+            )
             if (!response.isSuccessful) throw HttpException(response)
         }
         if (result is ServerResult.Ok) queue.refresh()

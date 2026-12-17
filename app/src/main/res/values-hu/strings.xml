@@ -180,6 +180,7 @@
     <string name="search_album_progress">Letöltés %1$d/%2$d</string>
     <string name="search_album_done">A szerveren</string>
     <string name="search_link_download">Hozzáadás a szerverhez</string>
+    <string name="search_link_add_as_playlist">Hozzáadás lejátszási listaként</string>
     <plurals name="search_link_download_all">
         <item quantity="one">%1$d dal hozzáadása a szerverhez</item>
         <item quantity="other">Mind a(z) %1$d dal hozzáadása a szerverhez</item>

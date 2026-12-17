@@ -53,6 +53,7 @@ import com.henriquesebastiao.downtify.core.designsystem.component.PhonePreviews
 import com.henriquesebastiao.downtify.core.designsystem.theme.DowntifyTheme
 import com.henriquesebastiao.downtify.core.designsystem.theme.ListStyle
 import com.henriquesebastiao.downtify.core.designsystem.theme.Spacing
+import com.henriquesebastiao.downtify.core.model.LinkKind
 import com.henriquesebastiao.downtify.core.model.RemoteAlbum
 import com.henriquesebastiao.downtify.core.model.RemoteSong
 import com.henriquesebastiao.downtify.core.model.ResolvedLink
@@ -128,6 +129,7 @@ fun SearchRoute(
             onDownload = viewModel::download,
             onDownloadAlbum = viewModel::downloadAlbum,
             onDownloadLink = viewModel::downloadLink,
+            onDownloadLinkAsPlaylist = viewModel::downloadLinkAsPlaylist,
             onPlayLink = viewModel::playLink,
             onToggleLike = viewModel::toggleLike,
             onShowLyrics = viewModel::showLyrics,
@@ -148,6 +150,7 @@ data class RemoteActions(
     val onDownload: (RemoteSong) -> Unit = {},
     val onDownloadAlbum: (RemoteAlbum) -> Unit = {},
     val onDownloadLink: (ResolvedLink) -> Unit = {},
+    val onDownloadLinkAsPlaylist: (ResolvedLink) -> Unit = {},
     val onPlayLink: (ResolvedLink) -> Unit = {},
     val onToggleLike: (Track) -> Unit = {},
     val onShowLyrics: (Track) -> Unit = {},
@@ -391,6 +394,7 @@ private fun LazyListScope.linkResults(
             link = link,
             requested = link.tracks.isNotEmpty() && link.tracks.all { it.id in state.jobs },
             onDownload = { remote.onDownloadLink(link) },
+            onDownloadAsPlaylist = { remote.onDownloadLinkAsPlaylist(link) }.takeIf { link.kind == LinkKind.Playlist },
             onPlay = { remote.onPlayLink(link) },
         )
     }

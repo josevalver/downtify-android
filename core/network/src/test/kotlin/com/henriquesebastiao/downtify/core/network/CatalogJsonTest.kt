@@ -72,8 +72,38 @@ class CatalogJsonTest {
         assertEquals("dQw4w9WgXcQ", sent["youtube_id"]!!.jsonPrimitive.content)
         assertEquals("false", body["generate_m3u"]!!.jsonPrimitive.content)
         assertTrue("playlist_url" !in body)
+        assertTrue("playlist_name" !in body)
+        assertTrue("cover_url" !in body)
         val playlist = CatalogJson.batch(listOf(song), playlistUrl = "https://open.spotify.com/playlist/1")
         assertEquals("true", playlist["generate_m3u"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun theBatchSendsPlaylistMetadataWhenProvided() {
+        val song = CatalogJson.song(obj(ytSong))!!
+        val url = "https://music.youtube.com/playlist?list=OLAK5uy_abc"
+        val body = CatalogJson.batch(
+            listOf(song),
+            playlistUrl = url,
+            playlistName = "Tides",
+            coverUrl = "https://cover/x",
+        )
+        assertEquals(url, body["playlist_url"]!!.jsonPrimitive.content)
+        assertEquals("Tides", body["playlist_name"]!!.jsonPrimitive.content)
+        assertEquals("https://cover/x", body["cover_url"]!!.jsonPrimitive.content)
+        assertEquals("true", body["generate_m3u"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun theBatchSkipsBlankCoverUrl() {
+        val song = CatalogJson.song(obj(ytSong))!!
+        val body = CatalogJson.batch(
+            listOf(song),
+            playlistUrl = "https://open.spotify.com/playlist/1",
+            playlistName = "Tides",
+            coverUrl = "",
+        )
+        assertTrue("cover_url" !in body)
     }
 
     @Test

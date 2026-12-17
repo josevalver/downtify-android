@@ -347,6 +347,7 @@ internal fun LinkHeader(
     link: ResolvedLink,
     requested: Boolean,
     onDownload: () -> Unit,
+    onDownloadAsPlaylist: (() -> Unit)?,
     onPlay: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -397,25 +398,57 @@ internal fun LinkHeader(
                 }
             }
         }
-        if (link.tracks.size > 1) {
-            Button(onClick = onPlay, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Icon(painterResource(DowntifyIcons.Play), contentDescription = null, modifier = Modifier.size(20.dp))
-                Text(stringResource(R.string.search_link_play_all), modifier = Modifier.padding(start = Spacing.sm))
+        if (link.tracks.isNotEmpty()) {
+            if (link.tracks.size > 1) {
+                Button(onClick = onPlay, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    Icon(
+                        painterResource(DowntifyIcons.Play),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        stringResource(R.string.search_link_play_all),
+                        modifier = Modifier.padding(start = Spacing.sm),
+                    )
+                }
             }
-            FilledTonalButton(
-                onClick = onDownload,
-                enabled = !requested,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) {
-                Icon(
-                    painterResource(DowntifyIcons.Downloads),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-                Text(
-                    pluralStringResource(R.plurals.search_link_download_all, link.tracks.size, link.tracks.size),
-                    modifier = Modifier.padding(start = Spacing.sm),
-                )
+            if (link.kind == LinkKind.Playlist && onDownloadAsPlaylist != null) {
+                Button(
+                    onClick = onDownloadAsPlaylist,
+                    enabled = !requested,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                ) {
+                    Icon(
+                        painterResource(DowntifyIcons.Playlist),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        stringResource(R.string.search_link_add_as_playlist),
+                        modifier = Modifier.padding(start = Spacing.sm),
+                    )
+                }
+            }
+            if (link.tracks.size > 1) {
+                FilledTonalButton(
+                    onClick = onDownload,
+                    enabled = !requested,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                ) {
+                    Icon(
+                        painterResource(DowntifyIcons.Downloads),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        pluralStringResource(
+                            R.plurals.search_link_download_all,
+                            link.tracks.size,
+                            link.tracks.size,
+                        ),
+                        modifier = Modifier.padding(start = Spacing.sm),
+                    )
+                }
             }
         }
     }
