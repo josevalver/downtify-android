@@ -82,6 +82,7 @@ import com.henriquesebastiao.downtify.core.model.CatalogSource
 import com.henriquesebastiao.downtify.core.model.RemoteSong
 import com.henriquesebastiao.downtify.core.model.totalMinutes
 import com.henriquesebastiao.downtify.core.network.ServerUrls
+import com.henriquesebastiao.downtify.feature.artist.LocalArtistPicker
 import com.henriquesebastiao.downtify.feature.report.LocalReportTrack
 import com.henriquesebastiao.downtify.feature.search.RemoteSongRow
 import com.henriquesebastiao.downtify.feature.trash.LocalMoveToTrash
@@ -214,7 +215,7 @@ fun CollectionRoute(
             onToggleLike = viewModel::toggleLike,
             onAddToQueue = viewModel::addToQueue,
             onGoToAlbum = if (state.kind == CollectionKind.Album) null else { t -> onAlbum(t.albumId) },
-            onGoToArtist = { onArtist(it.artistId) },
+            onGoToArtist = LocalArtistPicker.current?.let { pick -> { track -> pick(track) } },
             onReport = LocalReportTrack.current?.let { report -> { track -> report(track, null) } },
             onMoveToTrash = LocalMoveToTrash.current,
         ),

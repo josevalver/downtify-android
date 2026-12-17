@@ -116,7 +116,7 @@ class NowPlayingStreamTest {
     @Test
     fun aStreamWithALibraryCopyOpensItsArtist() {
         val copy = com.henriquesebastiao.downtify.ui.common.PreviewData.tracks[0]
-        var artist: String? = null
+        var artist: com.henriquesebastiao.downtify.core.model.Track? = null
         compose.setContent {
             DowntifyTheme {
                 NowPlayingScreen(
@@ -129,8 +129,8 @@ class NowPlayingStreamTest {
                 )
             }
         }
-        compose.onNodeWithText("Cher").performClick()
-        assertEquals(copy.artistId, artist)
+        compose.onNodeWithText(copy.displayArtists).performClick()
+        assertEquals(copy, artist)
     }
 
     @Test

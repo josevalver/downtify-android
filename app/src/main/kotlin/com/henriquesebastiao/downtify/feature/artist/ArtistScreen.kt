@@ -112,6 +112,7 @@ fun ArtistRoute(
             onToggleLike = viewModel::toggleLike,
             onAddToQueue = viewModel::addToQueue,
             onGoToAlbum = { onAlbum(it.albumId) },
+            onGoToArtist = LocalArtistPicker.current?.let { pick -> { track -> pick(track) } },
             onReport = LocalReportTrack.current?.let { report -> { track -> report(track, null) } },
             onMoveToTrash = LocalMoveToTrash.current,
         ),

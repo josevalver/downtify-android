@@ -170,7 +170,7 @@ fun TrackItem(
     val item: @Composable (Modifier) -> Unit = { itemModifier ->
         MediaListItem(
             title = track.displayTitle,
-            subtitle = track.displayArtist.ifBlank { stringResource(R.string.unknown_artist) },
+            subtitle = track.displayArtists.ifBlank { stringResource(R.string.unknown_artist) },
             // The duration is a technical value: its own line, in tabular figures.
             meta = if (compact) null else formatDuration(track.duration),
             onClick = onClick,

@@ -84,4 +84,64 @@ class LibraryGroupingTest {
         assertEquals(2, portishead.tracks.size)
         assertTrue(artists.getValue("m").albums.single().id == "z")
     }
+
+    @Test
+    fun `credited artists appear under their page-owning artist`() {
+        val tracks = listOf(
+            track("1", albumArtist = "A", artistId = "a", artists = listOf("A", "B")),
+            track("2", albumArtist = "B", artistId = "b", artists = listOf("B")),
+        )
+        val artistByName = mapOf(
+            "a" to Artist("a", "A", emptyList(), emptyList()),
+            "b" to Artist("b", "B", emptyList(), emptyList()),
+        )
+
+        val artists = LibraryGrouping.artists(tracks, artistByName).associateBy { it.id }
+
+        assertEquals(setOf("a", "b"), artists.keys)
+        assertEquals(listOf("1"), artists.getValue("a").tracks.map { it.id })
+        assertEquals(listOf("1", "2"), artists.getValue("b").tracks.map { it.id })
+    }
+
+    @Test
+    fun `guest artists without a page do not get an artist row`() {
+        val tracks = listOf(
+            track("1", albumArtist = "A", artistId = "a", artists = listOf("A", "Guest")),
+        )
+        val artistByName = mapOf("a" to Artist("a", "A", emptyList(), emptyList()))
+
+        val artists = LibraryGrouping.artists(tracks, artistByName)
+
+        assertEquals(listOf("a"), artists.map { it.id })
+        assertEquals(1, artists.single().tracks.size)
+    }
+
+    @Test
+    fun `owner track is not counted twice when owner is also in artists list`() {
+        val tracks = listOf(
+            track("1", albumArtist = "A", artistId = "a", artists = listOf("A", "A")),
+        )
+        val artistByName = mapOf("a" to Artist("a", "A", emptyList(), emptyList()))
+
+        val artists = LibraryGrouping.artists(tracks, artistByName)
+
+        assertEquals(1, artists.single().tracks.size)
+    }
+
+    @Test
+    fun `various artists is skipped as a credited artist`() {
+        val tracks = listOf(
+            track("1", albumArtist = "A", artistId = "a", artists = listOf("A", "Various Artists", "B")),
+            track("2", albumArtist = "B", artistId = "b", artists = listOf("B")),
+        )
+        val artistByName = mapOf(
+            "a" to Artist("a", "A", emptyList(), emptyList()),
+            "b" to Artist("b", "B", emptyList(), emptyList()),
+        )
+
+        val artists = LibraryGrouping.artists(tracks, artistByName).associateBy { it.id }
+
+        assertEquals(listOf("1", "2"), artists.getValue("b").tracks.map { it.id }.sorted())
+        assertEquals(1, artists.getValue("a").tracks.size)
+    }
 }

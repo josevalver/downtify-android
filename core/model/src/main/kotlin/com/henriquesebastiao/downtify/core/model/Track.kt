@@ -39,6 +39,10 @@ data class Track(
     val displayArtist: String
         get() = artist.ifBlank { albumArtist }
 
+    /** The artist line as it should appear in the UI: server-split values joined, never the raw tag separator. */
+    val displayArtists: String
+        get() = artists.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: displayArtist
+
     val isLossless: Boolean
         get() = codec in LOSSLESS_CODECS
 

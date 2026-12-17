@@ -94,7 +94,7 @@ data class NowPlayingActions(
     val onSkipForward: () -> Unit = {},
     val onCycleSpeed: () -> Unit = {},
     val onGoToShow: (Long) -> Unit = {},
-    val onGoToArtist: (String) -> Unit = {},
+    val onGoToArtist: (Track) -> Unit = {},
     val onDownloadStream: () -> Unit = {},
     /** Moves the synced lyrics this many ms later (earlier when negative). */
     val onShiftLyrics: (Long) -> Unit = {},
@@ -132,7 +132,7 @@ fun NowPlayingScreen(
     if (track == null && episode == null && stream == null) return
     val downloaded = hasLibraryCopy || downloadJob?.status == ServerJobStatus.Done
     // Where the artist tap goes: the track's artist, or that of the library copy behind a stream.
-    val artistId = (track ?: libraryTrack.takeIf { stream != null })?.artistId.orEmpty()
+    val librarySource = track ?: libraryTrack.takeIf { stream != null }
     val coverUrl = playingCoverUrl(state, ServerUrls.COVER_LARGE)
 
     CoverTheme(playingCoverUrl(state)) {
@@ -172,10 +172,10 @@ fun NowPlayingScreen(
                     }
                     TitleBlock(
                         title = track?.displayTitle ?: stream?.title ?: episode?.title.orEmpty(),
-                        artist = track?.displayArtist ?: stream?.artist ?: episode?.showName.orEmpty(),
+                        artist = librarySource?.displayArtists ?: stream?.artist ?: episode?.showName.orEmpty(),
                         onArtist = when {
                             episode != null -> ({ actions.onGoToShow(episode.showId) })
-                            artistId.isNotEmpty() -> ({ actions.onGoToArtist(artistId) })
+                            librarySource != null -> ({ actions.onGoToArtist(librarySource) })
                             else -> null
                         },
                     )

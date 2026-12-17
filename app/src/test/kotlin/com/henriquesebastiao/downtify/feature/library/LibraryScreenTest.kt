@@ -1,5 +1,6 @@
 package com.henriquesebastiao.downtify.feature.library
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -17,6 +18,7 @@ import com.henriquesebastiao.downtify.core.designsystem.theme.DowntifyTheme
 import com.henriquesebastiao.downtify.core.model.Playlist
 import com.henriquesebastiao.downtify.core.model.Track
 import com.henriquesebastiao.downtify.core.model.formatDuration
+import com.henriquesebastiao.downtify.feature.artist.LocalArtistPicker
 import com.henriquesebastiao.downtify.ui.common.PreviewData
 import com.henriquesebastiao.downtify.ui.common.TrackActions
 import org.junit.Assert.assertEquals
@@ -369,5 +371,75 @@ class LibraryScreenTest {
         compose.onNodeWithContentDescription("More options for Low Tide").performClick()
         compose.onNodeWithText("Find similar").performClick()
         assertEquals("Kenji Aoki" to "Low Tide", similar)
+    }
+
+    @Test
+    fun trackMenuGoToArtistUsesTheSharedPicker() {
+        val track = PreviewData.tracks[0]
+        var picked: Track? = null
+        compose.setContent {
+            CompositionLocalProvider(LocalArtistPicker provides { picked = it }) {
+                DowntifyTheme {
+                    LibraryScreen(
+                        state = songsState(),
+                        navigation = LibraryNavigation(),
+                        onSelectTab = {},
+                        onSort = {},
+                        onToggleLayout = {},
+                        onRefresh = {},
+                        onPlaySong = {},
+                        trackActions = TrackActions(
+                            onGoToArtist = LocalArtistPicker.current?.let { pick ->
+                                { t -> pick(t) }
+                            },
+                        ),
+                    )
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("More options for ${track.displayTitle}").performClick()
+        compose.onNodeWithText("Go to artist").performClick()
+        assertEquals(track, picked)
+    }
+
+    @Test
+    fun trackSubtitleJoinsMultipleArtistsWithComma() {
+        val track = Track(
+            id = "multi",
+            file = "file.flac",
+            title = "Collab",
+            artist = "A; B",
+            artists = listOf("A", "B"),
+            album = "Album",
+            albumArtist = "A",
+            albumId = "alb",
+            artistId = "a",
+            trackNumber = 1,
+            year = "2024",
+            duration = 200.0,
+            codec = "flac",
+            bitrate = 900_000,
+            sampleRate = 44_100,
+            channels = 2,
+            size = 1_000,
+            added = 1,
+            hasCover = true,
+            playlists = emptyList(),
+        )
+        compose.setContent {
+            DowntifyTheme {
+                LibraryScreen(
+                    state = LibraryUiState(loading = false, tab = LibraryTab.Songs, songs = listOf(track)),
+                    navigation = LibraryNavigation(),
+                    onSelectTab = {},
+                    onSort = {},
+                    onToggleLayout = {},
+                    onRefresh = {},
+                    onPlaySong = {},
+                )
+            }
+        }
+        compose.onNodeWithText("A, B").assertExists()
+        compose.onNodeWithText("A; B").assertDoesNotExist()
     }
 }

@@ -10,7 +10,11 @@ import com.henriquesebastiao.downtify.core.model.Track
 class LibrarySnapshot(val tracks: List<Track>) {
     val byId: Map<String, Track> = tracks.associateBy { it.id }
     val albums: List<Album> = LibraryGrouping.albums(tracks)
-    val artists: List<Artist> = LibraryGrouping.artists(tracks)
+
+    /** Casefolded artist name → page-owning artist, used to resolve credited names to artist pages. */
+    val artistsByName: Map<String, Artist> =
+        LibraryGrouping.artists(tracks).associateBy { it.name.lowercase() }
+    val artists: List<Artist> = LibraryGrouping.artists(tracks, artistsByName)
     val albumsById: Map<String, Album> = albums.associateBy { it.id }
     val artistsById: Map<String, Artist> = artists.associateBy { it.id }
 

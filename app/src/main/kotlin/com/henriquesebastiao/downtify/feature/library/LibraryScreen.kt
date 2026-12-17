@@ -90,6 +90,7 @@ import com.henriquesebastiao.downtify.core.designsystem.theme.Spacing
 import com.henriquesebastiao.downtify.core.model.Playlist
 import com.henriquesebastiao.downtify.core.model.Track
 import com.henriquesebastiao.downtify.core.network.ServerUrls
+import com.henriquesebastiao.downtify.feature.artist.LocalArtistPicker
 import com.henriquesebastiao.downtify.feature.report.LocalReportTrack
 import com.henriquesebastiao.downtify.feature.trash.LocalMoveToTrash
 import com.henriquesebastiao.downtify.ui.common.ArtistCard
@@ -137,7 +138,7 @@ fun LibraryRoute(
             onToggleLike = viewModel::toggleLike,
             onAddToQueue = viewModel::addToQueue,
             onGoToAlbum = { navigation.onAlbum(it.albumId) },
-            onGoToArtist = { navigation.onArtist(it.artistId) },
+            onGoToArtist = LocalArtistPicker.current?.let { pick -> { track -> pick(track) } },
             onFindSimilar = { artist, title -> navigation.onSimilar(artist, title) },
             onReport = LocalReportTrack.current?.let { report -> { track -> report(track, null) } },
             onMoveToTrash = LocalMoveToTrash.current,

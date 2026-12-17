@@ -45,7 +45,7 @@ fun MiniPlayer(
     CoverTheme(coverUrl) {
         MiniPlayerCard(
             title = track?.displayTitle ?: stream?.title ?: episode?.title.orEmpty(),
-            subtitle = track?.displayArtist ?: stream?.artist ?: episode?.showName.orEmpty(),
+            subtitle = track?.displayArtists ?: stream?.artist ?: episode?.showName.orEmpty(),
             coverUrl = coverUrl,
             onOpen = onOpen,
             openLabel = stringResource(R.string.player_open),
