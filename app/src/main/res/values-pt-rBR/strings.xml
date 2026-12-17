@@ -495,6 +495,11 @@
     <string name="about_version">Versão</string>
     <string name="about_version_value">%1$s (%2$d)</string>
     <string name="about_version_copied">Versão copiada</string>
+    <string name="about_crash_logs">Registros de falhas</string>
+    <string name="about_crash_logs_body">Compartilhe registros recentes para depuração</string>
+    <string name="about_crash_logs_empty">Nenhum registro de falha salvo ainda</string>
+    <string name="about_crash_logs_share_subject">Registros de falhas do Downtify</string>
+    <string name="about_crash_logs_share_chooser">Compartilhar registros de falhas</string>
     <string name="about_source">Código-fonte</string>
     <string name="about_source_body">Veja o projeto no GitHub</string>
     <string name="about_license">Licença</string>

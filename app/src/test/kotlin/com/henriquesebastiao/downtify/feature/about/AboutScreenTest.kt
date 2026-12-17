@@ -66,6 +66,14 @@ class AboutScreenTest {
     }
 
     @Test
+    fun crashLogsRowIsShownAndSharesWhenTapped() {
+        var shared = false
+        show(AboutActions(onShareCrashLogs = { shared = true }))
+        compose.onNodeWithText("Crash logs").performScrollTo().performClick()
+        assertEquals(true, shared)
+    }
+
+    @Test
     fun termsOpenInASheetWithTheDisclaimer() {
         show()
         compose.onNodeWithText("Terms and disclaimer").performScrollTo().performClick()

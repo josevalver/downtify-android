@@ -486,6 +486,11 @@
     <string name="about_version">Версия</string>
     <string name="about_version_value">%1$s (%2$d)</string>
     <string name="about_version_copied">Версията е копирана</string>
+    <string name="about_crash_logs">Логове на сривове</string>
+    <string name="about_crash_logs_body">Сподели запазените логове за отстраняване на грешки</string>
+    <string name="about_crash_logs_empty">Все още няма запазени логове на сривове</string>
+    <string name="about_crash_logs_share_subject">Логове на сривове в Downtify</string>
+    <string name="about_crash_logs_share_chooser">Сподели логовете на сривове</string>
     <string name="about_source">Изходен код</string>
     <string name="about_source_body">Виж проекта в GitHub</string>
     <string name="about_license">Лиценз</string>

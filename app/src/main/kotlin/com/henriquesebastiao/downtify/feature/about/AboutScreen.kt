@@ -25,6 +25,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,6 +48,7 @@ import com.henriquesebastiao.downtify.core.designsystem.component.Tag
 import com.henriquesebastiao.downtify.core.designsystem.component.TagTone
 import com.henriquesebastiao.downtify.core.designsystem.theme.DowntifyTheme
 import com.henriquesebastiao.downtify.core.designsystem.theme.Spacing
+import com.henriquesebastiao.downtify.feature.diagnostics.CrashLogWriter
 import com.henriquesebastiao.downtify.ui.common.GroupedList
 import com.henriquesebastiao.downtify.ui.common.GroupedRow
 import com.henriquesebastiao.downtify.ui.common.RowAction
@@ -61,6 +63,8 @@ fun AboutRoute(onBack: () -> Unit, onOpenLicense: () -> Unit, modifier: Modifier
     val context = LocalContext.current
     val versionLabel = stringResource(R.string.about_version_value, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
     val copiedMessage = stringResource(R.string.about_version_copied)
+    val crashWriter = remember { CrashLogWriter.create(context.filesDir) }
+    val noCrashLogsMessage = stringResource(R.string.about_crash_logs_empty)
     AboutScreen(
         versionLabel = versionLabel,
         actions = AboutActions(
@@ -71,6 +75,7 @@ fun AboutRoute(onBack: () -> Unit, onOpenLicense: () -> Unit, modifier: Modifier
             onOpenLicense = onOpenLicense,
             onOpenBuyMeACoffee = { openLink(context, BUY_ME_A_COFFEE_URL) },
             onOpenGithubSponsors = { openLink(context, GITHUB_SPONSORS_URL) },
+            onShareCrashLogs = { shareCrashLogs(context, crashWriter, noCrashLogsMessage) },
         ),
         modifier = modifier,
     )
@@ -84,6 +89,7 @@ data class AboutActions(
     val onOpenLicense: () -> Unit = {},
     val onOpenBuyMeACoffee: () -> Unit = {},
     val onOpenGithubSponsors: () -> Unit = {},
+    val onShareCrashLogs: () -> Unit = {},
 )
 
 private enum class AboutSheet { Terms, Donate }
@@ -126,6 +132,12 @@ fun AboutScreen(versionLabel: String, actions: AboutActions, modifier: Modifier 
                         summaryValues = listOf(versionLabel),
                         icon = DowntifyIcons.Info,
                         action = RowAction.Click(actions.onCopyVersion, DowntifyIcons.Copy),
+                    ),
+                    GroupedRow(
+                        title = stringResource(R.string.about_crash_logs),
+                        summary = stringResource(R.string.about_crash_logs_body),
+                        icon = DowntifyIcons.Description,
+                        action = RowAction.Click(actions.onShareCrashLogs, DowntifyIcons.OpenInNew),
                     ),
                     GroupedRow(
                         title = stringResource(R.string.about_source),
@@ -297,6 +309,23 @@ private fun copyToClipboard(context: Context, text: String, confirmation: String
     // Android 13+ shows its own confirmation.
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
         Toast.makeText(context, confirmation, Toast.LENGTH_SHORT).show()
+    }
+}
+
+private fun shareCrashLogs(context: Context, writer: CrashLogWriter, emptyMessage: String) {
+    val logs = writer.newest(3)
+    if (logs.isEmpty()) {
+        Toast.makeText(context, emptyMessage, Toast.LENGTH_SHORT).show()
+        return
+    }
+    val text = logs.joinToString(separator = "\n\n---\n\n") { it.readText() }
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.about_crash_logs_share_subject))
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    runCatching {
+        context.startActivity(Intent.createChooser(intent, context.getString(R.string.about_crash_logs_share_chooser)))
     }
 }
 

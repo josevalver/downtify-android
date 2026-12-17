@@ -14,6 +14,7 @@ import coil3.request.crossfade
 import com.henriquesebastiao.downtify.core.data.offline.OfflineRepository
 import com.henriquesebastiao.downtify.core.data.sync.SyncCoordinator
 import com.henriquesebastiao.downtify.core.network.di.DefaultClient
+import com.henriquesebastiao.downtify.feature.diagnostics.CrashLogWriter
 import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -40,8 +41,19 @@ class DowntifyApplication :
 
     override fun onCreate() {
         super.onCreate()
+        installCrashHandler()
         syncCoordinator.start()
         offline.start()
+    }
+
+    /** Captures the stack trace on disk, then chains to the previous handler. */
+    private fun installCrashHandler() {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        val writer = CrashLogWriter.create(filesDir)
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            writer.record(thread.name, throwable)
+            previous?.uncaughtException(thread, throwable)
+        }
     }
 
     /** Covers load through the app's OkHttp client, so they carry the device token. */

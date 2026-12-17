@@ -486,6 +486,11 @@
     <string name="about_version">Verzió</string>
     <string name="about_version_value">%1$s (%2$d)</string>
     <string name="about_version_copied">Verzió másolva</string>
+    <string name="about_crash_logs">Összeomlási naplók</string>
+    <string name="about_crash_logs_body">Oszd meg a legutóbbi naplókat hibakereséshez</string>
+    <string name="about_crash_logs_empty">Még nincsenek mentett összeomlási naplók</string>
+    <string name="about_crash_logs_share_subject">Downtify összeomlási naplók</string>
+    <string name="about_crash_logs_share_chooser">Naplók megosztása</string>
     <string name="about_source">Forráskód</string>
     <string name="about_source_body">A projekt megtekintése a GitHubon</string>
     <string name="about_license">Licenc</string>

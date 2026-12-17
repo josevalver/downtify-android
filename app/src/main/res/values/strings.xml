@@ -490,6 +490,11 @@
     <string name="about_version">Version</string>
     <string name="about_version_value">%1$s (%2$d)</string>
     <string name="about_version_copied">Version copied</string>
+    <string name="about_crash_logs">Crash logs</string>
+    <string name="about_crash_logs_body">Share recent crash logs for debugging</string>
+    <string name="about_crash_logs_empty">No crash logs saved yet</string>
+    <string name="about_crash_logs_share_subject">Downtify crash logs</string>
+    <string name="about_crash_logs_share_chooser">Share crash logs</string>
     <string name="about_source">Source code</string>
     <string name="about_source_body">See the project on GitHub</string>
     <string name="about_license">License</string>

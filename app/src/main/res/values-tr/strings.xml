@@ -486,6 +486,11 @@
     <string name="about_version">Sürüm</string>
     <string name="about_version_value">%1$s (%2$d)</string>
     <string name="about_version_copied">Sürüm kopyalandı</string>
+    <string name="about_crash_logs">Çökme günlükleri</string>
+    <string name="about_crash_logs_body">Hata ayıklama için son günlükleri paylaş</string>
+    <string name="about_crash_logs_empty">Henüz kaydedilmiş çökme günlüğü yok</string>
+    <string name="about_crash_logs_share_subject">Downtify çökme günlükleri</string>
+    <string name="about_crash_logs_share_chooser">Çökme günlüklerini paylaş</string>
     <string name="about_source">Kaynak kodu</string>
     <string name="about_source_body">Projeyi GitHub\'da gör</string>
     <string name="about_license">Lisans</string>

@@ -486,6 +486,11 @@
     <string name="about_version">Έκδοση</string>
     <string name="about_version_value">%1$s (%2$d)</string>
     <string name="about_version_copied">Η έκδοση αντιγράφηκε</string>
+    <string name="about_crash_logs">Καταγραφές σφαλμάτων</string>
+    <string name="about_crash_logs_body">Κοινοποίηση πρόσφατων καταγραφών για αποσφαλμάτωση</string>
+    <string name="about_crash_logs_empty">Δεν υπάρχουν αποθηκευμένες καταγραφές σφαλμάτων</string>
+    <string name="about_crash_logs_share_subject">Καταγραφές σφαλμάτων Downtify</string>
+    <string name="about_crash_logs_share_chooser">Κοινοποίηση καταγραφών σφαλμάτων</string>
     <string name="about_source">Πηγαίος κώδικας</string>
     <string name="about_source_body">Δες το έργο στο GitHub</string>
     <string name="about_license">Άδεια</string>

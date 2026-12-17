@@ -495,6 +495,11 @@
     <string name="about_version">Version</string>
     <string name="about_version_value">%1$s (%2$d)</string>
     <string name="about_version_copied">Version copiée</string>
+    <string name="about_crash_logs">Journaux de plantage</string>
+    <string name="about_crash_logs_body">Partager les journaux récents pour le débogage</string>
+    <string name="about_crash_logs_empty">Aucun journal de plantage enregistré</string>
+    <string name="about_crash_logs_share_subject">Journaux de plantage Downtify</string>
+    <string name="about_crash_logs_share_chooser">Partager les journaux de plantage</string>
     <string name="about_source">Code source</string>
     <string name="about_source_body">Voir le projet sur GitHub</string>
     <string name="about_license">Licence</string>
