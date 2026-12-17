@@ -62,6 +62,7 @@ import com.henriquesebastiao.downtify.core.model.StreamVideo
 import com.henriquesebastiao.downtify.core.model.Track
 import com.henriquesebastiao.downtify.core.network.ServerUrls
 import com.henriquesebastiao.downtify.feature.player.LyricsSheet
+import com.henriquesebastiao.downtify.feature.report.LocalReportTrack
 import com.henriquesebastiao.downtify.ui.common.CoverItem
 import com.henriquesebastiao.downtify.ui.common.LocalCoverUrls
 import com.henriquesebastiao.downtify.ui.common.PreviewData
@@ -122,7 +123,10 @@ fun SearchRoute(
         onQueryChange = viewModel::onQueryChange,
         onFilterChange = viewModel::onFilterChange,
         onPlaySong = viewModel::playSong,
-        trackActions = TrackActions(onAddToQueue = viewModel::addToQueue),
+        trackActions = TrackActions(
+            onAddToQueue = viewModel::addToQueue,
+            onReport = LocalReportTrack.current?.let { report -> { track -> report(track, null) } },
+        ),
         remote = RemoteActions(
             onRetry = viewModel::retry,
             onPlay = viewModel::playRemote,

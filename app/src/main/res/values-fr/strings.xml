@@ -645,4 +645,15 @@
     <string name="settings_client_certificate_active">Présentation de «\u00A0%1$s\u00A0» depuis le stockage des identifiants d’Android lorsque le serveur demande un certificat client.</string>
     <string name="settings_client_certificate_change">Changer</string>
     <string name="settings_client_certificate_remove">Retirer</string>
+
+    <!-- Report -->
+    <string name="track_report">Signaler</string>
+    <string name="report_title">Quel est le problème avec cette chanson ?</string>
+    <string name="report_reason_wrong_song">Mauvaise chanson</string>
+    <string name="report_reason_wrong_lyrics">Mauvaises paroles</string>
+    <string name="report_reason_wrong_cover">Mauvaise pochette d\'album</string>
+    <string name="report_reason_other">Autre</string>
+    <string name="player_lyrics_report">Signaler les paroles</string>
+    <string name="report_share_chooser">Partager le signalement</string>
+    <string name="report_share_subject">Signalement Downtify : %1$s</string>
 </resources>

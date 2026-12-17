@@ -93,6 +93,9 @@ import com.henriquesebastiao.downtify.feature.player.playingCoverUrl
 import com.henriquesebastiao.downtify.feature.player.rememberPlayerExpansion
 import com.henriquesebastiao.downtify.feature.podcasts.PodcastsRoute
 import com.henriquesebastiao.downtify.feature.podcasts.ShowRoute
+import com.henriquesebastiao.downtify.feature.report.LocalReportTrack
+import com.henriquesebastiao.downtify.feature.report.ReportReason
+import com.henriquesebastiao.downtify.feature.report.ReportTrackHost
 import com.henriquesebastiao.downtify.feature.search.SearchNavigation
 import com.henriquesebastiao.downtify.feature.search.SearchRoute
 import com.henriquesebastiao.downtify.feature.settings.SettingsRoute
@@ -255,8 +258,15 @@ private fun MainShell() {
                     val covered = if (miniPlayer || floatingBar) stackHeight else 0.dp
                     CompositionLocalProvider(LocalBottomBarsInset provides covered) {
                         Box(Modifier.fillMaxSize().then(content)) {
-                            MoveToTrashHost(onMessage = { text -> scope.launch { snackbar.showSnackbar(text) } }) {
-                                AppNavHost(navController, onOpenMenu = { scope.launch { drawerState.open() } })
+                            ReportTrackHost {
+                                MoveToTrashHost(
+                                    onMessage = { text -> scope.launch { snackbar.showSnackbar(text) } },
+                                ) {
+                                    AppNavHost(
+                                        navController,
+                                        onOpenMenu = { scope.launch { drawerState.open() } },
+                                    )
+                                }
                             }
                         }
                     }
@@ -577,6 +587,11 @@ private fun NowPlayingOverlay(
             onBack = { lyricsOpen = false },
             translation = lyricsTranslation,
             onToggleTranslation = player.lyricsActions::toggleLyricsTranslation,
+            onReportLyrics = state.track?.let { track ->
+                LocalReportTrack.current?.let { report ->
+                    { report(track, ReportReason.WrongLyrics) }
+                }
+            },
         )
     }
 }

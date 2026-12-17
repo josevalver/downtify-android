@@ -67,6 +67,7 @@ import com.henriquesebastiao.downtify.core.model.RemoteAlbum
 import com.henriquesebastiao.downtify.core.model.RemoteSong
 import com.henriquesebastiao.downtify.core.model.TextSearch
 import com.henriquesebastiao.downtify.core.network.ServerUrls
+import com.henriquesebastiao.downtify.feature.report.LocalReportTrack
 import com.henriquesebastiao.downtify.feature.search.RemoteAlbumRow
 import com.henriquesebastiao.downtify.feature.search.RemoteSongRow
 import com.henriquesebastiao.downtify.feature.trash.LocalMoveToTrash
@@ -111,6 +112,7 @@ fun ArtistRoute(
             onToggleLike = viewModel::toggleLike,
             onAddToQueue = viewModel::addToQueue,
             onGoToAlbum = { onAlbum(it.albumId) },
+            onReport = LocalReportTrack.current?.let { report -> { track -> report(track, null) } },
             onMoveToTrash = LocalMoveToTrash.current,
         ),
         discoverActions = viewModel.discoverActions,

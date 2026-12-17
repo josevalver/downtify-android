@@ -631,4 +631,15 @@
     <string name="settings_client_certificate_active">Представя „%1$s“ от хранилището за идентификационни данни на Android, когато сървърът поиска клиентски сертификат.</string>
     <string name="settings_client_certificate_change">Промени</string>
     <string name="settings_client_certificate_remove">Премахни</string>
+
+    <!-- Report -->
+    <string name="track_report">Докладвай</string>
+    <string name="report_title">Какво не е наред с тази песен?</string>
+    <string name="report_reason_wrong_song">Грешна песен</string>
+    <string name="report_reason_wrong_lyrics">Грешен текст</string>
+    <string name="report_reason_wrong_cover">Грешна корица на албум</string>
+    <string name="report_reason_other">Друго</string>
+    <string name="player_lyrics_report">Докладвай текста</string>
+    <string name="report_share_chooser">Сподели доклад</string>
+    <string name="report_share_subject">Доклад към Downtify: %1$s</string>
 </resources>

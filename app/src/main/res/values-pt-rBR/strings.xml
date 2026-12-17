@@ -645,4 +645,15 @@
     <string name="settings_client_certificate_active">Apresentando “%1$s” do armazenamento de credenciais do Android quando o servidor solicita um certificado de cliente.</string>
     <string name="settings_client_certificate_change">Alterar</string>
     <string name="settings_client_certificate_remove">Remover</string>
+
+    <!-- Report -->
+    <string name="track_report">Relatar</string>
+    <string name="report_title">O que há de errado com esta música?</string>
+    <string name="report_reason_wrong_song">Música errada</string>
+    <string name="report_reason_wrong_lyrics">Letra errada</string>
+    <string name="report_reason_wrong_cover">Capa do álbum errada</string>
+    <string name="report_reason_other">Outro</string>
+    <string name="player_lyrics_report">Relatar letra</string>
+    <string name="report_share_chooser">Compartilhar relatório</string>
+    <string name="report_share_subject">Relatório do Downtify: %1$s</string>
 </resources>

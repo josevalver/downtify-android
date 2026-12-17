@@ -134,6 +134,7 @@ fun LyricsScreen(
     offsetMs: Long = 0L,
     translation: LyricsTranslationUiState = LyricsTranslationUiState(),
     onToggleTranslation: () -> Unit = {},
+    onReportLyrics: (() -> Unit)? = null,
 ) {
     var static by rememberSaveable { mutableStateOf(false) }
     var adjusting by rememberSaveable { mutableStateOf(false) }
@@ -161,6 +162,7 @@ fun LyricsScreen(
                         onToggleTranslation = onToggleTranslation,
                         adjusting = adjusting,
                         onAdjust = { adjusting = !adjusting }.takeIf { synced },
+                        onReportLyrics = onReportLyrics,
                     )
                     TranslationIndicator(translation)
                     if (loaded?.isSynced == true) ModeTabs(static, onSelect = { static = it })
@@ -235,6 +237,7 @@ private fun TopBar(
     onToggleTranslation: () -> Unit,
     adjusting: Boolean,
     onAdjust: (() -> Unit)?,
+    onReportLyrics: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     Box(
@@ -279,6 +282,15 @@ private fun TopBar(
                     modifier = Modifier.semantics { selected = adjusting },
                     containerColor = if (adjusting) scheme.primary else scheme.surfaceContainerLow,
                     contentColor = if (adjusting) scheme.onPrimary else scheme.onSurface,
+                )
+            }
+            if (onReportLyrics != null) {
+                CircleButton(
+                    DowntifyIcons.Flag,
+                    stringResource(R.string.player_lyrics_report),
+                    onReportLyrics,
+                    containerColor = scheme.surfaceContainerLow,
+                    contentColor = scheme.onSurface,
                 )
             }
         }

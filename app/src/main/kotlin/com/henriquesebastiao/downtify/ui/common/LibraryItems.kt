@@ -280,6 +280,7 @@ data class TrackActions(
     val onGoToAlbum: ((Track) -> Unit)? = null,
     val onGoToArtist: ((Track) -> Unit)? = null,
     val onFindSimilar: ((artist: String, title: String) -> Unit)? = null,
+    val onReport: ((Track) -> Unit)? = null,
     /** Only for an admin's pairing while the server has the music trash on (see `LocalMoveToTrash`). */
     val onMoveToTrash: ((Track) -> Unit)? = null,
 )
@@ -361,6 +362,16 @@ private fun TrackMenu(track: Track, isLiked: Boolean, actions: TrackActions, col
                         },
                     )
                 }
+            }
+            actions.onReport?.let { report ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.track_report)) },
+                    leadingIcon = { Icon(painterResource(DowntifyIcons.Flag), contentDescription = null) },
+                    onClick = {
+                        open = false
+                        report(track)
+                    },
+                )
             }
             actions.onMoveToTrash?.let { move ->
                 val danger = MaterialTheme.colorScheme.error

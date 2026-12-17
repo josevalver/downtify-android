@@ -639,4 +639,15 @@
     <string name="settings_client_certificate_active">Presenting “%1$s” from Android’s credential storage when the server asks for a client certificate.</string>
     <string name="settings_client_certificate_change">Change</string>
     <string name="settings_client_certificate_remove">Remove</string>
+
+    <!-- Report -->
+    <string name="track_report">Report</string>
+    <string name="report_title">What\'s wrong with this song?</string>
+    <string name="report_reason_wrong_song">Wrong song</string>
+    <string name="report_reason_wrong_lyrics">Wrong lyrics</string>
+    <string name="report_reason_wrong_cover">Wrong album cover</string>
+    <string name="report_reason_other">Other</string>
+    <string name="player_lyrics_report">Report lyrics</string>
+    <string name="report_share_chooser">Share report</string>
+    <string name="report_share_subject">Downtify report: %1$s</string>
 </resources>

@@ -15,6 +15,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.henriquesebastiao.downtify.core.data.settings.LibrarySort
 import com.henriquesebastiao.downtify.core.designsystem.theme.DowntifyTheme
 import com.henriquesebastiao.downtify.core.model.Playlist
+import com.henriquesebastiao.downtify.core.model.Track
 import com.henriquesebastiao.downtify.core.model.formatDuration
 import com.henriquesebastiao.downtify.ui.common.PreviewData
 import com.henriquesebastiao.downtify.ui.common.TrackActions
@@ -104,6 +105,31 @@ class LibraryScreenTest {
         }
         compose.onNodeWithText("Albums").assertIsNotSelected().performClick()
         assertEquals(LibraryTab.Albums, picked)
+    }
+
+    @Test
+    fun trackMenuReportItemFiresOnReport() {
+        val track = PreviewData.tracks.first()
+        var reported: Track? = null
+        compose.setContent {
+            DowntifyTheme {
+                LibraryScreen(
+                    state = songsState(),
+                    navigation = LibraryNavigation(),
+                    onSelectTab = {},
+                    onSort = {},
+                    onToggleLayout = {},
+                    onRefresh = {},
+                    onPlaySong = {},
+                    trackActions = TrackActions(
+                        onReport = { reported = it },
+                    ),
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("More options for ${track.displayTitle}").performClick()
+        compose.onNodeWithText("Report").performClick()
+        assertEquals(track, reported)
     }
 
     @Test

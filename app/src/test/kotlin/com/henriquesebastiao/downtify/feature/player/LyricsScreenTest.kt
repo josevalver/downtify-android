@@ -176,6 +176,24 @@ class LyricsScreenTest {
     }
 
     @Test
+    fun reportLyricsButtonIsVisibleAndFiresCallback() {
+        var reported = false
+        compose.setContent {
+            DowntifyTheme {
+                LyricsScreen(
+                    lyrics = LyricsState.Loaded("t", Lyrics(lines, "")),
+                    state = state,
+                    controls = NowPlayingActions(),
+                    onBack = {},
+                    onReportLyrics = { reported = true },
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("Report lyrics").performClick()
+        assertTrue(reported)
+    }
+
+    @Test
     fun translatedSecondaryLineRendersUnderTheOriginal() {
         compose.setContent {
             DowntifyTheme {

@@ -631,4 +631,15 @@
     <string name="settings_client_certificate_active">Sunucu bir istemci sertifikası istediğinde Android kimlik bilgisi deposundan “%1$s” sunuluyor.</string>
     <string name="settings_client_certificate_change">Değiştir</string>
     <string name="settings_client_certificate_remove">Kaldır</string>
+
+    <!-- Report -->
+    <string name="track_report">Bildir</string>
+    <string name="report_title">Bu şarkıda sorun ne?</string>
+    <string name="report_reason_wrong_song">Yanlış şarkı</string>
+    <string name="report_reason_wrong_lyrics">Yanlış şarkı sözleri</string>
+    <string name="report_reason_wrong_cover">Yanlış albüm kapağı</string>
+    <string name="report_reason_other">Diğer</string>
+    <string name="player_lyrics_report">Şarkı sözlerini bildir</string>
+    <string name="report_share_chooser">Bildirimi paylaş</string>
+    <string name="report_share_subject">Downtify bildirimi: %1$s</string>
 </resources>

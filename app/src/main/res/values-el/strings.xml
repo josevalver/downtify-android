@@ -631,4 +631,15 @@
     <string name="settings_client_certificate_active">Παρουσίαση του «%1$s» από τον χώρο αποθήκευσης διαπιστευτηρίων του Android όταν ο διακομιστής ζητά πιστοποιητικό πελάτη.</string>
     <string name="settings_client_certificate_change">Αλλαγή</string>
     <string name="settings_client_certificate_remove">Αφαίρεση</string>
+
+    <!-- Report -->
+    <string name="track_report">Αναφορά</string>
+    <string name="report_title">Τι δεν πάει καλά με αυτό το τραγούδι;</string>
+    <string name="report_reason_wrong_song">Λάθος τραγούδι</string>
+    <string name="report_reason_wrong_lyrics">Λάθος στίχοι</string>
+    <string name="report_reason_wrong_cover">Λάθος εξώφυλλο άλμπουμ</string>
+    <string name="report_reason_other">Άλλο</string>
+    <string name="player_lyrics_report">Αναφορά στίχων</string>
+    <string name="report_share_chooser">Κοινοποίηση αναφοράς</string>
+    <string name="report_share_subject">Αναφορά Downtify: %1$s</string>
 </resources>

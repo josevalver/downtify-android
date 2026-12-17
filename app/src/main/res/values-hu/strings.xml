@@ -631,4 +631,15 @@
     <string name="settings_client_certificate_active">A(z) „%1$s” bemutatása az Android hitelesítőadat-tárából, amikor a szerver ügyféltanúsítványt kér.</string>
     <string name="settings_client_certificate_change">Módosítás</string>
     <string name="settings_client_certificate_remove">Eltávolítás</string>
+
+    <!-- Report -->
+    <string name="track_report">Jelentés</string>
+    <string name="report_title">Mi a baj ezzel a dallal?</string>
+    <string name="report_reason_wrong_song">Rossz dal</string>
+    <string name="report_reason_wrong_lyrics">Rossz dalszöveg</string>
+    <string name="report_reason_wrong_cover">Rossz albumborító</string>
+    <string name="report_reason_other">Egyéb</string>
+    <string name="player_lyrics_report">Dalszöveg jelentése</string>
+    <string name="report_share_chooser">Jelentés megosztása</string>
+    <string name="report_share_subject">Downtify jelentés: %1$s</string>
 </resources>

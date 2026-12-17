@@ -151,6 +151,8 @@ object DowntifyIcons {
 
     @DrawableRes val BugReport = R.drawable.ic_bug_report
 
+    @DrawableRes val Flag = R.drawable.ic_flag
+
     @DrawableRes val Code = R.drawable.ic_code
 
     @DrawableRes val License = R.drawable.ic_gavel
