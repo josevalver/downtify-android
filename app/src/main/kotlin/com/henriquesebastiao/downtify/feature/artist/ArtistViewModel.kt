@@ -98,6 +98,27 @@ class ArtistViewModel @Inject constructor(
     private val query = savedState.getStateFlow(KEY_QUERY, "")
     private val showAll = savedState.getStateFlow(KEY_SHOW_ALL, false)
 
+    /** Actions for the "More from" section at the bottom of the artist page. */
+    val discoverActions = DiscoverActions(
+        scope = viewModelScope,
+        player = player,
+        remotePlayback = remotePlayback,
+        catalog = catalog,
+        artistIdProvider = { artistId },
+        artistNameProvider = { uiState.value.artist?.name },
+        songsProvider = {
+            (uiState.value.discover as? ArtistDiscoverState.Ready)?.discover?.songs.orEmpty()
+        },
+        songRowsProvider = {
+            (uiState.value.discover as? ArtistDiscoverState.Ready)?.songs.orEmpty()
+        },
+        albumsProvider = {
+            (uiState.value.discover as? ArtistDiscoverState.Ready)?.discover?.albums.orEmpty()
+        },
+        streamVideoIdProvider = { uiState.value.streamVideoId },
+        onRetry = ::loadDiscover,
+    )
+
     init {
         viewModelScope.launch {
             val info = server.serverInfo.first { it != null }
@@ -284,27 +305,6 @@ class ArtistViewModel @Inject constructor(
         val artist = uiState.value.artist ?: return
         viewModelScope.launch { library.toggleLoved(artist) }
     }
-
-    /** Actions for the "More from" section at the bottom of the artist page. */
-    val discoverActions = DiscoverActions(
-        scope = viewModelScope,
-        player = player,
-        remotePlayback = remotePlayback,
-        catalog = catalog,
-        artistIdProvider = { artistId },
-        artistNameProvider = { uiState.value.artist?.name },
-        songsProvider = {
-            (uiState.value.discover as? ArtistDiscoverState.Ready)?.discover?.songs.orEmpty()
-        },
-        songRowsProvider = {
-            (uiState.value.discover as? ArtistDiscoverState.Ready)?.songs.orEmpty()
-        },
-        albumsProvider = {
-            (uiState.value.discover as? ArtistDiscoverState.Ready)?.discover?.albums.orEmpty()
-        },
-        streamVideoIdProvider = { uiState.value.streamVideoId },
-        onRetry = ::loadDiscover,
-    )
 
     class DiscoverActions(
         private val scope: CoroutineScope = CoroutineScope(Job()),
