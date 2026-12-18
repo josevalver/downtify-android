@@ -140,6 +140,7 @@ object CatalogJson {
         if (coverUrl != null && coverUrl.isNotBlank()) put("cover_url", coverUrl)
         // A search result or an album isn't a playlist: no M3U for it.
         put("generate_m3u", playlistUrl != null)
+        put("skip_if_in_library", true)
     }
 
     private fun JsonObject.string(key: String): String = when (val v = this[key]) {

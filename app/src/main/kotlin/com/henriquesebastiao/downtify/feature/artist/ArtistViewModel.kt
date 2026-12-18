@@ -22,6 +22,8 @@ import com.henriquesebastiao.downtify.core.model.ServerJob
 import com.henriquesebastiao.downtify.core.model.StreamVideo
 import com.henriquesebastiao.downtify.core.model.TextSearch
 import com.henriquesebastiao.downtify.core.model.Track
+import com.henriquesebastiao.downtify.core.model.deduplicateByVersionKey
+import com.henriquesebastiao.downtify.core.model.versionKey
 import com.henriquesebastiao.downtify.core.player.NowPlayingRef
 import com.henriquesebastiao.downtify.core.player.PlayerController
 import com.henriquesebastiao.downtify.core.player.RemotePlayback
@@ -116,6 +118,7 @@ class ArtistViewModel @Inject constructor(
             (uiState.value.discover as? ArtistDiscoverState.Ready)?.discover?.albums.orEmpty()
         },
         streamVideoIdProvider = { uiState.value.streamVideoId },
+        libraryProvider = { library.library.value },
         onRetry = ::loadDiscover,
     )
 
@@ -317,6 +320,7 @@ class ArtistViewModel @Inject constructor(
         private val songRowsProvider: () -> List<DiscoverSongRow> = { emptyList() },
         private val albumsProvider: () -> List<RemoteAlbum> = { emptyList() },
         private val streamVideoIdProvider: () -> String? = { null },
+        private val libraryProvider: () -> LibrarySnapshot? = { null },
         private val onRetry: (String) -> Unit = {},
     ) {
         private val mutableDownloadAllBusy = MutableStateFlow(false)
@@ -370,9 +374,16 @@ class ArtistViewModel @Inject constructor(
 
         fun downloadAlbum(album: RemoteAlbum) {
             val repo = catalog ?: return
+            val library = libraryProvider() ?: LibrarySnapshot.Empty
+            var claimed = library.tracks.map { it.versionKey() }.toSet()
             scope.launch {
                 try {
-                    repo.downloadAlbum(album)
+                    repo.downloadAlbum(album) { song ->
+                        val key = song.versionKey()
+                        val isNew = key !in claimed
+                        if (isNew) claimed += key
+                        isNew
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -386,21 +397,29 @@ class ArtistViewModel @Inject constructor(
             val rows = songRowsProvider()
             val songs = rows.filter { it.job == null }.map { it.song }
             val albums = albumsProvider()
-            if (songs.isEmpty() && albums.isEmpty()) return
+            val library = libraryProvider() ?: LibrarySnapshot.Empty
+            val (topSongs, claimedKeys) = songs.deduplicateByVersionKey(library.tracks)
+            if (topSongs.isEmpty() && albums.isEmpty()) return
             mutableDownloadAllBusy.value = true
             mutableDownloadAllError.value = false
             mutableDownloadAllCompleted.value = false
             scope.launch {
                 try {
-                    if (songs.isNotEmpty()) {
-                        val result = repo.download(songs)
+                    if (topSongs.isNotEmpty()) {
+                        val result = repo.download(topSongs)
                         if (result !is ServerResult.Ok) {
                             mutableDownloadAllError.value = true
                             return@launch
                         }
                     }
+                    var currentClaimed = claimedKeys
                     albums.forEach { album ->
-                        val result = repo.downloadAlbum(album)
+                        val result = repo.downloadAlbum(album) { song ->
+                            val key = song.versionKey()
+                            val isNew = key !in currentClaimed
+                            if (isNew) currentClaimed += key
+                            isNew
+                        }
                         if (result !is ServerResult.Ok) {
                             mutableDownloadAllError.value = true
                             return@launch

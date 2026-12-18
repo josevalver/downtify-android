@@ -100,23 +100,30 @@ class CatalogRepository @Inject constructor(
     }
 
     /** Resolves [album]'s tracks and queues them all. */
-    suspend fun downloadAlbum(album: RemoteAlbum): ServerResult<Unit> = when (val resolved = resolve(album.url)) {
-        is ServerResult.Ok -> {
-            val tracks = resolved.value.tracks
-            requested.update { it + (album.id to tracks.map { t -> t.id }) }
-            download(tracks)
+    suspend fun downloadAlbum(album: RemoteAlbum): ServerResult<Unit> = downloadAlbum(album, include = { true })
+
+    /**
+     * Resolves [album]'s tracks, keeps only the ones matching [include], and queues them.
+     * The caller (usually a ViewModel) owns the filter because it has the LibrarySnapshot.
+     */
+    suspend fun downloadAlbum(album: RemoteAlbum, include: (RemoteSong) -> Boolean): ServerResult<Unit> =
+        when (val resolved = resolve(album.url)) {
+            is ServerResult.Ok -> {
+                val tracks = resolved.value.tracks.filter(include)
+                requested.update { it + (album.id to tracks.map { t -> t.id }) }
+                download(tracks)
+            }
+
+            is ServerResult.Failed -> ServerResult.Failed(resolved.status)
+
+            ServerResult.Unreachable -> ServerResult.Unreachable
+
+            ServerResult.WebSessionExpired -> ServerResult.WebSessionExpired
+
+            ServerResult.AlreadySubscribed -> ServerResult.AlreadySubscribed
+
+            is ServerResult.RateLimited -> ServerResult.RateLimited(resolved.retryAfterSeconds)
         }
-
-        is ServerResult.Failed -> ServerResult.Failed(resolved.status)
-
-        ServerResult.Unreachable -> ServerResult.Unreachable
-
-        ServerResult.WebSessionExpired -> ServerResult.WebSessionExpired
-
-        ServerResult.AlreadySubscribed -> ServerResult.AlreadySubscribed
-
-        is ServerResult.RateLimited -> ServerResult.RateLimited(resolved.retryAfterSeconds)
-    }
 
     private suspend fun <T> call(block: suspend (WebApi) -> T): ServerResult<T> =
         callServer(sessions, apis, block = block)

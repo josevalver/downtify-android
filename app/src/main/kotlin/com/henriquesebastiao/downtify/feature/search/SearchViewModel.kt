@@ -22,6 +22,8 @@ import com.henriquesebastiao.downtify.core.model.ServerJob
 import com.henriquesebastiao.downtify.core.model.StreamVideo
 import com.henriquesebastiao.downtify.core.model.TextSearch
 import com.henriquesebastiao.downtify.core.model.Track
+import com.henriquesebastiao.downtify.core.model.deduplicateByVersionKey
+import com.henriquesebastiao.downtify.core.model.versionKey
 import com.henriquesebastiao.downtify.core.player.PlayerController
 import com.henriquesebastiao.downtify.core.player.RemotePlayback
 import com.henriquesebastiao.downtify.feature.player.LyricsState
@@ -224,11 +226,24 @@ class SearchViewModel @Inject constructor(
 
     fun download(song: RemoteSong) = request(song.title, 1) { catalog.download(listOf(song)) }
 
-    fun downloadAlbum(album: RemoteAlbum) = request(album.title, 0) { catalog.downloadAlbum(album) }
+    fun downloadAlbum(album: RemoteAlbum) {
+        val library = uiState.value.library ?: LibrarySnapshot.Empty
+        var claimed = library.tracks.map { it.versionKey() }.toSet()
+        request(album.title, 0) {
+            catalog.downloadAlbum(album) { song ->
+                val key = song.versionKey()
+                val isNew = key !in claimed
+                if (isNew) claimed += key
+                isNew
+            }
+        }
+    }
 
     /** Everything a pasted link points at as loose songs, never grouped as a playlist. */
-    fun downloadLink(link: ResolvedLink) = request(link.name, link.tracks.size) {
-        catalog.download(link.tracks, playlistUrl = null)
+    fun downloadLink(link: ResolvedLink) {
+        val library = uiState.value.library ?: LibrarySnapshot.Empty
+        val songs = link.tracks.deduplicateByVersionKey(library.tracks).first
+        request(link.name, songs.size) { catalog.download(songs, playlistUrl = null) }
     }
 
     /** A pasted playlist link, kept together as a named playlist on the server. */

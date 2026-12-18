@@ -21,6 +21,7 @@ import com.henriquesebastiao.downtify.core.model.ServerInfo
 import com.henriquesebastiao.downtify.core.model.ServerJob
 import com.henriquesebastiao.downtify.core.model.StreamVideo
 import com.henriquesebastiao.downtify.core.model.Track
+import com.henriquesebastiao.downtify.core.model.deduplicateByVersionKey
 import com.henriquesebastiao.downtify.core.model.mergedAlbumRows
 import com.henriquesebastiao.downtify.core.player.PlayerController
 import com.henriquesebastiao.downtify.core.player.RemotePlayback
@@ -319,6 +320,7 @@ class CollectionViewModel @Inject constructor(
                 .map { it.song }
         },
         streamVideoIdProvider = { uiState.value.streamVideoId },
+        libraryProvider = { library.library.value },
         onRetry = { loadDiscover(uiState.value.title, uiState.value.artist) },
     )
 
@@ -332,6 +334,7 @@ class CollectionViewModel @Inject constructor(
         private val songsProvider: () -> List<RemoteSong> = { emptyList() },
         private val externalSongsProvider: () -> List<RemoteSong> = { emptyList() },
         private val streamVideoIdProvider: () -> String? = { null },
+        private val libraryProvider: () -> LibrarySnapshot? = { null },
         private val onRetry: () -> Unit = {},
     ) {
         private val mutableDownloadMissingBusy = MutableStateFlow(false)
@@ -374,7 +377,8 @@ class CollectionViewModel @Inject constructor(
 
         fun downloadMissing() {
             val repo = catalog ?: return
-            val songs = externalSongsProvider()
+            val library = libraryProvider() ?: LibrarySnapshot.Empty
+            val songs = externalSongsProvider().deduplicateByVersionKey(library.tracks).first
             if (songs.isEmpty()) return
             mutableDownloadMissingBusy.value = true
             scope.launch {

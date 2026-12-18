@@ -71,11 +71,13 @@ class CatalogJsonTest {
         assertEquals(obj(ytSong), sent)
         assertEquals("dQw4w9WgXcQ", sent["youtube_id"]!!.jsonPrimitive.content)
         assertEquals("false", body["generate_m3u"]!!.jsonPrimitive.content)
+        assertEquals("true", body["skip_if_in_library"]!!.jsonPrimitive.content)
         assertTrue("playlist_url" !in body)
         assertTrue("playlist_name" !in body)
         assertTrue("cover_url" !in body)
         val playlist = CatalogJson.batch(listOf(song), playlistUrl = "https://open.spotify.com/playlist/1")
         assertEquals("true", playlist["generate_m3u"]!!.jsonPrimitive.content)
+        assertEquals("true", playlist["skip_if_in_library"]!!.jsonPrimitive.content)
     }
 
     @Test
