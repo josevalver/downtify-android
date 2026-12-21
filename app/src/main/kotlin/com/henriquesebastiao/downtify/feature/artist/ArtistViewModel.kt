@@ -8,6 +8,7 @@ import com.henriquesebastiao.downtify.core.data.catalog.ArtistDiscoverRepository
 import com.henriquesebastiao.downtify.core.data.catalog.CatalogRepository
 import com.henriquesebastiao.downtify.core.data.catalog.ServerQueueRepository
 import com.henriquesebastiao.downtify.core.data.library.ArtistMergeRepository
+import com.henriquesebastiao.downtify.core.data.library.CoverEditRepository
 import com.henriquesebastiao.downtify.core.data.library.LibraryRepository
 import com.henriquesebastiao.downtify.core.data.library.LibrarySnapshot
 import com.henriquesebastiao.downtify.core.data.library.MergeProgress
@@ -109,8 +110,11 @@ data class ArtistUiState(
     val merging: Boolean = false,
     /** One-shot message to show after a merge completes. */
     val mergeMessage: MergeMessage? = null,
+    /** Real artist photo URL from the server, or null to fall back to a track cover. */
+    val artistPhotoUrl: String? = null,
 )
 
+@Suppress("LongParameterList")
 @HiltViewModel
 class ArtistViewModel @Inject constructor(
     private val savedState: SavedStateHandle,
@@ -122,6 +126,7 @@ class ArtistViewModel @Inject constructor(
     private val queue: ServerQueueRepository,
     private val remotePlayback: RemotePlayback,
     private val mergeRepo: ArtistMergeRepository,
+    private val coverEdit: CoverEditRepository,
 ) : ViewModel() {
     private val artistId: String = savedState["artistId"] ?: ""
 
@@ -134,6 +139,7 @@ class ArtistViewModel @Inject constructor(
     private val mergeDialog = MutableStateFlow<MergeDialogState>(MergeDialogState.Hidden)
     private val mergeMessage = MutableStateFlow<MergeMessage?>(null)
     private val merging = MutableStateFlow(false)
+    private val artistPhotoUrl = MutableStateFlow<String?>(null)
 
     /** Actions for the "More from" section at the bottom of the artist page. */
     val discoverActions = DiscoverActions(
@@ -164,6 +170,14 @@ class ArtistViewModel @Inject constructor(
             val artist = library.library.first { it?.artistsById?.get(artistId) != null }
                 ?.artistsById?.get(artistId) ?: return@launch
             loadDiscover(artist.name)
+            loadArtistPhoto(artist)
+        }
+    }
+
+    private fun loadArtistPhoto(artist: Artist) {
+        viewModelScope.launch {
+            val photo = coverEdit.artistPhoto(artist)
+            artistPhotoUrl.value = photo?.photoUrl?.takeIf { it.isNotBlank() }
         }
     }
 
@@ -178,6 +192,7 @@ class ArtistViewModel @Inject constructor(
         val likedAndPlayed: ArtistLikedAndPlayed,
         val nowPlaying: NowPlayingRef,
         val discover: ArtistDiscoverState,
+        val photoUrl: String? = null,
     )
 
     private data class ArtistRemoteState(
@@ -218,19 +233,23 @@ class ArtistViewModel @Inject constructor(
         ArtistMergeState(dialog, progress, message, admin, busy)
     }
 
+    private val localState = combine(
+        libraryLikedPlayed,
+        player.nowPlaying,
+        discoverState,
+        artistPhotoUrl,
+    ) { library, playing, discover, photo ->
+        ArtistLocalState(
+            snapshot = library.first,
+            likedAndPlayed = library.second,
+            nowPlaying = playing,
+            discover = discover,
+            photoUrl = photo,
+        )
+    }
+
     val uiState: StateFlow<ArtistUiState> = combine(
-        combine(
-            libraryLikedPlayed,
-            player.nowPlaying,
-            discoverState,
-        ) { library, playing, discover ->
-            ArtistLocalState(
-                snapshot = library.first,
-                likedAndPlayed = library.second,
-                nowPlaying = playing,
-                discover = discover,
-            )
-        },
+        localState,
         combine(
             queue.jobs,
             catalog.requestedAlbums,
@@ -285,6 +304,7 @@ class ArtistViewModel @Inject constructor(
             mergeProgress = merge.progress,
             merging = merge.merging,
             mergeMessage = merge.message,
+            artistPhotoUrl = local.photoUrl,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ArtistUiState())
 

@@ -3,6 +3,7 @@ package com.henriquesebastiao.downtify.ui.common
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.henriquesebastiao.downtify.core.model.Playlist
+import com.henriquesebastiao.downtify.core.model.Track
 import com.henriquesebastiao.downtify.core.network.ServerUrls
 
 /** Builds cover URLs on the paired server. Previews get one that returns null (placeholders). */
@@ -11,6 +12,10 @@ class CoverUrls(private val baseUrl: String?) {
     /** `/api/v1/tracks/{id}/cover?size=` — 150 or 300 in lists, 600 or full (null) in Now Playing. */
     fun track(trackId: String?, size: Int? = ServerUrls.COVER_MEDIUM): String? =
         if (baseUrl == null || trackId == null) null else ServerUrls.cover(baseUrl, trackId, size)
+
+    /** Cover for a library track, versioned by its server revision so edits appear immediately. */
+    fun track(track: Track?, size: Int? = ServerUrls.COVER_MEDIUM): String? =
+        if (baseUrl == null || track == null) null else ServerUrls.cover(baseUrl, track.id, size, track.coverRevision)
 
     /** A playlist's own cover when the server has one, else [fallbackTrackId]'s. */
     fun playlist(playlist: Playlist, fallbackTrackId: String?, size: Int = ServerUrls.COVER_MEDIUM): String? = when {

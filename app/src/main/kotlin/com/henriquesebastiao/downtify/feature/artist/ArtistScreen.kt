@@ -72,6 +72,8 @@ import com.henriquesebastiao.downtify.core.model.RemoteAlbum
 import com.henriquesebastiao.downtify.core.model.RemoteSong
 import com.henriquesebastiao.downtify.core.model.TextSearch
 import com.henriquesebastiao.downtify.core.network.ServerUrls
+import com.henriquesebastiao.downtify.feature.cover.CoverEditTarget
+import com.henriquesebastiao.downtify.feature.cover.LocalChangeCover
 import com.henriquesebastiao.downtify.feature.report.LocalReportTrack
 import com.henriquesebastiao.downtify.feature.search.RemoteAlbumRow
 import com.henriquesebastiao.downtify.feature.search.RemoteSongRow
@@ -119,6 +121,9 @@ fun ArtistRoute(
             onGoToAlbum = { onAlbum(it.albumId) },
             onGoToArtist = LocalArtistPicker.current?.let { pick -> { track -> pick(track) } },
             onReport = LocalReportTrack.current?.let { report -> { track -> report(track, null) } },
+            onChangeCover = LocalChangeCover.current?.let { change ->
+                { track -> change(CoverEditTarget.Track(track)) }
+            },
             onMoveToTrash = LocalMoveToTrash.current,
         ),
         discoverActions = viewModel.discoverActions,
@@ -127,6 +132,9 @@ fun ArtistRoute(
         onCancelMerge = viewModel::cancelMerge,
         onConfirmMerge = viewModel::confirmMerge,
         onClearMergeMessage = viewModel::clearMergeMessage,
+        onChangeArtistPhoto = state.artist?.let { artist ->
+            LocalChangeCover.current?.let { change -> { change(CoverEditTarget.Artist(artist)) } }
+        },
         modifier = modifier,
     )
 }
@@ -157,6 +165,7 @@ fun ArtistScreen(
     onCancelMerge: () -> Unit = {},
     onConfirmMerge: (MergeVariant) -> Unit = {},
     onClearMergeMessage: () -> Unit = {},
+    onChangeArtistPhoto: (() -> Unit)? = null,
 ) {
     val covers = LocalCoverUrls.current
     val visibleSongs = remember(state.songs, state.topSongs, state.query, state.showAll) {
@@ -220,8 +229,9 @@ fun ArtistScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(Spacing.md),
                         ) {
+                            val photoUrl = state.artistPhotoUrl
                             Artwork(
-                                url = covers.track(artist.coverTrackId, ServerUrls.COVER_LARGE),
+                                url = photoUrl ?: covers.track(artist.coverTrackId, ServerUrls.COVER_LARGE),
                                 contentDescription = null,
                                 shape = MaterialShapes.Cookie9Sided.toShape(),
                                 placeholderIcon = DowntifyIcons.Artist,
@@ -255,6 +265,7 @@ fun ArtistScreen(
                             onShuffle = onShuffle,
                             onToggleLove = onToggleLove,
                             onAddArtist = onDownloadAll,
+                            onChangeArtistPhoto = onChangeArtistPhoto,
                         )
                     }
                     if (showMergeSection(state)) {
@@ -320,7 +331,7 @@ fun ArtistScreen(
                             TrackItem(
                                 track = track,
                                 onClick = { onPlayVisible(index) },
-                                coverUrl = covers.track(track.id.takeIf { track.hasCover }, ServerUrls.COVER_SMALL),
+                                coverUrl = covers.track(track.takeIf { it.hasCover }, ServerUrls.COVER_SMALL),
                                 isCurrent = track.id == state.currentTrackId,
                                 isPlaying = state.isPlaying,
                                 isLiked = track.id in state.likedIds,
@@ -403,6 +414,7 @@ private fun Actions(
     onShuffle: () -> Unit,
     onToggleLove: () -> Unit,
     onAddArtist: () -> Unit,
+    onChangeArtistPhoto: (() -> Unit)?,
 ) {
     val playing = state.isCurrentContext && state.isPlaying
     val ready = state.discover as? ArtistDiscoverState.Ready
@@ -448,6 +460,13 @@ private fun Actions(
                     enabled = !state.discoverDownloadBusy,
                 )
             }
+        }
+        onChangeArtistPhoto?.let { change ->
+            CircleButton(
+                DowntifyIcons.Artist,
+                stringResource(R.string.cover_change_title_artist),
+                change,
+            )
         }
         Spacer(Modifier.weight(1f))
         CircleButton(DowntifyIcons.Shuffle, stringResource(R.string.collection_shuffle), onShuffle)

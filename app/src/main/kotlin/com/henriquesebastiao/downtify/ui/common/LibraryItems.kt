@@ -281,6 +281,8 @@ data class TrackActions(
     val onGoToArtist: ((Track) -> Unit)? = null,
     val onFindSimilar: ((artist: String, title: String) -> Unit)? = null,
     val onReport: ((Track) -> Unit)? = null,
+    /** Only when the server supports cover editing and this pairing is an admin. */
+    val onChangeCover: ((Track) -> Unit)? = null,
     /** Only for an admin's pairing while the server has the music trash on (see `LocalMoveToTrash`). */
     val onMoveToTrash: ((Track) -> Unit)? = null,
 )
@@ -370,6 +372,16 @@ private fun TrackMenu(track: Track, isLiked: Boolean, actions: TrackActions, col
                     onClick = {
                         open = false
                         report(track)
+                    },
+                )
+            }
+            actions.onChangeCover?.let { change ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.track_change_cover)) },
+                    leadingIcon = { Icon(painterResource(DowntifyIcons.Album), contentDescription = null) },
+                    onClick = {
+                        open = false
+                        change(track)
                     },
                 )
             }

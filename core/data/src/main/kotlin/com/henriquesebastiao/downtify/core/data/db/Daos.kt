@@ -39,6 +39,9 @@ interface TrackDao {
 
     @Query("DELETE FROM sync_state")
     suspend fun clearSyncState()
+
+    @Query("UPDATE tracks SET coverRevision = coverRevision + 1 WHERE id = :trackId")
+    suspend fun bumpCoverRevision(trackId: String)
 }
 
 @Dao

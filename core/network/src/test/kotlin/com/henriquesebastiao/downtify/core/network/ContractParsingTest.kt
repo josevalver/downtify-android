@@ -2,6 +2,7 @@ package com.henriquesebastiao.downtify.core.network
 
 import com.henriquesebastiao.downtify.core.model.ServerInfo
 import com.henriquesebastiao.downtify.core.network.dto.ActivityTrackDto
+import com.henriquesebastiao.downtify.core.network.dto.CoverCandidatesDto
 import com.henriquesebastiao.downtify.core.network.dto.LibraryPageDto
 import com.henriquesebastiao.downtify.core.network.dto.PairResponse
 import com.henriquesebastiao.downtify.core.network.dto.PlaybackActivityRequest
@@ -140,6 +141,40 @@ class ContractParsingTest {
         assertEquals("6aa1", track.albumId)
         assertEquals(305.12, track.duration, 0.0)
         assertEquals(listOf("t0c4"), page.deleted)
+    }
+
+    @Test
+    fun `track cover revision parses and defaults to size`() {
+        val withRevision = NetworkJson.decodeFromString<LibraryPageDto>(
+            """
+            {"tracks":[{"id":"t7b2","size":12345,"has_cover":true,"cover_revision":99}]}
+            """.trimIndent(),
+        ).toModel().tracks.single()
+        assertEquals(99L, withRevision.coverRevision)
+
+        val withoutRevision = NetworkJson.decodeFromString<LibraryPageDto>(
+            """
+            {"tracks":[{"id":"t7b2","size":54321,"has_cover":true}]}
+            """.trimIndent(),
+        ).toModel().tracks.single()
+        assertEquals(54321L, withoutRevision.coverRevision)
+    }
+
+    @Test
+    fun `cover candidates parse`() {
+        val candidates = NetworkJson.decodeFromString<CoverCandidatesDto>(
+            """
+            {"items":[
+                {"source":"spotify","url":"https://i.scdn.co/image/1","width":300,"height":300},
+                {"source":"deezer","url":"https://e-cdns-images.dzcdn.net/2"}
+            ]}
+            """.trimIndent(),
+        )
+        assertEquals(2, candidates.items.size)
+        assertEquals("spotify", candidates.items[0].source)
+        assertEquals(300, candidates.items[0].width)
+        assertEquals("deezer", candidates.items[1].source)
+        assertNull(candidates.items[1].width)
     }
 
     @Test

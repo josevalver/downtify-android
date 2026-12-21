@@ -36,16 +36,19 @@ data class TrackEntity(
     val added: Long,
     val hasCover: Boolean,
     val playlists: List<String>,
+    @ColumnInfo(defaultValue = "0")
+    val coverRevision: Long = 0,
 ) {
     fun toModel() = Track(
         id, file, title, artist, artists, album, albumArtist, albumId, artistId, trackNumber, year, duration,
-        codec, bitrate, sampleRate, channels, size, added, hasCover, playlists,
+        codec, bitrate, sampleRate, channels, size, added, hasCover, playlists, coverRevision,
     )
 
     companion object {
         fun from(t: Track) = TrackEntity(
             t.id, t.file, t.title, t.artist, t.artists, t.album, t.albumArtist, t.albumId, t.artistId, t.trackNumber,
             t.year, t.duration, t.codec, t.bitrate, t.sampleRate, t.channels, t.size, t.added, t.hasCover, t.playlists,
+            t.coverRevision,
         )
     }
 }

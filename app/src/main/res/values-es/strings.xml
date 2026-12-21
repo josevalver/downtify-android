@@ -680,4 +680,31 @@
     <string name="player_lyrics_report">Informar letra</string>
     <string name="report_share_chooser">Compartir informe</string>
     <string name="report_share_subject">Informe de Downtify: %1$s</string>
+    <!-- Change cover -->
+    <string name="track_change_cover">Change cover</string>
+    <string name="cover_change_title">Change cover</string>
+    <string name="cover_change_title_track">Change song cover</string>
+    <string name="cover_change_title_album">Change album cover</string>
+    <string name="cover_change_title_artist">Change artist photo</string>
+    <string name="cover_change_candidates">Suggested covers</string>
+    <string name="cover_change_upload">Upload image</string>
+    <string name="cover_change_remove">Remove cover</string>
+    <string name="cover_change_remove_photo">Remove photo</string>
+    <string name="cover_change_apply">Use this cover</string>
+    <string name="cover_change_source_spotify">Spotify</string>
+    <string name="cover_change_source_itunes">Apple Music</string>
+    <string name="cover_change_source_youtube_music">YouTube Music</string>
+    <string name="cover_change_source_deezer">Deezer</string>
+    <string name="cover_change_source_upload">Upload</string>
+    <string name="cover_change_size_limit">Images must be 15 MB or smaller.</string>
+    <string name="cover_change_admin_required">Only admins can change artwork.</string>
+    <string name="cover_change_unsupported">This server doesn\'t support cover editing.</string>
+    <string name="cover_change_success">Cover updated.</string>
+    <string name="cover_change_success_photo">Artist photo updated.</string>
+    <string name="cover_change_failed">Couldn\'t update the cover.</string>
+    <string name="cover_change_failed_photo">Couldn\'t update the artist photo.</string>
+    <string name="cover_change_sign_in_title">Sign in to change artwork</string>
+    <string name="cover_change_sign_in_body">Use your Downtify account password.</string>
+    <string name="cover_change_file_too_large">That image is too large. Try one under 15 MB.</string>
+    <string name="cover_change_not_image">That file isn\'t an image.</string>
 </resources>

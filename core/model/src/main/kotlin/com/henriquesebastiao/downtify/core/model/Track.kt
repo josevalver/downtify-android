@@ -31,6 +31,11 @@ data class Track(
     val added: Long,
     val hasCover: Boolean,
     val playlists: List<String>,
+    /**
+     * Server revision for the track's cover artwork. Bumping this invalidates
+     * cached cover URLs so an edited image shows immediately.
+     */
+    val coverRevision: Long = size,
 ) {
     /** What to show as the title: the tag, else the file name without extension. */
     val displayTitle: String

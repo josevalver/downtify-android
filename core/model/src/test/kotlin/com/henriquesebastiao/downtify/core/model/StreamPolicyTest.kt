@@ -52,6 +52,18 @@ class StreamPolicyTest {
     }
 
     @Test
+    fun `versions cover urls by revision`() {
+        assertEquals(
+            "/api/v1/tracks/t7b2/cover?size=300&v=7",
+            StreamPolicy.coverPath("t7b2", 300, revision = 7),
+        )
+        assertEquals(
+            "/api/v1/tracks/t7b2/cover?v=42",
+            StreamPolicy.coverPath("t7b2", null, revision = 42),
+        )
+    }
+
+    @Test
     fun `quality survives encoding for settings`() {
         listOf(StreamQuality.Original, opus160, StreamQuality(StreamFormat.Mp3, 320)).forEach {
             assertEquals(it, StreamQuality.decode(it.encode()))

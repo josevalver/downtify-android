@@ -10,7 +10,8 @@ object ServerUrls {
     const val COVER_MEDIUM = 300
     const val COVER_LARGE = 600
 
-    fun cover(baseUrl: String, trackId: String, size: Int?): String = baseUrl + StreamPolicy.coverPath(trackId, size)
+    fun cover(baseUrl: String, trackId: String, size: Int?, revision: Long? = null): String =
+        baseUrl + StreamPolicy.coverPath(trackId, size, revision)
 
     fun stream(baseUrl: String, trackId: String, quality: StreamQuality): String =
         baseUrl + StreamPolicy.streamPath(trackId, quality)

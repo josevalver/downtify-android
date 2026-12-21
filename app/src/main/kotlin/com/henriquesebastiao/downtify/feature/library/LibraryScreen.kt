@@ -91,6 +91,8 @@ import com.henriquesebastiao.downtify.core.model.Playlist
 import com.henriquesebastiao.downtify.core.model.Track
 import com.henriquesebastiao.downtify.core.network.ServerUrls
 import com.henriquesebastiao.downtify.feature.artist.LocalArtistPicker
+import com.henriquesebastiao.downtify.feature.cover.CoverEditTarget
+import com.henriquesebastiao.downtify.feature.cover.LocalChangeCover
 import com.henriquesebastiao.downtify.feature.report.LocalReportTrack
 import com.henriquesebastiao.downtify.feature.trash.LocalMoveToTrash
 import com.henriquesebastiao.downtify.ui.common.ArtistCard
@@ -141,6 +143,9 @@ fun LibraryRoute(
             onGoToArtist = LocalArtistPicker.current?.let { pick -> { track -> pick(track) } },
             onFindSimilar = { artist, title -> navigation.onSimilar(artist, title) },
             onReport = LocalReportTrack.current?.let { report -> { track -> report(track, null) } },
+            onChangeCover = LocalChangeCover.current?.let { change ->
+                { track -> change(CoverEditTarget.Track(track)) }
+            },
             onMoveToTrash = LocalMoveToTrash.current,
         ),
         modifier = modifier,
@@ -676,7 +681,7 @@ private fun Songs(state: LibraryUiState, onPlay: (Int) -> Unit, actions: TrackAc
                 TrackItem(
                     track = track,
                     onClick = { onPlay(index) },
-                    coverUrl = covers.track(track.id.takeIf { track.hasCover }, 150),
+                    coverUrl = covers.track(track.takeIf { it.hasCover }, 150),
                     isCurrent = track.id == state.currentTrackId,
                     isPlaying = state.isPlaying,
                     isLiked = track.id in state.likedIds,

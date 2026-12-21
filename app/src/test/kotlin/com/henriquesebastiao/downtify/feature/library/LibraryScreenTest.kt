@@ -135,6 +135,31 @@ class LibraryScreenTest {
     }
 
     @Test
+    fun trackMenuChangeCoverItemFiresOnChangeCover() {
+        val track = PreviewData.tracks.first()
+        var changed: Track? = null
+        compose.setContent {
+            DowntifyTheme {
+                LibraryScreen(
+                    state = songsState(),
+                    navigation = LibraryNavigation(),
+                    onSelectTab = {},
+                    onSort = {},
+                    onToggleLayout = {},
+                    onRefresh = {},
+                    onPlaySong = {},
+                    trackActions = TrackActions(
+                        onChangeCover = { changed = it },
+                    ),
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("More options for ${track.displayTitle}").performClick()
+        compose.onNodeWithText("Change cover").performClick()
+        assertEquals(track, changed)
+    }
+
+    @Test
     fun theSongsListIsCompactWithoutADurationLine() {
         compose.setContent {
             DowntifyTheme {

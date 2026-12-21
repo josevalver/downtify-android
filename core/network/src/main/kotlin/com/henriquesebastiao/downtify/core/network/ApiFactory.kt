@@ -55,6 +55,12 @@ class ApiFactory @Inject constructor(
         patient = true,
     ).create(PodcastSessionApi::class.java)
 
+    /** Web session routes for artist photo writes on the stock server. */
+    fun createArtistPhotoSession(baseUrl: String): ArtistPhotoSessionApi = retrofit(
+        baseUrl,
+        webSession = true,
+    ).create(ArtistPhotoSessionApi::class.java)
+
     /** The music trash endpoints ([TrashApi]). */
     fun createTrash(baseUrl: String): TrashApi = retrofit(baseUrl).create(TrashApi::class.java)
 

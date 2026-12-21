@@ -1,0 +1,390 @@
+package com.henriquesebastiao.downtify.core.data.library
+
+import android.util.Log
+import com.henriquesebastiao.downtify.core.model.Album
+import com.henriquesebastiao.downtify.core.model.Artist
+import com.henriquesebastiao.downtify.core.model.Track
+import com.henriquesebastiao.downtify.core.network.ApiFactory
+import com.henriquesebastiao.downtify.core.network.ArtistPhotoSessionApi
+import com.henriquesebastiao.downtify.core.network.DowntifyApi
+import com.henriquesebastiao.downtify.core.network.WebApi
+import com.henriquesebastiao.downtify.core.network.dto.AlbumCoverUpdateResponseDto
+import com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoCandidateDto
+import com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoDto
+import com.henriquesebastiao.downtify.core.network.dto.CoverCandidateDto
+import com.henriquesebastiao.downtify.core.network.dto.CoverCandidatesDto
+import com.henriquesebastiao.downtify.core.network.dto.CoverUpdateResponseDto
+import com.henriquesebastiao.downtify.core.network.session.SessionStore
+import com.henriquesebastiao.downtify.core.network.session.WebSessionSource
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
+import retrofit2.HttpException
+import retrofit2.Response
+
+/** One candidate image for a track cover or artist photo. */
+data class CoverCandidate(val source: String, val url: String, val width: Int?, val height: Int?)
+
+/** Result of asking the server what images it knows for a track/album/artist. */
+sealed interface CoverCandidatesResult {
+    data class Ok(val candidates: List<CoverCandidate>) : CoverCandidatesResult
+    data object Unsupported : CoverCandidatesResult
+    data class Failed(val status: Int?) : CoverCandidatesResult
+}
+
+/** Result of applying or removing cover artwork. */
+sealed interface CoverEditResult {
+    data class Ok(val newRevision: Long? = null) : CoverEditResult
+    data object AdminRequired : CoverEditResult
+    data object Unsupported : CoverEditResult
+    data class Failed(val message: String) : CoverEditResult
+}
+
+/** Progress published while a cover/photo write is in flight. */
+data class CoverEditProgress(val busy: Boolean, val message: String? = null)
+
+/**
+ * Admin-only artwork editing: track covers, album covers and artist photos.
+ *
+ * The fork image adds device-token `/api/v1` routes for track/album covers and
+ * artist-photo writes; the stock server only supports artist photos, and those
+ * writes need a web session. The repository probes once to detect fork support
+ * and prefers a web session for artist photos when one is available.
+ */
+@Singleton
+class CoverEditRepository @Inject constructor(
+    private val sessions: SessionStore,
+    private val webStore: WebSessionSource,
+    private val apis: ApiFactory,
+    private val library: LibraryRepository,
+) {
+    private val progress = MutableStateFlow(CoverEditProgress(false))
+    val coverEditProgress: StateFlow<CoverEditProgress> = progress.asStateFlow()
+
+    private val forkSupported = MutableStateFlow<Boolean?>(null)
+    val isForkSupported: StateFlow<Boolean?> = forkSupported.asStateFlow()
+
+    /** Whether a web session cookie is available (stock-server artist photo writes). */
+    val hasWebSession: Boolean get() = webStore.current != null
+
+    /** Best-effort probe: the fork answers [DowntifyApi.trackCoverCandidates]; stock 404s. */
+    @Suppress("SwallowedException", "TooGenericExceptionCaught")
+    suspend fun probe(trackId: String) {
+        if (forkSupported.value != null) return
+        val session = sessions.current ?: return
+        val api = apis.create(session.baseUrl)
+        forkSupported.value = try {
+            api.trackCoverCandidates(trackId, limit = 1)
+            true
+        } catch (e: HttpException) {
+            if (e.code() == 404) {
+                false
+            } else {
+                null // Inconclusive; will retry next time the sheet opens.
+            }
+        } catch (e: IOException) {
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** Candidates for a track cover ([C1]). */
+    @Suppress("SwallowedException")
+    suspend fun trackCoverCandidates(track: Track): CoverCandidatesResult = try {
+        withProgress {
+            deviceApiCall { api ->
+                api.trackCoverCandidates(track.id).toResult()
+            }
+        }
+    } catch (e: IOException) {
+        CoverCandidatesResult.Failed(null)
+    } catch (e: HttpException) {
+        if (e.code() == 404) CoverCandidatesResult.Unsupported else CoverCandidatesResult.Failed(e.code())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        CoverCandidatesResult.Failed(null)
+    }
+
+    /**
+     * Candidates for an album cover. The fork has no dedicated album lookup, so
+     * we ask for the album's first track.
+     */
+    suspend fun albumCoverCandidates(album: Album): CoverCandidatesResult {
+        val track = album.tracks.firstOrNull() ?: return CoverCandidatesResult.Failed(null)
+        return trackCoverCandidates(track)
+    }
+
+    /** Candidates for an artist photo from metadata providers. */
+    @Suppress("SwallowedException", "TooGenericExceptionCaught")
+    suspend fun artistPhotoCandidates(artist: Artist): CoverCandidatesResult = try {
+        withProgress {
+            webApiCall { api ->
+                val search = runCatching { api.searchArtistArt(artist.name) }
+                    .getOrElse { emptyList() }
+                val spotify = runCatching {
+                    api.artistSpotifyCandidate(
+                        file = "",
+                        kind = "photo",
+                        name = artist.name,
+                    )
+                }.getOrNull()?.takeIf { it.imageUrl.isNotBlank() }
+                CoverCandidatesResult.Ok(
+                    (search + listOfNotNull(spotify)).distinctBy { it.imageUrl }.map { it.toModel() },
+                )
+            }
+        }
+    } catch (e: IOException) {
+        CoverCandidatesResult.Failed(null)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        CoverCandidatesResult.Failed(null)
+    }
+
+    /** Reads the current artist photo, versioned so edits appear immediately. */
+    @Suppress("SwallowedException", "TooGenericExceptionCaught")
+    suspend fun artistPhoto(artist: Artist): ArtistPhotoDto? {
+        val session = sessions.current ?: return null
+        return try {
+            apis.createWeb(session.baseUrl).artistArt(artist.name)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Applies a candidate or uploaded image to a track ([C2]). */
+    suspend fun updateTrackCover(track: Track, imageBytes: ByteArray, contentType: String): CoverEditResult {
+        val body = imageBytes.toRequestBody(contentType.toMediaType())
+        return deviceWrite { api ->
+            val response = api.updateTrackCover(track.id, body)
+            CoverEditResult.Ok(response.size)
+        }
+    }
+
+    /** Removes a track cover ([C3]). */
+    suspend fun removeTrackCover(track: Track): CoverEditResult = deviceWrite { api ->
+        api.removeTrackCover(track.id)
+        CoverEditResult.Ok()
+    }
+
+    /** Applies an image to every track of an album ([C4]). */
+    suspend fun updateAlbumCover(album: Album, imageBytes: ByteArray, contentType: String): CoverEditResult {
+        val body = imageBytes.toRequestBody(contentType.toMediaType())
+        return deviceWrite { api ->
+            val response = api.updateAlbumCover(album.artist, album.title, body)
+            if (response.updated > 0) {
+                CoverEditResult.Ok()
+            } else {
+                CoverEditResult.Failed(response.failed.firstOrNull()?.error ?: "Album cover update failed")
+            }
+        }
+    }
+
+    /** Applies a candidate image to an artist photo via device-token fork route ([C5]). */
+    suspend fun updateArtistPhotoFromUrlFork(artist: Artist, url: String): CoverEditResult = deviceWrite { api ->
+        // The fork's device-token route expects a raw PUT; we don't have a from_url variant there,
+        // so download the image bytes and upload them. The server contract says [C5] is RAW body.
+        val bytes = downloadImageBytes(url)
+        if (bytes == null) return@deviceWrite CoverEditResult.Failed("Could not download the image")
+        val response = api.updateArtistPhoto(
+            artist.name,
+            bytes.toRequestBody(guessContentType(bytes).toMediaType()),
+        )
+        CoverEditResult.Ok(response.photoVersion)
+    }
+
+    /** Applies a candidate image to an artist photo on the stock server via web session. */
+    suspend fun updateArtistPhotoFromUrlStock(artist: Artist, url: String, source: String): CoverEditResult =
+        webSessionWrite { api ->
+            val response = api.setArtistArtFromUrl(
+                mapOf(
+                    "name" to artist.name,
+                    "kind" to "photo",
+                    "image_url" to url,
+                    "source" to source,
+                ),
+            )
+            if (response.isSuccessful) CoverEditResult.Ok() else CoverEditResult.Failed("HTTP ${response.code()}")
+        }
+
+    /** Uploads a custom image as an artist photo. */
+    suspend fun uploadArtistPhoto(artist: Artist, imageBytes: ByteArray, contentType: String): CoverEditResult {
+        val body = imageBytes.toRequestBody(contentType.toMediaType())
+        return if (webStore.current != null) {
+            webSessionWrite { api ->
+                val response = api.uploadArtistArt(artist.name, "photo", "upload", body)
+                if (response.isSuccessful) CoverEditResult.Ok() else CoverEditResult.Failed("HTTP ${response.code()}")
+            }
+        } else {
+            deviceWrite { api ->
+                val response = api.updateArtistPhoto(artist.name, body)
+                CoverEditResult.Ok(response.photoVersion)
+            }
+        }
+    }
+
+    /** Removes an artist photo. */
+    suspend fun removeArtistPhoto(artist: Artist): CoverEditResult = if (webStore.current != null) {
+        webSessionWrite { api ->
+            val response = api.removeArtistArt(artist.name, "photo")
+            if (response.isSuccessful) CoverEditResult.Ok() else CoverEditResult.Failed("HTTP ${response.code()}")
+        }
+    } else {
+        deviceWrite { api ->
+            api.removeArtistPhoto(artist.name)
+            CoverEditResult.Ok()
+        }
+    }
+
+    /** Bumps the local cover revision for [track] so versioned URLs refresh. */
+    suspend fun bumpTrackRevision(track: Track) {
+        library.bumpCoverRevision(track.id)
+    }
+
+    /** Bumps every track of [album] so the new album cover appears immediately. */
+    suspend fun bumpAlbumRevisions(album: Album) {
+        album.tracks.forEach { library.bumpCoverRevision(it.id) }
+    }
+
+    private suspend fun <T> withProgress(block: suspend () -> T): T {
+        progress.value = CoverEditProgress(true)
+        return try {
+            block()
+        } finally {
+            progress.value = CoverEditProgress(false)
+        }
+    }
+
+    private suspend fun <T> deviceApiCall(block: suspend (DowntifyApi) -> T): T {
+        val session = sessions.current ?: throw IOException("Not paired")
+        val api = apis.create(session.baseUrl)
+        return block(api)
+    }
+
+    private suspend fun <T> webApiCall(block: suspend (WebApi) -> T): T {
+        val session = sessions.current ?: throw IOException("Not paired")
+        val api = apis.createWeb(session.baseUrl)
+        return block(api)
+    }
+
+    @Suppress("SwallowedException", "TooGenericExceptionCaught")
+    private suspend fun deviceWrite(block: suspend (DowntifyApi) -> CoverEditResult): CoverEditResult {
+        val session = sessions.current ?: return CoverEditResult.Failed("Not paired")
+        return try {
+            progress.value = CoverEditProgress(true)
+            block(apis.create(session.baseUrl))
+        } catch (e: HttpException) {
+            mapHttpError(e)
+        } catch (e: IOException) {
+            CoverEditResult.Failed("Can't reach the server")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Device cover write failed", e)
+            CoverEditResult.Failed(e.message ?: "Request failed")
+        } finally {
+            progress.value = CoverEditProgress(false)
+        }
+    }
+
+    @Suppress("SwallowedException", "TooGenericExceptionCaught")
+    private suspend fun webSessionWrite(block: suspend (ArtistPhotoSessionApi) -> CoverEditResult): CoverEditResult {
+        val session = sessions.current ?: return CoverEditResult.Failed("Not paired")
+        return try {
+            progress.value = CoverEditProgress(true)
+            block(apis.createArtistPhotoSession(session.baseUrl))
+        } catch (e: HttpException) {
+            when (e.code()) {
+                401, 403 -> CoverEditResult.AdminRequired
+                else -> CoverEditResult.Failed("HTTP ${e.code()}")
+            }
+        } catch (e: IOException) {
+            CoverEditResult.Failed("Can't reach the server")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Web-session photo write failed", e)
+            CoverEditResult.Failed(e.message ?: "Request failed")
+        } finally {
+            progress.value = CoverEditProgress(false)
+        }
+    }
+
+    private fun mapHttpError(e: HttpException): CoverEditResult = when (e.code()) {
+        403 -> {
+            val body = e.response()?.errorBody()?.string().orEmpty()
+            if (body.contains("admin_required")) CoverEditResult.AdminRequired else CoverEditResult.Failed("Forbidden")
+        }
+
+        404 -> CoverEditResult.Unsupported
+
+        413 -> CoverEditResult.Failed("Image too large")
+
+        415, 422 -> CoverEditResult.Failed("Not an image")
+
+        else -> CoverEditResult.Failed("HTTP ${e.code()}")
+    }
+
+    private fun CoverCandidatesDto.toResult(): CoverCandidatesResult =
+        CoverCandidatesResult.Ok(items.map { it.toModel() })
+
+    private fun CoverCandidateDto.toModel() = CoverCandidate(
+        source = source,
+        url = url,
+        width = width,
+        height = height,
+    )
+
+    private fun ArtistPhotoCandidateDto.toModel() = CoverCandidate(
+        source = source,
+        url = imageUrl,
+        width = null,
+        height = null,
+    )
+
+    @Suppress("SwallowedException", "TooGenericExceptionCaught")
+    private fun downloadImageBytes(url: String): ByteArray? = try {
+        java.net.URL(url).openStream().use { it.readBytes() }
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun guessContentType(bytes: ByteArray): String = when {
+        bytes.size >= 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() -> "image/jpeg"
+
+        bytes.size >= 8 && bytes.copyOf(8).contentEquals(
+            byteArrayOf(
+                0x89.toByte(),
+                0x50.toByte(),
+                0x4E.toByte(),
+                0x47.toByte(),
+                0x0D.toByte(),
+                0x0A.toByte(),
+                0x1A.toByte(),
+                0x0A.toByte(),
+            ),
+        ) -> "image/png"
+
+        bytes.size >= 4 && bytes.copyOf(4).contentEquals(
+            byteArrayOf(0x52.toByte(), 0x49.toByte(), 0x46.toByte(), 0x46.toByte()),
+        ) -> "image/webp"
+
+        else -> "image/jpeg"
+    }
+
+    private companion object {
+        const val TAG = "CoverEditRepository"
+    }
+}

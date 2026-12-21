@@ -83,9 +83,13 @@ object StreamPolicy {
     }
 
     /** `/api/v1/tracks/{id}/cover`, with `size` (150, 300 or 600) or full size when null. */
-    fun coverPath(trackId: String, size: Int?): String {
+    fun coverPath(trackId: String, size: Int?, revision: Long? = null): String {
         val path = "/api/v1/tracks/${encodeSegment(trackId)}/cover"
-        return if (size == null) path else "$path?size=$size"
+        val params = buildList {
+            if (size != null) add("size=$size")
+            if (revision != null) add("v=$revision")
+        }
+        return if (params.isEmpty()) path else "$path?${params.joinToString("&")}"
     }
 
     private fun encodeSegment(value: String): String = java.net.URLEncoder.encode(value, "UTF-8").replace("+", "%20")

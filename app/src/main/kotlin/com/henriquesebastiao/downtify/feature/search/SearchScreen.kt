@@ -62,6 +62,8 @@ import com.henriquesebastiao.downtify.core.model.StreamVideo
 import com.henriquesebastiao.downtify.core.model.Track
 import com.henriquesebastiao.downtify.core.network.ServerUrls
 import com.henriquesebastiao.downtify.feature.artist.LocalArtistPicker
+import com.henriquesebastiao.downtify.feature.cover.CoverEditTarget
+import com.henriquesebastiao.downtify.feature.cover.LocalChangeCover
 import com.henriquesebastiao.downtify.feature.player.LyricsSheet
 import com.henriquesebastiao.downtify.feature.report.LocalReportTrack
 import com.henriquesebastiao.downtify.ui.common.CoverItem
@@ -128,6 +130,9 @@ fun SearchRoute(
             onAddToQueue = viewModel::addToQueue,
             onGoToArtist = LocalArtistPicker.current?.let { pick -> { track -> pick(track) } },
             onReport = LocalReportTrack.current?.let { report -> { track -> report(track, null) } },
+            onChangeCover = LocalChangeCover.current?.let { change ->
+                { track -> change(CoverEditTarget.Track(track)) }
+            },
         ),
         remote = RemoteActions(
             onRetry = viewModel::retry,
@@ -334,7 +339,7 @@ private fun Results(
                     track = track,
                     onClick = { onPlaySong(index) },
                     modifier = Modifier.padding(horizontal = Spacing.screen),
-                    coverUrl = covers.track(track.id.takeIf { track.hasCover }, ServerUrls.COVER_SMALL),
+                    coverUrl = covers.track(track.takeIf { it.hasCover }, ServerUrls.COVER_SMALL),
                     isCurrent = track.id == state.currentTrackId,
                     isPlaying = state.isPlaying,
                     actions = trackActions,

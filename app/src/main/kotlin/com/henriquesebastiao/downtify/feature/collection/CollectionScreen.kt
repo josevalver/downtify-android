@@ -76,6 +76,7 @@ import com.henriquesebastiao.downtify.core.designsystem.theme.DowntifyShape
 import com.henriquesebastiao.downtify.core.designsystem.theme.DowntifyTheme
 import com.henriquesebastiao.downtify.core.designsystem.theme.ListStyle
 import com.henriquesebastiao.downtify.core.designsystem.theme.Spacing
+import com.henriquesebastiao.downtify.core.model.Album
 import com.henriquesebastiao.downtify.core.model.AlbumDiscover
 import com.henriquesebastiao.downtify.core.model.AlbumRow
 import com.henriquesebastiao.downtify.core.model.CatalogSource
@@ -83,6 +84,8 @@ import com.henriquesebastiao.downtify.core.model.RemoteSong
 import com.henriquesebastiao.downtify.core.model.totalMinutes
 import com.henriquesebastiao.downtify.core.network.ServerUrls
 import com.henriquesebastiao.downtify.feature.artist.LocalArtistPicker
+import com.henriquesebastiao.downtify.feature.cover.CoverEditTarget
+import com.henriquesebastiao.downtify.feature.cover.LocalChangeCover
 import com.henriquesebastiao.downtify.feature.report.LocalReportTrack
 import com.henriquesebastiao.downtify.feature.search.RemoteSongRow
 import com.henriquesebastiao.downtify.feature.trash.LocalMoveToTrash
@@ -122,7 +125,7 @@ private fun LazyListScope.trackRows(
                     track = row.track,
                     onClick = { onPlay(row.localIndex) },
                     number = row.track.trackNumber.takeIf { it > 0 } ?: (row.localIndex + 1),
-                    coverUrl = covers.track(row.track.id.takeIf { row.track.hasCover }, ServerUrls.COVER_SMALL),
+                    coverUrl = covers.track(row.track.takeIf { it.hasCover }, ServerUrls.COVER_SMALL),
                     isCurrent = row.track.id == state.currentTrackId && state.isCurrentContext,
                     isPlaying = state.isPlaying,
                     isLiked = row.track.id in state.likedIds,
@@ -156,7 +159,7 @@ private fun LazyListScope.trackRows(
                 } else {
                     null
                 },
-                coverUrl = covers.track(track.id.takeIf { track.hasCover }, ServerUrls.COVER_SMALL),
+                coverUrl = covers.track(track.takeIf { it.hasCover }, ServerUrls.COVER_SMALL),
                 isCurrent = track.id == state.currentTrackId && state.isCurrentContext,
                 isPlaying = state.isPlaying,
                 isLiked = track.id in state.likedIds,
@@ -195,6 +198,20 @@ fun CollectionRoute(
     val favoriteBusy by viewModel.favoriteBusy.collectAsStateWithLifecycle()
     val favoriteError by viewModel.favoriteError.collectAsStateWithLifecycle()
     val downloadMissingBusy by viewModel.discoverActions.downloadMissingBusy.collectAsStateWithLifecycle()
+    val albumId = state.albumId
+    val albumForCover = if (state.kind == CollectionKind.Album && albumId != null) {
+        Album(
+            id = albumId,
+            title = state.title,
+            artist = state.artist,
+            artistId = state.artistId,
+            year = state.year,
+            tracks = state.tracks,
+            added = 0L,
+        )
+    } else {
+        null
+    }
     CollectionScreen(
         state = state.copy(
             favoriteBusy = favoriteBusy,
@@ -217,8 +234,14 @@ fun CollectionRoute(
             onGoToAlbum = if (state.kind == CollectionKind.Album) null else { t -> onAlbum(t.albumId) },
             onGoToArtist = LocalArtistPicker.current?.let { pick -> { track -> pick(track) } },
             onReport = LocalReportTrack.current?.let { report -> { track -> report(track, null) } },
+            onChangeCover = LocalChangeCover.current?.let { change ->
+                { track -> change(CoverEditTarget.Track(track)) }
+            },
             onMoveToTrash = LocalMoveToTrash.current,
         ),
+        onChangeAlbumCover = albumForCover?.let { album ->
+            LocalChangeCover.current?.let { change -> { change(CoverEditTarget.Album(album)) } }
+        },
         modifier = modifier,
         onToggleFavorite = viewModel::toggleFavorite,
     )
@@ -245,6 +268,7 @@ fun CollectionScreen(
     onDownloadMissing: () -> Unit = {},
     onRetryDiscover: () -> Unit = {},
     trackActions: TrackActions = TrackActions(),
+    onChangeAlbumCover: (() -> Unit)? = null,
     onToggleFavorite: () -> Unit = {},
 ) {
     val covers = LocalCoverUrls.current
@@ -319,6 +343,7 @@ fun CollectionScreen(
                                 onShuffle,
                                 onToggleOffline,
                                 onDownloadMissing,
+                                onChangeAlbumCover,
                             )
                         }
                     }
@@ -381,6 +406,7 @@ private fun Header(
     onShuffle: () -> Unit,
     onToggleOffline: () -> Unit,
     onDownloadMissing: () -> Unit,
+    onChangeAlbumCover: (() -> Unit)?,
 ) {
     val scheme = MaterialTheme.colorScheme
     val readyDiscover = state.discover as? AlbumDiscoverState.Ready
@@ -437,7 +463,7 @@ private fun Header(
                 onClick = onDownloadMissing,
             )
         }
-        Actions(state, title, onPlayOrPause, onShuffle, onToggleOffline)
+        Actions(state, title, onPlayOrPause, onShuffle, onToggleOffline, onChangeAlbumCover)
     }
 }
 
@@ -466,6 +492,7 @@ private fun Actions(
     onPlayOrPause: () -> Unit,
     onShuffle: () -> Unit,
     onToggleOffline: () -> Unit,
+    onChangeAlbumCover: (() -> Unit)?,
 ) {
     val playing = state.isCurrentContext && state.isPlaying
     val scheme = MaterialTheme.colorScheme
@@ -482,6 +509,15 @@ private fun Actions(
             enabled = state.tracks.isNotEmpty() || state.offline.kept,
             onClick = { if (state.offline.kept) confirmRemove = true else onToggleOffline() },
         )
+        onChangeAlbumCover?.let { change ->
+            CircleButton(
+                DowntifyIcons.Album,
+                stringResource(R.string.cover_change_title_album),
+                change,
+                containerColor = scheme.onPrimaryContainer.copy(alpha = TINT_ALPHA),
+                contentColor = scheme.onPrimaryContainer,
+            )
+        }
         Spacer(Modifier.weight(1f))
         CircleButton(
             DowntifyIcons.Shuffle,

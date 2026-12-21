@@ -21,7 +21,7 @@ import androidx.room.TypeConverters
         TrackPlayEntity::class,
         LovedArtistEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
     // Offline collections, lyrics offsets and loved artists are the user's choices, not a copy of
     // the server's: migrate, never drop. 3 to 4 is MIGRATION_3_4, written by hand.
@@ -31,6 +31,7 @@ import androidx.room.TypeConverters
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7),
+        AutoMigration(from = 7, to = 8),
     ],
 )
 @TypeConverters(Converters::class)

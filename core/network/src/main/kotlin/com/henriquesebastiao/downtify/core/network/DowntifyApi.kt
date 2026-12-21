@@ -1,7 +1,14 @@
 package com.henriquesebastiao.downtify.core.network
 
+import com.henriquesebastiao.downtify.core.network.dto.AlbumCoverUpdateResponseDto
+import com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoCandidateDto
+import com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoDto
+import com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoUpdateResponseDto
 import com.henriquesebastiao.downtify.core.network.dto.AuthStatusDto
 import com.henriquesebastiao.downtify.core.network.dto.BlockArtistRequest
+import com.henriquesebastiao.downtify.core.network.dto.CoverCandidateDto
+import com.henriquesebastiao.downtify.core.network.dto.CoverCandidatesDto
+import com.henriquesebastiao.downtify.core.network.dto.CoverUpdateResponseDto
 import com.henriquesebastiao.downtify.core.network.dto.DiscoverArtistsDto
 import com.henriquesebastiao.downtify.core.network.dto.DiscoverCollectionsDto
 import com.henriquesebastiao.downtify.core.network.dto.DiscoverRequest
@@ -29,6 +36,7 @@ import com.henriquesebastiao.downtify.core.network.dto.TrackMetadataBatchRequest
 import com.henriquesebastiao.downtify.core.network.dto.TrackMetadataBatchResponse
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -44,6 +52,7 @@ import retrofit2.http.Query
  * (`~/git/downtify/docs/mobile-client-contract.md`). Paths are relative so a
  * base URL with a path (a reverse proxy) works.
  */
+@Suppress("TooManyFunctions")
 interface DowntifyApi {
     @GET("api/server/info")
     suspend fun serverInfo(): ServerInfoDto
@@ -92,4 +101,33 @@ interface DowntifyApi {
 
     @POST("api/discover/listens")
     suspend fun reportListen(@Body body: ListenRequest): Response<Unit>
+
+    // Cover editing (fork image only; stock servers answer 404 and the UI hides the editors).
+
+    @GET("api/v1/tracks/{id}/cover/candidates")
+    suspend fun trackCoverCandidates(@Path("id") trackId: String, @Query("limit") limit: Int = 12): CoverCandidatesDto
+
+    @PUT("api/v1/tracks/{id}/cover")
+    suspend fun updateTrackCover(@Path("id") trackId: String, @Body body: RequestBody): CoverUpdateResponseDto
+
+    @DELETE("api/v1/tracks/{id}/cover")
+    suspend fun removeTrackCover(@Path("id") trackId: String): CoverUpdateResponseDto
+
+    @PUT("api/v1/albums/cover")
+    suspend fun updateAlbumCover(
+        @Query("album_artist") albumArtist: String,
+        @Query("album") album: String,
+        @Body body: RequestBody,
+    ): AlbumCoverUpdateResponseDto
+
+    // Artist photo (fork image has device-token wrappers; stock server uses web-session routes).
+
+    @GET("api/v1/artists/{name}/photo")
+    suspend fun artistPhoto(@Path("name") name: String): ArtistPhotoDto
+
+    @PUT("api/v1/artists/{name}/photo")
+    suspend fun updateArtistPhoto(@Path("name") name: String, @Body body: RequestBody): ArtistPhotoUpdateResponseDto
+
+    @DELETE("api/v1/artists/{name}/photo")
+    suspend fun removeArtistPhoto(@Path("name") name: String): ArtistPhotoUpdateResponseDto
 }

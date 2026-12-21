@@ -203,6 +203,7 @@ data class TrackDto(
     val added: Long = 0,
     @SerialName("has_cover") val hasCover: Boolean = false,
     val playlists: List<String> = emptyList(),
+    @SerialName("cover_revision") val coverRevision: Long = size,
 ) {
     fun toModel() = Track(
         id = id,
@@ -225,8 +226,54 @@ data class TrackDto(
         added = added,
         hasCover = hasCover,
         playlists = playlists,
+        coverRevision = coverRevision,
     )
 }
+
+@Serializable
+data class CoverCandidateDto(
+    val source: String = "",
+    val url: String = "",
+    val width: Int? = null,
+    val height: Int? = null,
+)
+
+@Serializable
+data class CoverCandidatesDto(val items: List<CoverCandidateDto> = emptyList())
+
+@Serializable
+data class CoverUpdateResponseDto(val ok: Boolean = false, val id: String = "", val size: Long = 0)
+
+@Serializable
+data class AlbumCoverUpdateResponseDto(
+    val updated: Int = 0,
+    val failed: List<AlbumCoverUpdateFailureDto> = emptyList(),
+)
+
+@Serializable
+data class AlbumCoverUpdateFailureDto(val id: String = "", val error: String = "")
+
+@Serializable
+data class ArtistPhotoDto(
+    @SerialName("photo_url") val photoUrl: String = "",
+    @SerialName("photo_version") val photoVersion: Long = 0,
+    @SerialName("banner_url") val bannerUrl: String = "",
+    @SerialName("banner_version") val bannerVersion: Long = 0,
+)
+
+@Serializable
+data class ArtistPhotoCandidateDto(
+    val source: String = "",
+    val name: String = "",
+    @SerialName("image_url") val imageUrl: String = "",
+)
+
+@Serializable
+data class ArtistPhotoUpdateResponseDto(
+    val ok: Boolean = false,
+    val name: String = "",
+    @SerialName("photo_version") val photoVersion: Long = 0,
+)
 
 @Serializable
 data class PlaylistDto(

@@ -1,5 +1,7 @@
 package com.henriquesebastiao.downtify.core.network
 
+import com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoCandidateDto
+import com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoDto
 import com.henriquesebastiao.downtify.core.network.dto.AuthStatusDto
 import com.henriquesebastiao.downtify.core.network.dto.BlockArtistRequest
 import com.henriquesebastiao.downtify.core.network.dto.DiscoverArtistsDto
@@ -26,6 +28,7 @@ import com.henriquesebastiao.downtify.core.network.dto.PrefetchRequestDto
 import com.henriquesebastiao.downtify.core.network.dto.ServerInfoDto
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import okhttp3.RequestBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -40,6 +43,7 @@ import retrofit2.http.Query
  * requests, the download queue, podcasts and Discover. They aren't versioned like `/api/v1`
  * (the contract only says devices may use them), so what they answer is read leniently.
  */
+@Suppress("TooManyFunctions")
 interface WebApi {
     @GET("api/songs/search")
     suspend fun searchSongs(@Query("query") query: String): JsonArray
@@ -110,4 +114,33 @@ interface WebApi {
 
     @DELETE("api/discover/blocked")
     suspend fun unblockArtist(@Query("name") name: String): Response<Unit>
+
+    // Artist photos on the stock server (read is device-token OK, writes need a web session).
+
+    @GET("api/artists/art")
+    suspend fun artistArt(@Query("name") name: String): ArtistPhotoDto
+
+    @GET("api/artists/art/search")
+    suspend fun searchArtistArt(@Query("name") name: String): List<ArtistPhotoCandidateDto>
+
+    @GET("api/artists/art/spotify_candidate")
+    suspend fun artistSpotifyCandidate(
+        @Query("file") file: String,
+        @Query("kind") kind: String,
+        @Query("name") name: String,
+    ): ArtistPhotoCandidateDto
+
+    @POST("api/artists/art/from_url")
+    suspend fun setArtistArtFromUrl(@Body body: Map<String, String>): Response<Unit>
+
+    @POST("api/artists/art/upload")
+    suspend fun uploadArtistArt(
+        @Query("name") name: String,
+        @Query("kind") kind: String,
+        @Query("source") source: String,
+        @Body body: RequestBody,
+    ): Response<Unit>
+
+    @DELETE("api/artists/art")
+    suspend fun removeArtistArt(@Query("name") name: String, @Query("kind") kind: String): Response<Unit>
 }

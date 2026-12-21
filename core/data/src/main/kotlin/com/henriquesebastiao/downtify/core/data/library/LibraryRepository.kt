@@ -224,6 +224,9 @@ class LibraryRepository @Inject constructor(
     /** Puts [trackId]'s lyrics back on their LRC's times. */
     suspend fun resetLyricsOffset(trackId: String) = db.lyricsOffsets().delete(trackId)
 
+    /** Bumps the local cover revision for [trackId] so versioned URLs refresh immediately. */
+    suspend fun bumpCoverRevision(trackId: String) = db.tracks().bumpCoverRevision(trackId)
+
     private suspend fun refreshPlaylists(api: DowntifyApi) {
         val remote = api.playlists()
         db.withTransaction {
