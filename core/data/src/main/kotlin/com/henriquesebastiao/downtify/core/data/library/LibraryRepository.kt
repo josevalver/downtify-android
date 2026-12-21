@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
@@ -92,8 +93,11 @@ class LibraryRepository @Inject constructor(
 
     private val lyricsCache = LruCache<String, Lyrics>(LYRICS_CACHE_SIZE)
 
-    /** Whether [artistId] is loved by the user. */
-    fun isLoved(artistId: String): Flow<Boolean> = db.lovedArtists().observeLoved(artistId).distinctUntilChanged()
+    /** Whether [artistId] or any id in its fold group is loved by the user. */
+    fun isLoved(artistId: String): Flow<Boolean> = combine(library, lovedArtistIds) { snapshot, loved ->
+        val fold = snapshot?.artistFold
+        if (fold == null) artistId in loved else fold.isLoved(artistId, loved)
+    }
 
     /** Records another play for [trackId], bumping the client-side play count. */
     suspend fun recordPlay(trackId: String) {
@@ -101,13 +105,18 @@ class LibraryRepository @Inject constructor(
         db.trackPlays().upsert(TrackPlayEntity(trackId, current + 1, System.currentTimeMillis()))
     }
 
-    /** Loves or unloves [artist] here at once. */
+    /** Loves or unloves the canonical id of [artist] here at once. */
     suspend fun toggleLoved(artist: Artist) {
-        val loved = db.lovedArtists().observeLoved(artist.id).first()
-        if (loved) {
-            db.lovedArtists().delete(artist.id)
+        val fold = library.value?.artistFold
+        val canonicalId = fold?.canonicalId(artist.id) ?: artist.id
+        val canonicalName = fold?.displayName(canonicalId)?.ifEmpty { null } ?: artist.name
+        val loved = db.lovedArtists().observeIds().first().toSet()
+        val groupIds = setOf(canonicalId) + fold?.aliasesOf(canonicalId).orEmpty()
+        val isLoved = if (fold != null) fold.isLoved(canonicalId, loved) else canonicalId in loved
+        if (isLoved) {
+            groupIds.filter { it in loved }.forEach { db.lovedArtists().delete(it) }
         } else {
-            db.lovedArtists().upsert(LovedArtistEntity(artist.id, artist.name, System.currentTimeMillis()))
+            db.lovedArtists().upsert(LovedArtistEntity(canonicalId, canonicalName, System.currentTimeMillis()))
         }
     }
 

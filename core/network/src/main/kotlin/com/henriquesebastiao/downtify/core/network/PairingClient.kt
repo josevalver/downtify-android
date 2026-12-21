@@ -58,6 +58,7 @@ class PairingClient @Inject constructor(private val apis: ApiFactory) {
                 deviceId = response.device.id,
                 token = response.token,
                 username = response.user?.username.orEmpty(),
+                role = response.user?.role.orEmpty(),
             ),
         )
     } catch (e: CancellationException) {

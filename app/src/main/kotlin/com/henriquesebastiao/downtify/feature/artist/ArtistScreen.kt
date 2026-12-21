@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -31,7 +33,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -41,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -118,6 +123,10 @@ fun ArtistRoute(
         ),
         discoverActions = viewModel.discoverActions,
         onDownloadAll = viewModel.discoverActions::downloadAll,
+        onRequestMerge = viewModel::requestMerge,
+        onCancelMerge = viewModel::cancelMerge,
+        onConfirmMerge = viewModel::confirmMerge,
+        onClearMergeMessage = viewModel::clearMergeMessage,
         modifier = modifier,
     )
 }
@@ -144,6 +153,10 @@ fun ArtistScreen(
     trackActions: TrackActions = TrackActions(),
     discoverActions: ArtistViewModel.DiscoverActions = ArtistViewModel.DiscoverActions(),
     onDownloadAll: () -> Unit = {},
+    onRequestMerge: (MergeVariant) -> Unit = {},
+    onCancelMerge: () -> Unit = {},
+    onConfirmMerge: (MergeVariant) -> Unit = {},
+    onClearMergeMessage: () -> Unit = {},
 ) {
     val covers = LocalCoverUrls.current
     val visibleSongs = remember(state.songs, state.topSongs, state.query, state.showAll) {
@@ -187,132 +200,160 @@ fun ArtistScreen(
                 modifier = Modifier.padding(padding),
             )
 
-            else -> LazyColumn(
-                Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(bottom = Spacing.xl).plusBottomBars(),
-                verticalArrangement = Arrangement.spacedBy(ListStyle.Separated.gap),
-            ) {
-                item(key = "header") {
-                    Column(
-                        Modifier.fillMaxWidth().padding(horizontal = Spacing.xl),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-                    ) {
-                        Artwork(
-                            url = covers.track(artist.coverTrackId, ServerUrls.COVER_LARGE),
-                            contentDescription = null,
-                            shape = MaterialShapes.Cookie9Sided.toShape(),
-                            placeholderIcon = DowntifyIcons.Artist,
-                            tone = ArtworkTone.Secondary,
-                            modifier = Modifier.size(AVATAR_SIZE),
-                        )
-                        Text(
-                            artist.name,
-                            style = MaterialTheme.typography.headlineLarge,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                        Text(
-                            artistSubtitle(artist),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            else -> {
+                (state.mergeDialog as? MergeDialogState.Confirm)?.let { confirm ->
+                    MergeConfirmDialog(
+                        variant = confirm.variant,
+                        canonicalName = artist.name,
+                        onConfirm = { onConfirmMerge(confirm.variant) },
+                        onDismiss = onCancelMerge,
+                    )
+                }
+                LazyColumn(
+                    Modifier.fillMaxSize().padding(padding),
+                    contentPadding = PaddingValues(bottom = Spacing.xl).plusBottomBars(),
+                    verticalArrangement = Arrangement.spacedBy(ListStyle.Separated.gap),
+                ) {
+                    item(key = "header") {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = Spacing.xl),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                        ) {
+                            Artwork(
+                                url = covers.track(artist.coverTrackId, ServerUrls.COVER_LARGE),
+                                contentDescription = null,
+                                shape = MaterialShapes.Cookie9Sided.toShape(),
+                                placeholderIcon = DowntifyIcons.Artist,
+                                tone = ArtworkTone.Secondary,
+                                modifier = Modifier.size(AVATAR_SIZE),
+                            )
+                            Text(
+                                artist.name,
+                                style = MaterialTheme.typography.headlineLarge,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                            Text(
+                                artistSubtitle(artist),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    item(key = "search") {
+                        ArtistSearchBar(
+                            query = state.query,
+                            onQueryChange = onQueryChange,
                         )
                     }
-                }
-                item(key = "search") {
-                    ArtistSearchBar(
-                        query = state.query,
-                        onQueryChange = onQueryChange,
-                    )
-                }
-                item(key = "actions") {
-                    Actions(
-                        state = state,
-                        name = artist.name,
-                        onPlayOrPause = onPlayOrPause,
-                        onShuffle = onShuffle,
-                        onToggleLove = onToggleLove,
-                        onAddArtist = onDownloadAll,
-                    )
-                }
-                if (artist.albums.isNotEmpty()) {
-                    item(key = "albums-header") { SectionHeader(stringResource(R.string.artist_albums)) }
-                    item(key = "albums") {
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = Spacing.screen),
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-                        ) {
-                            items(artist.albums, key = { it.id }) { album ->
-                                CoverCard(
-                                    title = album.title,
-                                    subtitle = album.year.ifBlank { null },
-                                    coverUrl = covers.track(album.coverTrackId),
-                                    onClick = { onAlbum(album.id) },
-                                    modifier = Modifier.width(148.dp),
-                                )
+                    item(key = "actions") {
+                        Actions(
+                            state = state,
+                            name = artist.name,
+                            onPlayOrPause = onPlayOrPause,
+                            onShuffle = onShuffle,
+                            onToggleLove = onToggleLove,
+                            onAddArtist = onDownloadAll,
+                        )
+                    }
+                    if (showMergeSection(state)) {
+                        item(key = "merge") {
+                            MergeVariantsSection(
+                                state = state,
+                                canonicalName = artist.name,
+                                onRequestMerge = onRequestMerge,
+                                onClearMessage = onClearMergeMessage,
+                                modifier = Modifier.padding(top = Spacing.sm),
+                            )
+                        }
+                    }
+                    if (artist.albums.isNotEmpty()) {
+                        item(key = "albums-header") { SectionHeader(stringResource(R.string.artist_albums)) }
+                        item(key = "albums") {
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = Spacing.screen),
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                            ) {
+                                items(artist.albums, key = { it.id }) { album ->
+                                    CoverCard(
+                                        title = album.title,
+                                        subtitle = album.year.ifBlank { null },
+                                        coverUrl = covers.track(album.coverTrackId),
+                                        onClick = { onAlbum(album.id) },
+                                        modifier = Modifier.width(148.dp),
+                                    )
+                                }
                             }
                         }
                     }
-                }
-                item(key = "songs-header") {
-                    SectionHeader(
-                        title = stringResource(R.string.artist_songs),
-                        actionLabel = if (state.query.isNotBlank() || state.songs.size <= state.topSongs.size) {
-                            null
-                        } else if (state.showAll) {
-                            stringResource(R.string.artist_show_top)
-                        } else {
-                            stringResource(R.string.artist_show_all)
-                        },
-                        onAction = if (state.query.isNotBlank() || state.songs.size <= state.topSongs.size) {
-                            null
-                        } else {
-                            onToggleShowAll
-                        },
-                        modifier = Modifier.padding(top = Spacing.lg),
-                    )
-                }
-                if (visibleSongs.isEmpty()) {
-                    item(key = "songs-empty") {
-                        Empty(
-                            title = if (state.query.isNotBlank()) {
-                                stringResource(R.string.artist_no_matches, state.query)
+                    item(key = "songs-header") {
+                        SectionHeader(
+                            title = stringResource(R.string.artist_songs),
+                            actionLabel = if (state.query.isNotBlank() || state.songs.size <= state.topSongs.size) {
+                                null
+                            } else if (state.showAll) {
+                                stringResource(R.string.artist_show_top)
                             } else {
-                                stringResource(R.string.artist_more_from_empty, artist.name)
+                                stringResource(R.string.artist_show_all)
                             },
-                        )
-                    }
-                } else {
-                    itemsIndexed(visibleSongs, key = { index, track -> "$index:${track.id}" }) { index, track ->
-                        TrackItem(
-                            track = track,
-                            onClick = { onPlayVisible(index) },
-                            coverUrl = covers.track(track.id.takeIf { track.hasCover }, ServerUrls.COVER_SMALL),
-                            isCurrent = track.id == state.currentTrackId,
-                            isPlaying = state.isPlaying,
-                            isLiked = track.id in state.likedIds,
-                            actions = trackActions,
-                            modifier = Modifier.padding(horizontal = Spacing.screen),
-                        )
-                    }
-                }
-                state.discover?.let { discover ->
-                    item(key = "discover") {
-                        DiscoverSection(
-                            state = discover,
-                            artistName = artist.name,
-                            actions = discoverActions,
-                            onOpenLink = onOpenLink,
-                            onSimilar = onSimilar,
-                            downloadAllError = state.discoverDownloadError,
+                            onAction = if (state.query.isNotBlank() || state.songs.size <= state.topSongs.size) {
+                                null
+                            } else {
+                                onToggleShowAll
+                            },
                             modifier = Modifier.padding(top = Spacing.lg),
                         )
                     }
+                    if (visibleSongs.isEmpty()) {
+                        item(key = "songs-empty") {
+                            Empty(
+                                title = if (state.query.isNotBlank()) {
+                                    stringResource(R.string.artist_no_matches, state.query)
+                                } else {
+                                    stringResource(R.string.artist_more_from_empty, artist.name)
+                                },
+                            )
+                        }
+                    } else {
+                        itemsIndexed(visibleSongs, key = { index, track -> "$index:${track.id}" }) { index, track ->
+                            TrackItem(
+                                track = track,
+                                onClick = { onPlayVisible(index) },
+                                coverUrl = covers.track(track.id.takeIf { track.hasCover }, ServerUrls.COVER_SMALL),
+                                isCurrent = track.id == state.currentTrackId,
+                                isPlaying = state.isPlaying,
+                                isLiked = track.id in state.likedIds,
+                                actions = trackActions,
+                                modifier = Modifier.padding(horizontal = Spacing.screen),
+                            )
+                        }
+                    }
+                    state.discover?.let { discover ->
+                        item(key = "discover") {
+                            DiscoverSection(
+                                state = discover,
+                                artistName = artist.name,
+                                actions = discoverActions,
+                                onOpenLink = onOpenLink,
+                                onSimilar = onSimilar,
+                                downloadAllError = state.discoverDownloadError,
+                                modifier = Modifier.padding(top = Spacing.lg),
+                            )
+                        }
+                    }
+                    item(key = "system-bar") { Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
                 }
-                item(key = "system-bar") { Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
             }
         }
     }
+}
+
+private fun showMergeSection(state: ArtistUiState): Boolean {
+    if (!state.isAdmin) return false
+    return state.mergeVariants.isNotEmpty() ||
+        state.mergeProgress != null ||
+        state.mergeMessage != null
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -576,6 +617,131 @@ private fun ReadyDiscoverSection(
             )
         }
     }
+}
+
+@Composable
+private fun MergeVariantsSection(
+    state: ArtistUiState,
+    canonicalName: String,
+    onRequestMerge: (MergeVariant) -> Unit,
+    onClearMessage: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = Spacing.screen),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        SectionHeader(stringResource(R.string.artist_merge_variants_title))
+        Text(
+            stringResource(R.string.artist_merge_variants_body, canonicalName),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        state.mergeVariants.forEach { variant ->
+            Surface(
+                shape = DowntifyShape.Section,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    Modifier.padding(Spacing.md),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(variant.aliasName, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            pluralStringResource(
+                                R.plurals.artist_merge_track_count,
+                                variant.trackCount,
+                                variant.trackCount,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    TextButton(
+                        onClick = { onRequestMerge(variant) },
+                        enabled = !state.merging && state.mergeProgress == null,
+                    ) {
+                        Text(stringResource(R.string.artist_merge_action, canonicalName))
+                    }
+                }
+            }
+        }
+        state.mergeProgress?.let { progress ->
+            Text(
+                stringResource(R.string.artist_merge_progress, progress.processed.coerceAtLeast(1), progress.total),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        state.mergeMessage?.let { message ->
+            MergeMessageRow(message = message, onClear = onClearMessage)
+        }
+    }
+}
+
+@Composable
+private fun MergeMessageRow(message: MergeMessage, onClear: () -> Unit) {
+    val text = when (message) {
+        is MergeMessage.Success -> stringResource(
+            R.string.artist_merge_success,
+            message.aliasName,
+            message.canonicalName,
+        )
+
+        is MergeMessage.Partial -> stringResource(
+            R.string.artist_merge_partial,
+            message.aliasName,
+            message.changed,
+            message.failed,
+        )
+
+        is MergeMessage.Failed -> stringResource(R.string.artist_merge_failed, message.aliasName, message.failed)
+    }
+    val color = if (message is MergeMessage.Success) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.error
+    }
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = color, modifier = Modifier.weight(1f))
+        TextButton(onClick = onClear) { Text(stringResource(R.string.action_close)) }
+    }
+}
+
+@Composable
+private fun MergeConfirmDialog(
+    variant: MergeVariant,
+    canonicalName: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.artist_merge_confirm_title, variant.aliasName, canonicalName)) },
+        text = {
+            Text(
+                pluralStringResource(
+                    R.plurals.artist_merge_confirm_body,
+                    variant.trackCount,
+                    variant.trackCount,
+                    canonicalName,
+                ),
+            )
+        },
+        confirmButton = {
+            Button(onClick = onConfirm) { Text(stringResource(R.string.artist_merge_confirm_action)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
 }
 
 private val AVATAR_SIZE = 184.dp

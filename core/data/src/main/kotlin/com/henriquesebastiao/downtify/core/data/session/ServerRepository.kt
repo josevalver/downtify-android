@@ -63,6 +63,11 @@ class ServerRepository @Inject constructor(
     val clientCertificate: StateFlow<String?> get() = sessions.clientCertificate
     val signOutReason: StateFlow<SignOutReason?> get() = sessions.signOutReason
 
+    /** Whether the paired account is an admin (admin-only actions, e.g. merging tags). */
+    val isAdmin: StateFlow<Boolean> = sessions.session
+        .map { it?.isAdmin == true }
+        .stateIn(scope, SharingStarted.Eagerly, false)
+
     private val connectionState = MutableStateFlow(ConnectionState.Unknown)
     val connection: StateFlow<ConnectionState> = connectionState.asStateFlow()
 
@@ -122,8 +127,8 @@ class ServerRepository @Inject constructor(
 
     /** The account this device belongs to can be renamed on the web: follow it (`GET /api/me`). */
     private suspend fun refreshUser(baseUrl: String) {
-        val username = try {
-            apis.create(baseUrl).me().user?.username ?: return
+        val user = try {
+            apis.create(baseUrl).me().user ?: return
         } catch (e: CancellationException) {
             throw e
         } catch (_: IOException) {
@@ -131,8 +136,10 @@ class ServerRepository @Inject constructor(
         } catch (_: HttpException) {
             return // Older servers have no /api/me.
         }
-        if (username != sessions.current?.username) {
-            withContext(Dispatchers.IO) { sessions.update { it.copy(username = username) } }
+        val username = user.username
+        val role = user.role
+        if (username != sessions.current?.username || role != sessions.current?.role) {
+            withContext(Dispatchers.IO) { sessions.update { it.copy(username = username, role = role) } }
         }
     }
 

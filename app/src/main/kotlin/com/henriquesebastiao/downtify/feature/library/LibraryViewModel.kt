@@ -12,6 +12,7 @@ import com.henriquesebastiao.downtify.core.data.settings.SettingsRepository
 import com.henriquesebastiao.downtify.core.data.sync.SyncCoordinator
 import com.henriquesebastiao.downtify.core.model.Album
 import com.henriquesebastiao.downtify.core.model.Artist
+import com.henriquesebastiao.downtify.core.model.ArtistFold
 import com.henriquesebastiao.downtify.core.model.PlaybackContext
 import com.henriquesebastiao.downtify.core.model.PlaybackContextType
 import com.henriquesebastiao.downtify.core.model.Playlist
@@ -57,6 +58,7 @@ data class LibraryUiState(
     val likedIds: Set<String> = emptySet(),
     val lovedArtistIds: Set<String> = emptySet(),
     val showLovedOnly: Boolean = false,
+    val artistFold: ArtistFold = ArtistFold.Empty,
 ) {
     /** Whether the tab has anything for Shuffle to play. */
     val canShuffle: Boolean get() = shuffleCandidates(this).isNotEmpty()
@@ -115,6 +117,7 @@ class LibraryViewModel @Inject constructor(
             albums = snapshot?.albums.orEmpty().sortedWith(albumOrder(sort, descending)),
             artists = snapshot?.artists.orEmpty().sortedWith(artistOrder(sort, descending)),
             songs = snapshot?.tracks.orEmpty().sortedWith(songOrder(sort, descending)),
+            artistFold = snapshot?.artistFold ?: ArtistFold.Empty,
         )
     }.flowOn(Dispatchers.Default)
 

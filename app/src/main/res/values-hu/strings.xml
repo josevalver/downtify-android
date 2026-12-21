@@ -150,6 +150,23 @@
     <string name="artist_adding_all">Hozzáadás…</string>
     <string name="artist_added_to_server">Hozzáadva a kiszolgálóhoz</string>
     <string name="artist_add_all_failed">Nem sikerült mindent hozzáadni</string>
+    <string name="artist_merge_variants_title">Névváltozatok egyesítése</string>
+    <string name="artist_merge_variants_body">Ezek az írásmódok ezen az oldalon jelennek meg. Az egyesítés átírja az albumelőadó-címkéiket „%1$s” névre a szerveren.</string>
+    <string name="artist_merge_action">Egyesítés: %1$s</string>
+    <string name="artist_merge_confirm_title">„%1$s” egyesítése „%2$s” névvel?</string>
+    <string name="artist_merge_confirm_action">Címkék átírása</string>
+    <string name="artist_merge_progress">Címkék átírása… %1$d / %2$d</string>
+    <string name="artist_merge_success">A(z) „%1$s” albumelőadó-címkéje „%2$s” névre lett átírva.</string>
+    <string name="artist_merge_partial">%2$d dal átírva innen: „%1$s”; %3$d sikertelen.</string>
+    <string name="artist_merge_failed">Nem sikerült átírni egyetlen dalt sem ehhez: „%1$s” (%2$d sikertelen).</string>
+    <plurals name="artist_merge_track_count">
+        <item quantity="one">%1$d dal</item>
+        <item quantity="other">%1$d dal</item>
+    </plurals>
+    <plurals name="artist_merge_confirm_body">
+        <item quantity="one">Ez átírja %1$d dal albumelőadó-címkéjét „%2$s” névre a szerveren. Nincs visszavonás.</item>
+        <item quantity="other">Ez átírja %1$d dal albumelőadó-címkéjét „%2$s” névre a szerveren. Nincs visszavonás.</item>
+    </plurals>
 
     <!-- Search -->
     <string name="search_placeholder">Keress, vagy illessz be Spotify- vagy YouTube-linket</string>

@@ -286,3 +286,31 @@ data class ListenRequest(
     /** ISO 8601, UTC. */
     @SerialName("played_at") val playedAt: String,
 )
+
+/** `PATCH /api/v1/tracks/metadata/batch`: 1–500 unique track ids, same edits for each. */
+@Serializable
+data class TrackMetadataBatchRequest(
+    @SerialName("track_ids") val trackIds: List<String>,
+    val changes: TrackMetadataBatchChanges,
+)
+
+/** Metadata fields to rewrite; null fields are omitted from JSON. */
+@Serializable
+data class TrackMetadataBatchChanges(
+    @SerialName("album_artist") val albumArtist: String? = null,
+    val artist: String? = null,
+    val title: String? = null,
+    val album: String? = null,
+)
+
+/** Per-track result; failed rows carry the HTTP-like status and error message. */
+@Serializable
+data class TrackMetadataResult(
+    val id: String = "",
+    val ok: Boolean = false,
+    val status: Int = 0,
+    val error: String = "",
+)
+
+@Serializable
+data class TrackMetadataBatchResponse(val results: List<TrackMetadataResult> = emptyList())

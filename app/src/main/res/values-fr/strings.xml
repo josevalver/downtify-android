@@ -152,6 +152,25 @@
     <string name="artist_adding_all">Ajout…</string>
     <string name="artist_added_to_server">Ajouté au serveur</string>
     <string name="artist_add_all_failed">Impossible de tout ajouter</string>
+    <string name="artist_merge_variants_title">Fusionner les variantes de nom</string>
+    <string name="artist_merge_variants_body">Ces graphies partagent cette page. La fusion réécrit leurs balises d’artiste d’album en « %1$s » sur le serveur.</string>
+    <string name="artist_merge_action">Fusionner dans %1$s</string>
+    <string name="artist_merge_confirm_title">Fusionner « %1$s » dans « %2$s » ?</string>
+    <string name="artist_merge_confirm_action">Réécrire les balises</string>
+    <string name="artist_merge_progress">Réécriture des balises… %1$d sur %2$d</string>
+    <string name="artist_merge_success">La balise d’artiste d’album de « %1$s » a été réécrite en « %2$s ».</string>
+    <string name="artist_merge_partial">%2$d morceaux de « %1$s » réécrits ; %3$d ont échoué.</string>
+    <string name="artist_merge_failed">Impossible de réécrire le moindre morceau de « %1$s » (%2$d échecs).</string>
+    <plurals name="artist_merge_track_count">
+        <item quantity="one">%1$d morceau</item>
+        <item quantity="many">%1$d de morceaux</item>
+        <item quantity="other">%1$d morceaux</item>
+    </plurals>
+    <plurals name="artist_merge_confirm_body">
+        <item quantity="one">Cela réécrit la balise d’artiste d’album de %1$d morceau en « %2$s » sur le serveur. Aucune annulation n’est possible.</item>
+        <item quantity="many">Cela réécrit la balise d’artiste d’album de %1$d de morceaux en « %2$s » sur le serveur. Aucune annulation n’est possible.</item>
+        <item quantity="other">Cela réécrit la balise d’artiste d’album de %1$d morceaux en « %2$s » sur le serveur. Aucune annulation n’est possible.</item>
+    </plurals>
 
     <!-- Search -->
     <string name="search_placeholder">Recherchez ou collez un lien Spotify ou YouTube</string>

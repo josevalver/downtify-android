@@ -152,6 +152,25 @@
     <string name="artist_adding_all">Adicionando…</string>
     <string name="artist_added_to_server">Adicionado ao servidor</string>
     <string name="artist_add_all_failed">Não foi possível adicionar tudo</string>
+    <string name="artist_merge_variants_title">Unir variantes do nome</string>
+    <string name="artist_merge_variants_body">Estas grafias compartilham esta página. Unir reescreve as tags de artista do álbum para “%1$s” no servidor.</string>
+    <string name="artist_merge_action">Unir em %1$s</string>
+    <string name="artist_merge_confirm_title">Unir “%1$s” em “%2$s”?</string>
+    <string name="artist_merge_confirm_action">Reescrever tags</string>
+    <string name="artist_merge_progress">Reescrevendo tags… %1$d de %2$d</string>
+    <string name="artist_merge_success">A tag de artista do álbum de “%1$s” foi reescrita para “%2$s”.</string>
+    <string name="artist_merge_partial">Foram reescritas %2$d músicas de “%1$s”; %3$d falharam.</string>
+    <string name="artist_merge_failed">Não foi possível reescrever nenhuma música de “%1$s” (%2$d falharam).</string>
+    <plurals name="artist_merge_track_count">
+        <item quantity="one">%1$d música</item>
+        <item quantity="many">%1$d de músicas</item>
+        <item quantity="other">%1$d músicas</item>
+    </plurals>
+    <plurals name="artist_merge_confirm_body">
+        <item quantity="one">Isso reescreve a tag de artista do álbum de %1$d música para “%2$s” no servidor. Não há como desfazer.</item>
+        <item quantity="many">Isso reescreve a tag de artista do álbum de %1$d de músicas para “%2$s” no servidor. Não há como desfazer.</item>
+        <item quantity="other">Isso reescreve a tag de artista do álbum de %1$d músicas para “%2$s” no servidor. Não há como desfazer.</item>
+    </plurals>
 
     <!-- Search -->
     <string name="search_placeholder">Busque ou cole um link do Spotify ou do YouTube</string>

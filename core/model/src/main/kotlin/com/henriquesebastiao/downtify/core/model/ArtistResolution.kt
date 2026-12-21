@@ -6,30 +6,33 @@ package com.henriquesebastiao.downtify.core.model
  */
 data class ResolvedArtist(val name: String, val artistId: String?)
 
-private const val VARIOUS_ARTISTS = "various artists"
-
 /**
  * Resolves the owner artist plus every distinct credited artist that has a library page.
  * Guests without a page are included as plain-text entries; "Various Artists" is skipped.
- * Matching is casefolded so casing differences between [Track.artists] and [Artist.name] are ignored.
+ * Matching uses [artistMergeKey] so casing, diacritics and punctuation differences between
+ * [Track.artists] and [Artist.name] are ignored and aliases resolve to the canonical page.
  *
- * @param artistByName casefolded artist name → page-owning artist (usually [LibrarySnapshot.artistsByName]).
+ * @param artistByName [artistMergeKey] of the artist name → page-owning artist
+ * (usually [LibrarySnapshot.artistsByName]).
  */
 fun Track.resolveArtists(artistByName: Map<String, Artist>): List<ResolvedArtist> {
     if (artistId.isEmpty()) return emptyList()
 
-    val ownerName = artistByName.values.firstOrNull { it.id == artistId }?.name ?: displayArtist
-    val result = mutableListOf(ResolvedArtist(ownerName, artistId))
-    val seen = mutableSetOf(artistId)
+    val ownerKey = artistMergeKey(displayArtist)
+    val ownerArtist = artistByName[ownerKey]
+    val ownerId = ownerArtist?.id ?: artistId
+    val ownerName = ownerArtist?.name ?: displayArtist
+    val result = mutableListOf(ResolvedArtist(ownerName, ownerId))
+    val seen = mutableSetOf(ownerId)
 
     artists
         .asSequence()
         .map { it.trim() }
         .filter { it.isNotBlank() }
-        .map { it.lowercase() to it }
+        .map { artistMergeKey(it) to it }
         .distinctBy { it.first }
         .forEach { (key, originalName) ->
-            if (key == VARIOUS_ARTISTS) return@forEach
+            if (key == variousArtistsKey) return@forEach
             val artist = artistByName[key]
             if (artist == null || artist.id !in seen) {
                 result.add(ResolvedArtist(artist?.name ?: originalName, artist?.id))

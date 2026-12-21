@@ -6,6 +6,9 @@ import com.henriquesebastiao.downtify.core.network.dto.LibraryPageDto
 import com.henriquesebastiao.downtify.core.network.dto.PairResponse
 import com.henriquesebastiao.downtify.core.network.dto.PlaybackActivityRequest
 import com.henriquesebastiao.downtify.core.network.dto.ServerInfoDto
+import com.henriquesebastiao.downtify.core.network.dto.TrackMetadataBatchChanges
+import com.henriquesebastiao.downtify.core.network.dto.TrackMetadataBatchRequest
+import com.henriquesebastiao.downtify.core.network.dto.TrackMetadataBatchResponse
 import com.henriquesebastiao.downtify.core.network.live.LiveEvent
 import com.henriquesebastiao.downtify.core.network.live.LiveUpdatesClient
 import org.junit.Assert.assertEquals
@@ -66,6 +69,31 @@ class ContractParsingTest {
                 """"title":"Zoozve","artist":"Radiolab"},"position":7}""",
             episode,
         )
+    }
+
+    @Test
+    fun `metadata batch request has the server shape and parses per-track results`() {
+        val body = NetworkJson.encodeToString(
+            TrackMetadataBatchRequest.serializer(),
+            TrackMetadataBatchRequest(
+                trackIds = listOf("t7b2", "t0c4"),
+                changes = TrackMetadataBatchChanges(albumArtist = "Arcángel"),
+            ),
+        )
+        assertEquals(
+            """{"track_ids":["t7b2","t0c4"],"changes":{"album_artist":"Arcángel"}}""",
+            body,
+        )
+        val response = NetworkJson.decodeFromString<TrackMetadataBatchResponse>(
+            """
+            {"results":[{"id":"t7b2","ok":true},
+             {"id":"t0c4","ok":false,"status":422,"error":"Invalid album_artist"}]}
+            """.trimIndent(),
+        )
+        assertTrue(response.results[0].ok)
+        assertFalse(response.results[1].ok)
+        assertEquals(422, response.results[1].status)
+        assertEquals("Invalid album_artist", response.results[1].error)
     }
 
     @Test

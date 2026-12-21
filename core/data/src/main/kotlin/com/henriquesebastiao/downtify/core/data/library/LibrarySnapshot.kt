@@ -2,21 +2,35 @@ package com.henriquesebastiao.downtify.core.data.library
 
 import com.henriquesebastiao.downtify.core.model.Album
 import com.henriquesebastiao.downtify.core.model.Artist
+import com.henriquesebastiao.downtify.core.model.ArtistFold
 import com.henriquesebastiao.downtify.core.model.LibraryGrouping
 import com.henriquesebastiao.downtify.core.model.RemoteSong
 import com.henriquesebastiao.downtify.core.model.Track
+import com.henriquesebastiao.downtify.core.model.artistMergeKey
+import com.henriquesebastiao.downtify.core.model.foldArtists
 
 /** The whole synced library, grouped once per change and shared by every screen. */
 class LibrarySnapshot(val tracks: List<Track>) {
     val byId: Map<String, Track> = tracks.associateBy { it.id }
     val albums: List<Album> = LibraryGrouping.albums(tracks)
+    private val rawArtists: List<Artist> = LibraryGrouping.rawArtists(tracks)
+    private val foldedArtists: Pair<List<Artist>, ArtistFold> = foldArtists(rawArtists)
+    private val ownerArtists: List<Artist> = foldedArtists.first
 
-    /** Casefolded artist name → page-owning artist, used to resolve credited names to artist pages. */
+    /** Fold mapping and canonical display names for artist alias resolution. */
+    val artistFold: ArtistFold = foldedArtists.second
+
+    /** [artistMergeKey] of the artist name → page-owning artist. */
     val artistsByName: Map<String, Artist> =
-        LibraryGrouping.artists(tracks).associateBy { it.name.lowercase() }
+        ownerArtists.associateBy { artistMergeKey(it.name) }
     val artists: List<Artist> = LibraryGrouping.artists(tracks, artistsByName)
     val albumsById: Map<String, Album> = albums.associateBy { it.id }
-    val artistsById: Map<String, Artist> = artists.associateBy { it.id }
+
+    /** Canonical ids and all alias ids resolve to the same folded [Artist]. */
+    val artistsById: Map<String, Artist> = artists.flatMap { artist ->
+        val aliases = artistFold.aliasesOf(artist.id)
+        (listOf(artist.id) + aliases).map { it to artist }
+    }.toMap()
 
     fun tracks(ids: List<String>): List<Track> = ids.mapNotNull(byId::get)
 
@@ -32,9 +46,11 @@ class LibrarySnapshot(val tracks: List<Track>) {
         val cleanTitle = title.trim()
         if (cleanTitle.isEmpty()) return null
         val cleanArtist = artist.trim()
+        val titleKey = artistMergeKey(cleanTitle)
+        val artistKey = artistMergeKey(cleanArtist)
         return tracks.firstOrNull { track ->
-            track.displayTitle.equals(cleanTitle, ignoreCase = true) &&
-                (cleanArtist.isEmpty() || track.displayArtist.equals(cleanArtist, ignoreCase = true))
+            artistMergeKey(track.displayTitle) == titleKey &&
+                (cleanArtist.isEmpty() || artistMergeKey(track.displayArtist) == artistKey)
         }
     }
 

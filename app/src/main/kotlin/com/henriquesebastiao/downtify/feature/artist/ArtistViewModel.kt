@@ -7,11 +7,14 @@ import com.henriquesebastiao.downtify.core.data.ServerResult
 import com.henriquesebastiao.downtify.core.data.catalog.ArtistDiscoverRepository
 import com.henriquesebastiao.downtify.core.data.catalog.CatalogRepository
 import com.henriquesebastiao.downtify.core.data.catalog.ServerQueueRepository
+import com.henriquesebastiao.downtify.core.data.library.ArtistMergeRepository
 import com.henriquesebastiao.downtify.core.data.library.LibraryRepository
 import com.henriquesebastiao.downtify.core.data.library.LibrarySnapshot
+import com.henriquesebastiao.downtify.core.data.library.MergeProgress
 import com.henriquesebastiao.downtify.core.data.session.ServerRepository
 import com.henriquesebastiao.downtify.core.model.Artist
 import com.henriquesebastiao.downtify.core.model.ArtistDiscover
+import com.henriquesebastiao.downtify.core.model.ArtistFold
 import com.henriquesebastiao.downtify.core.model.PlaybackContext
 import com.henriquesebastiao.downtify.core.model.PlaybackContextType
 import com.henriquesebastiao.downtify.core.model.RemoteAlbum
@@ -55,6 +58,21 @@ sealed interface ArtistDiscoverState {
 
 data class DiscoverSongRow(val song: RemoteSong, val job: ServerJob?, val isPlaying: Boolean, val isResolving: Boolean)
 
+/** One alias spelling of the current artist, offered for a tag merge. */
+data class MergeVariant(val aliasId: String, val aliasName: String, val trackCount: Int)
+
+sealed interface MergeDialogState {
+    data object Hidden : MergeDialogState
+    data class Confirm(val variant: MergeVariant) : MergeDialogState
+}
+
+/** What to tell the user after a merge finishes. */
+sealed interface MergeMessage {
+    data class Success(val aliasName: String, val canonicalName: String) : MergeMessage
+    data class Partial(val aliasName: String, val changed: Int, val failed: Int) : MergeMessage
+    data class Failed(val aliasName: String, val failed: Int) : MergeMessage
+}
+
 data class ArtistUiState(
     val loading: Boolean = true,
     val artist: Artist? = null,
@@ -77,8 +95,20 @@ data class ArtistUiState(
     val query: String = "",
     /** Whether the full song list is shown; false shows only [topSongs]. */
     val showAll: Boolean = false,
-    /** Whether this artist is loved by the user. */
+    /** Whether this artist or any alias in its fold group is loved by the user. */
     val isLoved: Boolean = false,
+    /** Only admins see the merge affordance. */
+    val isAdmin: Boolean = false,
+    /** Alias spellings that could be merged into the canonical name. */
+    val mergeVariants: List<MergeVariant> = emptyList(),
+    /** Confirm dialog for merging one alias. */
+    val mergeDialog: MergeDialogState = MergeDialogState.Hidden,
+    /** Progress while a merge is running; null when idle. */
+    val mergeProgress: MergeProgress? = null,
+    /** Whether a merge request is in flight. */
+    val merging: Boolean = false,
+    /** One-shot message to show after a merge completes. */
+    val mergeMessage: MergeMessage? = null,
 )
 
 @HiltViewModel
@@ -91,6 +121,7 @@ class ArtistViewModel @Inject constructor(
     private val catalog: CatalogRepository,
     private val queue: ServerQueueRepository,
     private val remotePlayback: RemotePlayback,
+    private val mergeRepo: ArtistMergeRepository,
 ) : ViewModel() {
     private val artistId: String = savedState["artistId"] ?: ""
 
@@ -99,6 +130,10 @@ class ArtistViewModel @Inject constructor(
 
     private val query = savedState.getStateFlow(KEY_QUERY, "")
     private val showAll = savedState.getStateFlow(KEY_SHOW_ALL, false)
+
+    private val mergeDialog = MutableStateFlow<MergeDialogState>(MergeDialogState.Hidden)
+    private val mergeMessage = MutableStateFlow<MergeMessage?>(null)
+    private val merging = MutableStateFlow(false)
 
     /** Actions for the "More from" section at the bottom of the artist page. */
     val discoverActions = DiscoverActions(
@@ -152,6 +187,14 @@ class ArtistViewModel @Inject constructor(
         val serverInfo: ServerInfo?,
     )
 
+    private data class ArtistMergeState(
+        val dialog: MergeDialogState,
+        val progress: MergeProgress?,
+        val message: MergeMessage?,
+        val isAdmin: Boolean,
+        val merging: Boolean,
+    )
+
     private val libraryLikedPlayed = combine(
         library.library,
         library.likedIds,
@@ -163,6 +206,16 @@ class ArtistViewModel @Inject constructor(
             plays = plays,
             lovedIds = loved.toSet(),
         )
+    }
+
+    private val mergeState = combine(
+        mergeDialog,
+        mergeRepo.mergeProgress,
+        mergeMessage,
+        server.isAdmin,
+        merging,
+    ) { dialog, progress, message, admin, busy ->
+        ArtistMergeState(dialog, progress, message, admin, busy)
     }
 
     val uiState: StateFlow<ArtistUiState> = combine(
@@ -188,12 +241,15 @@ class ArtistViewModel @Inject constructor(
         },
         query,
         showAll,
-    ) { local, remote, q, all ->
+        mergeState,
+    ) { local, remote, q, all, merge ->
         val artist = local.snapshot?.artistsById?.get(artistId)
         val inAlbums = artist?.albums.orEmpty().flatMap { it.tracks }
         val loose = artist?.tracks.orEmpty().filter { it.albumId.isEmpty() }
         val allSongs = inAlbums + loose
         val libraryOnly = remote.serverInfo?.libraryOnly == true
+        val fold = local.snapshot?.artistFold ?: ArtistFold.Empty
+        val variants = if (merge.isAdmin) mergeVariants(local.snapshot) else emptyList()
         ArtistUiState(
             loading = local.snapshot == null,
             artist = artist,
@@ -201,10 +257,9 @@ class ArtistViewModel @Inject constructor(
             topSongs = topSongs(allSongs, local.likedAndPlayed.plays),
             currentTrackId = local.nowPlaying.trackId,
             isPlaying = local.nowPlaying.isPlaying,
-            isCurrentContext =
-                local.nowPlaying.context?.let {
-                    it.type == PlaybackContextType.Artist && it.refId == artistId
-                } == true,
+            isCurrentContext = local.nowPlaying.context?.let {
+                it.type == PlaybackContextType.Artist && fold.sameGroup(artistId, it.refId)
+            } == true,
             likedIds = local.likedAndPlayed.likedIds,
             discover = if (libraryOnly || artist == null) {
                 null
@@ -223,7 +278,13 @@ class ArtistViewModel @Inject constructor(
             resolvingStreamId = remote.resolvingId,
             query = q,
             showAll = all,
-            isLoved = artistId in local.likedAndPlayed.lovedIds,
+            isLoved = fold.isLoved(artistId, local.likedAndPlayed.lovedIds),
+            isAdmin = merge.isAdmin,
+            mergeVariants = variants,
+            mergeDialog = merge.dialog,
+            mergeProgress = merge.progress,
+            merging = merge.merging,
+            mergeMessage = merge.message,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ArtistUiState())
 
@@ -307,6 +368,54 @@ class ArtistViewModel @Inject constructor(
     fun toggleLove() {
         val artist = uiState.value.artist ?: return
         viewModelScope.launch { library.toggleLoved(artist) }
+    }
+
+    /** Admin action: ask to merge one alias spelling into the canonical one. */
+    fun requestMerge(variant: MergeVariant) {
+        if (!uiState.value.isAdmin) return
+        mergeDialog.value = MergeDialogState.Confirm(variant)
+    }
+
+    fun cancelMerge() {
+        mergeDialog.value = MergeDialogState.Hidden
+    }
+
+    fun clearMergeMessage() {
+        mergeMessage.value = null
+    }
+
+    /** Admin action: rewrite every alias track's album artist tag to the canonical spelling. */
+    fun confirmMerge(variant: MergeVariant) {
+        if (!uiState.value.isAdmin) return
+        val canonicalName = uiState.value.artist?.name ?: return
+        mergeDialog.value = MergeDialogState.Hidden
+        if (merging.value) return
+        merging.value = true
+        viewModelScope.launch {
+            try {
+                val result = mergeRepo.merge(variant.aliasName, canonicalName)
+                mergeMessage.value = when {
+                    result.failures.isEmpty() -> MergeMessage.Success(variant.aliasName, canonicalName)
+                    result.changed == 0 -> MergeMessage.Failed(variant.aliasName, result.failures.size)
+                    else -> MergeMessage.Partial(variant.aliasName, result.changed, result.failures.size)
+                }
+            } finally {
+                merging.value = false
+            }
+        }
+    }
+
+    private fun mergeVariants(snapshot: LibrarySnapshot?): List<MergeVariant> {
+        val s = snapshot ?: return emptyList()
+        val fold = s.artistFold
+        val canonicalId = fold.canonicalId(artistId)
+        return fold.aliasesOf(canonicalId).mapNotNull { aliasId ->
+            val name = fold.aliasName(aliasId)
+            if (name.isEmpty()) return@mapNotNull null
+            val count = s.tracks.count { it.albumArtist == name }
+            if (count == 0) return@mapNotNull null
+            MergeVariant(aliasId, name, count)
+        }.sortedBy { it.aliasName }
     }
 
     class DiscoverActions(

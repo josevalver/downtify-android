@@ -152,6 +152,25 @@
     <string name="artist_adding_all">Añadiendo…</string>
     <string name="artist_added_to_server">Añadido al servidor</string>
     <string name="artist_add_all_failed">No se pudo añadir todo</string>
+    <string name="artist_merge_variants_title">Unir variantes del nombre</string>
+    <string name="artist_merge_variants_body">Estas grafías comparten esta página. Unirlas reescribe sus etiquetas de artista del álbum a «%1$s» en el servidor.</string>
+    <string name="artist_merge_action">Unir en %1$s</string>
+    <string name="artist_merge_confirm_title">¿Unir «%1$s» en «%2$s»?</string>
+    <string name="artist_merge_confirm_action">Reescribir etiquetas</string>
+    <string name="artist_merge_progress">Reescribiendo etiquetas… %1$d de %2$d</string>
+    <string name="artist_merge_success">Se reescribió la etiqueta de artista del álbum de «%1$s» a «%2$s».</string>
+    <string name="artist_merge_partial">Se reescribieron %2$d canciones de «%1$s»; %3$d fallaron.</string>
+    <string name="artist_merge_failed">No se pudo reescribir ninguna canción de «%1$s» (%2$d fallaron).</string>
+    <plurals name="artist_merge_track_count">
+        <item quantity="one">%1$d canción</item>
+        <item quantity="many">%1$d de canciones</item>
+        <item quantity="other">%1$d canciones</item>
+    </plurals>
+    <plurals name="artist_merge_confirm_body">
+        <item quantity="one">Esto reescribe la etiqueta de artista del álbum de %1$d canción a «%2$s» en el servidor. No se puede deshacer.</item>
+        <item quantity="many">Esto reescribe la etiqueta de artista del álbum de %1$d de canciones a «%2$s» en el servidor. No se puede deshacer.</item>
+        <item quantity="other">Esto reescribe la etiqueta de artista del álbum de %1$d canciones a «%2$s» en el servidor. No se puede deshacer.</item>
+    </plurals>
 
     <!-- Search -->
     <string name="search_placeholder">Busca o pega un enlace de Spotify o YouTube</string>

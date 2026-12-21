@@ -150,6 +150,23 @@
     <string name="artist_adding_all">Добавяне…</string>
     <string name="artist_added_to_server">Добавен към сървъра</string>
     <string name="artist_add_all_failed">Не успях да добавя всичко</string>
+    <string name="artist_merge_variants_title">Обединяване на варианти на името</string>
+    <string name="artist_merge_variants_body">Тези изписвания споделят тази страница. Обединяването пренаписва таговете им за изпълнител на албума на „%1$s“ на сървъра.</string>
+    <string name="artist_merge_action">Обедини в %1$s</string>
+    <string name="artist_merge_confirm_title">Да се обедини ли „%1$s“ в „%2$s“?</string>
+    <string name="artist_merge_confirm_action">Пренапиши таговете</string>
+    <string name="artist_merge_progress">Пренаписване на тагове… %1$d от %2$d</string>
+    <string name="artist_merge_success">Тагът за изпълнител на албума за „%1$s“ е пренаписан на „%2$s“.</string>
+    <string name="artist_merge_partial">Пренаписани са %2$d песни от „%1$s“; %3$d не успяха.</string>
+    <string name="artist_merge_failed">Никоя песен за „%1$s“ не можа да бъде пренаписана (%2$d неуспешни).</string>
+    <plurals name="artist_merge_track_count">
+        <item quantity="one">%1$d песен</item>
+        <item quantity="other">%1$d песни</item>
+    </plurals>
+    <plurals name="artist_merge_confirm_body">
+        <item quantity="one">Това пренаписва тага за изпълнител на албума на %1$d песен на „%2$s“ на сървъра. Няма връщане назад.</item>
+        <item quantity="other">Това пренаписва тага за изпълнител на албума на %1$d песни на „%2$s“ на сървъра. Няма връщане назад.</item>
+    </plurals>
 
     <!-- Search -->
     <string name="search_placeholder">Търси или постави линк от Spotify или YouTube</string>

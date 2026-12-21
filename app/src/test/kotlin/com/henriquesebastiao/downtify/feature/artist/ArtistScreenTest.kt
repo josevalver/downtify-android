@@ -59,6 +59,10 @@ class ArtistScreenTest {
         onQueryChange: (String) -> Unit = {},
         onToggleShowAll: () -> Unit = {},
         onPlayVisible: (Int) -> Unit = {},
+        onRequestMerge: (MergeVariant) -> Unit = {},
+        onCancelMerge: () -> Unit = {},
+        onConfirmMerge: (MergeVariant) -> Unit = {},
+        onClearMergeMessage: () -> Unit = {},
     ) {
         compose.setContent {
             DowntifyTheme {
@@ -76,6 +80,10 @@ class ArtistScreenTest {
                     onToggleLove = onToggleLove,
                     discoverActions = ArtistViewModel.DiscoverActions(),
                     onDownloadAll = onDownloadAll,
+                    onRequestMerge = onRequestMerge,
+                    onCancelMerge = onCancelMerge,
+                    onConfirmMerge = onConfirmMerge,
+                    onClearMergeMessage = onClearMergeMessage,
                 )
             }
         }
@@ -414,6 +422,66 @@ class ArtistScreenTest {
         )
         compose.onNodeWithText("Show all").performClick()
         assertEquals(1, toggled)
+    }
+
+    @Test
+    fun mergeSectionIsHiddenForNonAdmins() {
+        val variant = MergeVariant("alias-id", "Arcangel", 3)
+        show(
+            ArtistUiState(
+                loading = false,
+                artist = artist.copy(albums = emptyList(), tracks = artist.tracks),
+                songs = artist.tracks,
+                topSongs = artist.tracks,
+                isAdmin = false,
+                mergeVariants = listOf(variant),
+            ),
+        )
+        compose.onNodeWithText("Merge name variants").assertDoesNotExist()
+        compose.onNodeWithText("Merge into ${artist.name}").assertDoesNotExist()
+    }
+
+    @Test
+    fun mergeSectionOffersVariantsToAdminsAndFiresRequest() {
+        val variant = MergeVariant("alias-id", "Arcangel", 3)
+        var requested: MergeVariant? = null
+        show(
+            ArtistUiState(
+                loading = false,
+                artist = artist.copy(albums = emptyList(), tracks = artist.tracks),
+                songs = artist.tracks,
+                topSongs = artist.tracks,
+                isAdmin = true,
+                mergeVariants = listOf(variant),
+            ),
+            onRequestMerge = { requested = it },
+        )
+        compose.onNodeWithText("Merge name variants").assertExists()
+        compose.onNodeWithText("Arcangel").assertExists()
+        compose.onNodeWithText("3 songs").assertExists()
+        compose.onNodeWithText("Merge into ${artist.name}").performClick()
+        assertEquals(variant, requested)
+    }
+
+    @Test
+    fun mergeConfirmDialogStatesTagRewriteAndNoUndo() {
+        val variant = MergeVariant("alias-id", "Arcangel", 3)
+        var confirmed: MergeVariant? = null
+        show(
+            ArtistUiState(
+                loading = false,
+                artist = artist.copy(albums = emptyList(), tracks = artist.tracks),
+                songs = artist.tracks,
+                topSongs = artist.tracks,
+                isAdmin = true,
+                mergeDialog = MergeDialogState.Confirm(variant),
+            ),
+            onConfirmMerge = { confirmed = it },
+        )
+        compose.onNodeWithText("Merge “Arcangel” into “${artist.name}”?").assertExists()
+        compose.onNodeWithText("There is no undo", substring = true).assertExists()
+        compose.onNodeWithText("Rewrite tags").performClick()
+        assertEquals(variant, confirmed)
     }
 
     @Test

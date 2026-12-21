@@ -151,6 +151,23 @@
     <string name="artist_adding_all">Adding…</string>
     <string name="artist_added_to_server">Added to the server</string>
     <string name="artist_add_all_failed">Couldn\u0027t add everything</string>
+    <string name="artist_merge_variants_title">Merge name variants</string>
+    <string name="artist_merge_variants_body">These spellings share this page. Merging rewrites their album artist tags to “%1$s” on the server.</string>
+    <string name="artist_merge_action">Merge into %1$s</string>
+    <string name="artist_merge_confirm_title">Merge “%1$s” into “%2$s”?</string>
+    <string name="artist_merge_confirm_action">Rewrite tags</string>
+    <string name="artist_merge_progress">Rewriting tags… %1$d of %2$d</string>
+    <string name="artist_merge_success">Rewrote the album artist tag for “%1$s” to “%2$s”.</string>
+    <string name="artist_merge_partial">Rewrote %2$d songs from “%1$s”; %3$d failed.</string>
+    <string name="artist_merge_failed">Couldn\u0027t rewrite songs for “%1$s” (%2$d failed).</string>
+    <plurals name="artist_merge_track_count">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
+    <plurals name="artist_merge_confirm_body">
+        <item quantity="one">This rewrites the album artist tag on %1$d song to “%2$s” on the server. There is no undo.</item>
+        <item quantity="other">This rewrites the album artist tag on %1$d songs to “%2$s” on the server. There is no undo.</item>
+    </plurals>
 
     <!-- Search -->
     <string name="search_placeholder">Search, or paste a Spotify or YouTube link</string>

@@ -6,6 +6,7 @@ import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -41,6 +42,8 @@ class PairingClientTest {
         assertEquals("8uz4", session.deviceId)
         assertEquals("cf12", session.serverId)
         assertEquals("maria", session.username)
+        assertEquals("user", session.role)
+        assertFalse(session.isAdmin)
         val request = server.takeRequest()
         assertEquals("POST", request.method)
         assertEquals("/api/auth/token", request.url.encodedPath)

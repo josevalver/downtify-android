@@ -150,6 +150,23 @@
     <string name="artist_adding_all">Ekleniyor…</string>
     <string name="artist_added_to_server">Sunucuya eklendi</string>
     <string name="artist_add_all_failed">Her şey eklenemedi</string>
+    <string name="artist_merge_variants_title">Ad varyantlarını birleştir</string>
+    <string name="artist_merge_variants_body">Bu yazımlar aynı sayfayı paylaşır. Birleştirmek, albüm sanatçısı etiketlerini sunucuda “%1$s” olarak yeniden yazar.</string>
+    <string name="artist_merge_action">%1$s içine birleştir</string>
+    <string name="artist_merge_confirm_title">“%1$s”, “%2$s” içine birleştirilsin mi?</string>
+    <string name="artist_merge_confirm_action">Etiketleri yeniden yaz</string>
+    <string name="artist_merge_progress">Etiketler yeniden yazılıyor… %1$d / %2$d</string>
+    <string name="artist_merge_success">“%1$s” için albüm sanatçısı etiketi “%2$s” olarak yeniden yazıldı.</string>
+    <string name="artist_merge_partial">“%1$s” için %2$d şarkı yeniden yazıldı; %3$d başarısız oldu.</string>
+    <string name="artist_merge_failed">“%1$s” için hiçbir şarkı yeniden yazılamadı (%2$d başarısız).</string>
+    <plurals name="artist_merge_track_count">
+        <item quantity="one">%1$d şarkı</item>
+        <item quantity="other">%1$d şarkı</item>
+    </plurals>
+    <plurals name="artist_merge_confirm_body">
+        <item quantity="one">Bu, %1$d şarkının albüm sanatçısı etiketini sunucuda “%2$s” olarak yeniden yazar. Geri alınamaz.</item>
+        <item quantity="other">Bu, %1$d şarkının albüm sanatçısı etiketini sunucuda “%2$s” olarak yeniden yazar. Geri alınamaz.</item>
+    </plurals>
 
     <!-- Search -->
     <string name="search_placeholder">Ara ya da bir Spotify veya YouTube bağlantısı yapıştır</string>

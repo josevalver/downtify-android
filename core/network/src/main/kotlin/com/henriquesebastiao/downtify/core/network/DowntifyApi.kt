@@ -25,12 +25,15 @@ import com.henriquesebastiao.downtify.core.network.dto.PodcastPlaybackRequest
 import com.henriquesebastiao.downtify.core.network.dto.PodcastShowDto
 import com.henriquesebastiao.downtify.core.network.dto.ServerInfoDto
 import com.henriquesebastiao.downtify.core.network.dto.SignInRequest
+import com.henriquesebastiao.downtify.core.network.dto.TrackMetadataBatchRequest
+import com.henriquesebastiao.downtify.core.network.dto.TrackMetadataBatchResponse
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -77,6 +80,9 @@ interface DowntifyApi {
 
     @GET("api/v1/tracks/{id}/loudness")
     suspend fun loudness(@Path("id") trackId: String): LoudnessDto
+
+    @PATCH("api/v1/tracks/metadata/batch")
+    suspend fun editTracksMetadataBatch(@Body body: TrackMetadataBatchRequest): TrackMetadataBatchResponse
 
     @GET("api/me")
     suspend fun me(): MeResponse

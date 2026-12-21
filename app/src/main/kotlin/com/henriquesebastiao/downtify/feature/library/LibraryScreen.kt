@@ -549,7 +549,7 @@ private fun Albums(state: LibraryUiState, navigation: LibraryNavigation) {
 private fun Artists(state: LibraryUiState, navigation: LibraryNavigation) {
     val covers = LocalCoverUrls.current
     val artists = if (state.showLovedOnly) {
-        state.artists.filter { it.id in state.lovedArtistIds }
+        state.artists.filter { state.artistFold.isLoved(it.id, state.lovedArtistIds) }
     } else {
         state.artists
     }
