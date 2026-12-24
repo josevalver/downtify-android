@@ -697,6 +697,11 @@
     <string name="report_reason_wrong_lyrics">Wrong lyrics</string>
     <string name="report_reason_wrong_cover">Wrong album cover</string>
     <string name="report_reason_other">Other</string>
+    <string name="report_send">Send</string>
+    <string name="report_note_hint">Add a note (optional)</string>
+    <string name="report_sent">Report sent</string>
+    <string name="report_sent_duplicate">Report already open</string>
+    <string name="report_failed">Couldn\'t send the report; sharing it instead</string>
     <string name="player_lyrics_report">Report lyrics</string>
     <string name="report_share_chooser">Share report</string>
     <string name="report_share_subject">Downtify report: %1$s</string>

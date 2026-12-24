@@ -30,6 +30,8 @@ import com.henriquesebastiao.downtify.core.network.dto.PodcastEpisodeDto
 import com.henriquesebastiao.downtify.core.network.dto.PodcastEpisodesDto
 import com.henriquesebastiao.downtify.core.network.dto.PodcastPlaybackRequest
 import com.henriquesebastiao.downtify.core.network.dto.PodcastShowDto
+import com.henriquesebastiao.downtify.core.network.dto.ReportRequestDto
+import com.henriquesebastiao.downtify.core.network.dto.ReportResponseDto
 import com.henriquesebastiao.downtify.core.network.dto.ServerInfoDto
 import com.henriquesebastiao.downtify.core.network.dto.SignInRequest
 import com.henriquesebastiao.downtify.core.network.dto.TrackMetadataBatchRequest
@@ -101,6 +103,11 @@ interface DowntifyApi {
 
     @POST("api/discover/listens")
     suspend fun reportListen(@Body body: ListenRequest): Response<Unit>
+
+    // Track reports (servers with `capabilities.reports`; stock servers answer 404).
+
+    @POST("api/v1/reports")
+    suspend fun createReport(@Body body: ReportRequestDto): Response<ReportResponseDto>
 
     // Cover editing (fork image only; stock servers answer 404 and the UI hides the editors).
 

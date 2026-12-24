@@ -6,6 +6,8 @@ import com.henriquesebastiao.downtify.core.network.dto.CoverCandidatesDto
 import com.henriquesebastiao.downtify.core.network.dto.LibraryPageDto
 import com.henriquesebastiao.downtify.core.network.dto.PairResponse
 import com.henriquesebastiao.downtify.core.network.dto.PlaybackActivityRequest
+import com.henriquesebastiao.downtify.core.network.dto.ReportRequestDto
+import com.henriquesebastiao.downtify.core.network.dto.ReportResponseDto
 import com.henriquesebastiao.downtify.core.network.dto.ServerInfoDto
 import com.henriquesebastiao.downtify.core.network.dto.TrackMetadataBatchChanges
 import com.henriquesebastiao.downtify.core.network.dto.TrackMetadataBatchRequest
@@ -123,6 +125,32 @@ class ContractParsingTest {
         assertEquals(ServerInfo.Compatibility.TooNew, newer.compatibility)
         val other = NetworkJson.decodeFromString<ServerInfoDto>("""{"product":"Jellyfin","api_version":1}""").toModel()
         assertEquals(ServerInfo.Compatibility.NotDowntify, other.compatibility)
+    }
+
+    @Test
+    fun `capabilities reports defaults to false and parses when present`() {
+        val absent = NetworkJson.decodeFromString<ServerInfoDto>("""{"capabilities":{}}""").toModel()
+        assertFalse(absent.capabilities.reports)
+        val explicit = NetworkJson.decodeFromString<ServerInfoDto>(
+            """{"capabilities":{"reports":true}}""",
+        ).toModel()
+        assertTrue(explicit.capabilities.reports)
+    }
+
+    @Test
+    fun `report request serializes and response tolerates unknown fields`() {
+        val body = NetworkJson.encodeToString(
+            ReportRequestDto.serializer(),
+            ReportRequestDto("track-42", "wrong_song", "The lyrics are from another song."),
+        )
+        assertTrue(body.contains("\"track_id\":\"track-42\""))
+        assertTrue(body.contains("\"reason\":\"wrong_song\""))
+        assertTrue(body.contains("\"note\":\"The lyrics are from another song.\""))
+        val response = NetworkJson.decodeFromString<ReportResponseDto>(
+            """{"id":"r7b2","state":"open","extra":1}""",
+        )
+        assertEquals("r7b2", response.id)
+        assertEquals("open", response.state)
     }
 
     @Test

@@ -661,6 +661,11 @@
     <string name="report_reason_wrong_lyrics">Грешен текст</string>
     <string name="report_reason_wrong_cover">Грешна корица на албум</string>
     <string name="report_reason_other">Друго</string>
+    <string name="report_send">Изпрати</string>
+    <string name="report_note_hint">Добави бележка (незадължително)</string>
+    <string name="report_sent">Докладът е изпратен</string>
+    <string name="report_sent_duplicate">Вече има отворен доклад</string>
+    <string name="report_failed">Докладът не можа да бъде изпратен; споделяме го вместо това</string>
     <string name="player_lyrics_report">Докладвай текста</string>
     <string name="report_share_chooser">Сподели доклад</string>
     <string name="report_share_subject">Доклад към Downtify: %1$s</string>

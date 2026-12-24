@@ -40,6 +40,8 @@ data class Capabilities(
     val librarySync: Boolean = false,
     /** The app may sign in with a username and password (`POST /api/auth/token`); else it pairs with a code. */
     val passwordSignIn: Boolean = false,
+    /** Whether the server accepts track reports through `POST /api/v1/reports`. */
+    val reports: Boolean = false,
 )
 
 data class Transcoding(

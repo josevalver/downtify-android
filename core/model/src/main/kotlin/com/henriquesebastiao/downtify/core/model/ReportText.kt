@@ -6,7 +6,13 @@ package com.henriquesebastiao.downtify.core.model
  * to unit-test. Missing or blank fields are left out instead of showing
  * placeholders.
  */
-fun buildReportText(track: Track, reasonLabel: String, serverUrl: String?, username: String?): String = buildString {
+fun buildReportText(
+    track: Track,
+    reasonLabel: String,
+    serverUrl: String?,
+    username: String?,
+    note: String = "",
+): String = buildString {
     appendLine("Downtify report: $reasonLabel")
     appendLine()
     appendLine("Track: ${track.displayTitle} — ${track.displayArtist}")
@@ -20,5 +26,9 @@ fun buildReportText(track: Track, reasonLabel: String, serverUrl: String?, usern
     }
     if (!username.isNullOrBlank()) {
         appendLine("User: $username")
+    }
+    if (note.isNotBlank()) {
+        appendLine()
+        appendLine("Note: $note")
     }
 }.trimEnd()

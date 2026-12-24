@@ -60,6 +60,7 @@ data class ServerInfoDto(
                     lyrics = c.lyrics,
                     librarySync = c.librarySync,
                     passwordSignIn = c.passwordSignIn,
+                    reports = c.reports,
                 )
             },
         )
@@ -77,6 +78,8 @@ data class CapabilitiesDto(
     @SerialName("library_sync") val librarySync: Boolean = false,
     /** Missing on servers older than `POST /api/auth/token`, and false while sign-in is turned off. */
     @SerialName("password_sign_in") val passwordSignIn: Boolean = false,
+    /** Missing on servers without a reports queue; default keeps older servers and existing tests working. */
+    val reports: Boolean = false,
 ) {
     fun toModel() = Capabilities(
         transcoding.toModel(),
@@ -87,6 +90,7 @@ data class CapabilitiesDto(
         lyrics,
         librarySync,
         passwordSignIn,
+        reports,
     )
 }
 

@@ -677,6 +677,11 @@
     <string name="report_reason_wrong_lyrics">Letra incorrecta</string>
     <string name="report_reason_wrong_cover">Portada del álbum incorrecta</string>
     <string name="report_reason_other">Otro</string>
+    <string name="report_send">Enviar</string>
+    <string name="report_note_hint">Añade una nota (opcional)</string>
+    <string name="report_sent">Informe enviado</string>
+    <string name="report_sent_duplicate">Ya hay un informe abierto</string>
+    <string name="report_failed">No se pudo enviar el informe; se compartirá en su lugar</string>
     <string name="player_lyrics_report">Informar letra</string>
     <string name="report_share_chooser">Compartir informe</string>
     <string name="report_share_subject">Informe de Downtify: %1$s</string>

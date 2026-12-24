@@ -661,6 +661,11 @@
     <string name="report_reason_wrong_lyrics">Rossz dalszöveg</string>
     <string name="report_reason_wrong_cover">Rossz albumborító</string>
     <string name="report_reason_other">Egyéb</string>
+    <string name="report_send">Küldés</string>
+    <string name="report_note_hint">Megjegyzés hozzáadása (opcionális)</string>
+    <string name="report_sent">Jelentés elküldve</string>
+    <string name="report_sent_duplicate">Már van nyitott jelentés</string>
+    <string name="report_failed">A jelentést nem sikerült elküldeni; helyette megosztjuk</string>
     <string name="player_lyrics_report">Dalszöveg jelentése</string>
     <string name="report_share_chooser">Jelentés megosztása</string>
     <string name="report_share_subject">Downtify jelentés: %1$s</string>

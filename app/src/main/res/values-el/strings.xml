@@ -661,6 +661,11 @@
     <string name="report_reason_wrong_lyrics">Λάθος στίχοι</string>
     <string name="report_reason_wrong_cover">Λάθος εξώφυλλο άλμπουμ</string>
     <string name="report_reason_other">Άλλο</string>
+    <string name="report_send">Αποστολή</string>
+    <string name="report_note_hint">Προσθήκη σημείωσης (προαιρετικά)</string>
+    <string name="report_sent">Η αναφορά στάλθηκε</string>
+    <string name="report_sent_duplicate">Υπάρχει ήδη ανοιχτή αναφορά</string>
+    <string name="report_failed">Δεν ήταν δυνατή η αποστολή της αναφοράς· θα κοινοποιηθεί αντ\' αυτού</string>
     <string name="player_lyrics_report">Αναφορά στίχων</string>
     <string name="report_share_chooser">Κοινοποίηση αναφοράς</string>
     <string name="report_share_subject">Αναφορά Downtify: %1$s</string>

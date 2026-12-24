@@ -226,7 +226,9 @@ private fun MainShell() {
         destinations = DrawerDestination.entries.filter { trashOn || !it.trashOnly },
     ) {
         ArtistPickerHost(onArtist = toArtist) {
-            ReportTrackHost {
+            ReportTrackHost(
+                onMessage = { text -> scope.launch { snackbar.showSnackbar(text) } },
+            ) {
                 ChangeCoverHost {
                     MoveToTrashHost(
                         onMessage = { text -> scope.launch { snackbar.showSnackbar(text) } },

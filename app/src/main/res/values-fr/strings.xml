@@ -677,6 +677,11 @@
     <string name="report_reason_wrong_lyrics">Mauvaises paroles</string>
     <string name="report_reason_wrong_cover">Mauvaise pochette d\'album</string>
     <string name="report_reason_other">Autre</string>
+    <string name="report_send">Envoyer</string>
+    <string name="report_note_hint">Ajouter une note (facultatif)</string>
+    <string name="report_sent">Signalement envoyé</string>
+    <string name="report_sent_duplicate">Un signalement est déjà ouvert</string>
+    <string name="report_failed">Impossible d\'envoyer le signalement; il sera partagé à la place</string>
     <string name="player_lyrics_report">Signaler les paroles</string>
     <string name="report_share_chooser">Partager le signalement</string>
     <string name="report_share_subject">Signalement Downtify : %1$s</string>

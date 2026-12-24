@@ -64,4 +64,15 @@ class ReportTextTest {
         val text = buildReportText(track, "Wrong lyrics", "", "")
         assertTrue(text.contains("Track: Title — Band"))
     }
+
+    @Test
+    fun noteIsIncludedWhenPresentAndOmittedWhenBlank() {
+        val track = track(id = "t3", title = "Title", albumArtist = "Artist")
+        val withNote = buildReportText(track, "Other", null, null, note = "It plays the radio edit.")
+        assertTrue(withNote.contains("Note: It plays the radio edit."))
+        val blankNote = buildReportText(track, "Other", null, null, note = "")
+        assertFalse(blankNote.contains("Note:"))
+        val whitespaceNote = buildReportText(track, "Other", null, null, note = "   ")
+        assertFalse(whitespaceNote.contains("Note:"))
+    }
 }

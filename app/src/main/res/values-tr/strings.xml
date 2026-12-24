@@ -661,6 +661,11 @@
     <string name="report_reason_wrong_lyrics">Yanlış şarkı sözleri</string>
     <string name="report_reason_wrong_cover">Yanlış albüm kapağı</string>
     <string name="report_reason_other">Diğer</string>
+    <string name="report_send">Gönder</string>
+    <string name="report_note_hint">Not ekle (isteğe bağlı)</string>
+    <string name="report_sent">Bildirim gönderildi</string>
+    <string name="report_sent_duplicate">Zaten açık bir bildirim var</string>
+    <string name="report_failed">Bildirim gönderilemedi; bunun yerine paylaşılıyor</string>
     <string name="player_lyrics_report">Şarkı sözlerini bildir</string>
     <string name="report_share_chooser">Bildirimi paylaş</string>
     <string name="report_share_subject">Downtify bildirimi: %1$s</string>
