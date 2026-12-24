@@ -514,6 +514,10 @@
     <string name="about_version">Versão</string>
     <string name="about_version_value">%1$s (%2$d)</string>
     <string name="about_version_copied">Versão copiada</string>
+    <string name="about_build">Compilação</string>
+    <string name="about_build_value">Compilação %1$s</string>
+    <string name="about_check_updates">Verificar atualizações</string>
+    <string name="about_check_updates_summary">Toque para verificar agora</string>
     <string name="about_crash_logs">Registros de falhas</string>
     <string name="about_crash_logs_body">Compartilhe registros recentes para depuração</string>
     <string name="about_crash_logs_empty">Nenhum registro de falha salvo ainda</string>
@@ -526,6 +530,24 @@
     <string name="about_terms_body">Termos de uso e isenção de responsabilidade dos desenvolvedores</string>
     <string name="about_donate">Apoie o projeto</string>
     <string name="about_donate_body">Pague um café ao desenvolvedor ou apoie no GitHub</string>
+
+    <!-- In-app update (fork only) -->
+    <string name="update_available_title">Atualização disponível</string>
+    <string name="update_now">Atualizar agora</string>
+    <string name="update_later">Depois</string>
+    <string name="update_downloading">Baixando atualização…</string>
+    <string name="update_downloading_body">Isso pode demorar um momento em uma conexão lenta.</string>
+    <string name="update_verifying">Verificando atualização…</string>
+    <string name="update_verifying_body">Verificando a atualização antes de instalá-la.</string>
+    <string name="update_installing">Instalando atualização…</string>
+    <string name="update_installing_body">Aguardando o instalador do sistema.</string>
+    <string name="update_up_to_date">Atualizado</string>
+    <string name="update_check_failed">Falha na verificação</string>
+    <string name="update_checking_short">Verificando…</string>
+    <string name="update_install_permission_title">Permitir instalar atualizações?</string>
+    <string name="update_install_permission_body">O Downtify precisa de permissão para instalar esta atualização. Você pode mudar isso a qualquer momento nas configurações do Android.</string>
+    <string name="update_install_permission_action">Abrir configurações</string>
+    <string name="update_failed_title">Falha na atualização</string>
 
     <!-- Support sheet -->
     <string name="donate_title">Apoie o Downtify</string>

@@ -507,6 +507,10 @@
     <string name="about_version">Version</string>
     <string name="about_version_value">%1$s (%2$d)</string>
     <string name="about_version_copied">Version copied</string>
+    <string name="about_build">Build</string>
+    <string name="about_build_value">Build %1$s</string>
+    <string name="about_check_updates">Check for updates</string>
+    <string name="about_check_updates_summary">Tap to check now</string>
     <string name="about_crash_logs">Crash logs</string>
     <string name="about_crash_logs_body">Share recent crash logs for debugging</string>
     <string name="about_crash_logs_empty">No crash logs saved yet</string>
@@ -519,6 +523,25 @@
     <string name="about_terms_body">Terms of use and the developers\' disclaimer</string>
     <string name="about_donate">Support the project</string>
     <string name="about_donate_body">Buy the developer a coffee or sponsor on GitHub</string>
+
+    <!-- In-app update (fork only) -->
+    <string name="update_available_title">Update available</string>
+    <string name="update_now">Update now</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading update…</string>
+    <string name="update_downloading_body">This can take a moment on a slow connection.</string>
+    <string name="update_verifying">Verifying update…</string>
+    <string name="update_verifying_body">Checking the update before installing it.</string>
+    <string name="update_installing">Installing update…</string>
+    <string name="update_installing_body">Waiting for the system installer.</string>
+    <string name="update_up_to_date">Up to date</string>
+    <string name="update_check_failed">Check failed</string>
+    <string name="update_checking_short">Checking…</string>
+    <string name="update_install_permission_title">Allow installing updates?</string>
+    <string name="update_install_permission_body">Downtify needs permission to install this update. You can change this anytime in Android settings.</string>
+    <string name="update_install_permission_action">Open settings</string>
+    <string name="update_failed_title">Update failed</string>
+    <string name="update_repo_url" translatable="false">https://github.com/josevalver/downtify-android</string>
 
     <!-- Support sheet -->
     <string name="donate_title">Support Downtify</string>

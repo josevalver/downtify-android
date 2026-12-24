@@ -49,6 +49,8 @@ import com.henriquesebastiao.downtify.core.designsystem.component.TagTone
 import com.henriquesebastiao.downtify.core.designsystem.theme.DowntifyTheme
 import com.henriquesebastiao.downtify.core.designsystem.theme.Spacing
 import com.henriquesebastiao.downtify.feature.diagnostics.CrashLogWriter
+import com.henriquesebastiao.downtify.feature.update.AboutMessage
+import com.henriquesebastiao.downtify.feature.update.UpdateUiState
 import com.henriquesebastiao.downtify.ui.common.GroupedList
 import com.henriquesebastiao.downtify.ui.common.GroupedRow
 import com.henriquesebastiao.downtify.ui.common.RowAction
@@ -59,14 +61,23 @@ private const val BUY_ME_A_COFFEE_URL = "https://www.buymeacoffee.com/henriquese
 private const val GITHUB_SPONSORS_URL = "https://github.com/sponsors/henriquesebastiao"
 
 @Composable
-fun AboutRoute(onBack: () -> Unit, onOpenLicense: () -> Unit, modifier: Modifier = Modifier) {
+fun AboutRoute(
+    onBack: () -> Unit,
+    onOpenLicense: () -> Unit,
+    updateState: UpdateUiState,
+    onCheckUpdates: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val versionLabel = stringResource(R.string.about_version_value, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+    val buildId = stringResource(R.string.about_build_value, BuildConfig.GIT_SHA)
     val copiedMessage = stringResource(R.string.about_version_copied)
     val crashWriter = remember { CrashLogWriter.create(context.filesDir) }
     val noCrashLogsMessage = stringResource(R.string.about_crash_logs_empty)
     AboutScreen(
         versionLabel = versionLabel,
+        buildId = buildId,
+        updateMessage = updateState.aboutMessage,
         actions = AboutActions(
             onBack = onBack,
             onReportBug = { openLink(context, ISSUES_URL) },
@@ -76,6 +87,7 @@ fun AboutRoute(onBack: () -> Unit, onOpenLicense: () -> Unit, modifier: Modifier
             onOpenBuyMeACoffee = { openLink(context, BUY_ME_A_COFFEE_URL) },
             onOpenGithubSponsors = { openLink(context, GITHUB_SPONSORS_URL) },
             onShareCrashLogs = { shareCrashLogs(context, crashWriter, noCrashLogsMessage) },
+            onCheckUpdates = onCheckUpdates,
         ),
         modifier = modifier,
     )
@@ -90,13 +102,28 @@ data class AboutActions(
     val onOpenBuyMeACoffee: () -> Unit = {},
     val onOpenGithubSponsors: () -> Unit = {},
     val onShareCrashLogs: () -> Unit = {},
+    val onCheckUpdates: () -> Unit = {},
 )
 
 private enum class AboutSheet { Terms, Donate }
 
+@Composable
+private fun AboutMessage.summary(): String = when (this) {
+    AboutMessage.Idle -> stringResource(R.string.about_check_updates_summary)
+    AboutMessage.Checking -> stringResource(R.string.update_checking_short)
+    AboutMessage.UpToDate -> stringResource(R.string.update_up_to_date)
+    is AboutMessage.Failed -> stringResource(R.string.update_check_failed)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AboutScreen(versionLabel: String, actions: AboutActions, modifier: Modifier = Modifier) {
+fun AboutScreen(
+    versionLabel: String,
+    buildId: String,
+    updateMessage: AboutMessage,
+    actions: AboutActions,
+    modifier: Modifier = Modifier,
+) {
     var sheet by rememberSaveable { mutableStateOf<AboutSheet?>(null) }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
@@ -132,6 +159,20 @@ fun AboutScreen(versionLabel: String, actions: AboutActions, modifier: Modifier 
                         summaryValues = listOf(versionLabel),
                         icon = DowntifyIcons.Info,
                         action = RowAction.Click(actions.onCopyVersion, DowntifyIcons.Copy),
+                    ),
+                    GroupedRow(
+                        title = stringResource(R.string.about_build),
+                        summary = buildId,
+                        summaryValues = listOf(buildId),
+                        icon = DowntifyIcons.Info,
+                        action = RowAction.Click({}),
+                    ),
+                    GroupedRow(
+                        title = stringResource(R.string.about_check_updates),
+                        summary = updateMessage.summary(),
+                        summaryValues = listOf(updateMessage.summary()),
+                        icon = DowntifyIcons.Refresh,
+                        action = RowAction.Click(actions.onCheckUpdates, DowntifyIcons.Refresh),
                     ),
                     GroupedRow(
                         title = stringResource(R.string.about_crash_logs),
@@ -333,6 +374,11 @@ private fun shareCrashLogs(context: Context, writer: CrashLogWriter, emptyMessag
 @Composable
 private fun AboutPreview() {
     DowntifyTheme {
-        AboutScreen(versionLabel = "1.4.0 (14)", actions = AboutActions())
+        AboutScreen(
+            versionLabel = "1.4.0 (14)",
+            buildId = "Build a6abf17",
+            updateMessage = AboutMessage.UpToDate,
+            actions = AboutActions(),
+        )
     }
 }

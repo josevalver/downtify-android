@@ -514,6 +514,10 @@
     <string name="about_version">Version</string>
     <string name="about_version_value">%1$s (%2$d)</string>
     <string name="about_version_copied">Version copiée</string>
+    <string name="about_build">Compilation</string>
+    <string name="about_build_value">Compilation %1$s</string>
+    <string name="about_check_updates">Rechercher des mises à jour</string>
+    <string name="about_check_updates_summary">Touchez pour vérifier maintenant</string>
     <string name="about_crash_logs">Journaux de plantage</string>
     <string name="about_crash_logs_body">Partager les journaux récents pour le débogage</string>
     <string name="about_crash_logs_empty">Aucun journal de plantage enregistré</string>
@@ -526,6 +530,24 @@
     <string name="about_terms_body">Conditions d’utilisation et avertissement des développeurs</string>
     <string name="about_donate">Soutenir le projet</string>
     <string name="about_donate_body">Offrez un café au développeur ou soutenez sur GitHub</string>
+
+    <!-- In-app update (fork only) -->
+    <string name="update_available_title">Mise à jour disponible</string>
+    <string name="update_now">Mettre à jour maintenant</string>
+    <string name="update_later">Plus tard</string>
+    <string name="update_downloading">Téléchargement de la mise à jour…</string>
+    <string name="update_downloading_body">Cela peut prendre un moment sur une connexion lente.</string>
+    <string name="update_verifying">Vérification de la mise à jour…</string>
+    <string name="update_verifying_body">Vérification de la mise à jour avant son installation.</string>
+    <string name="update_installing">Installation de la mise à jour…</string>
+    <string name="update_installing_body">En attente de l’installateur système.</string>
+    <string name="update_up_to_date">À jour</string>
+    <string name="update_check_failed">Échec de la vérification</string>
+    <string name="update_checking_short">Vérification…</string>
+    <string name="update_install_permission_title">Autoriser l’installation des mises à jour ?</string>
+    <string name="update_install_permission_body">Downtify a besoin d’une autorisation pour installer cette mise à jour. Vous pouvez la modifier à tout moment dans les paramètres Android.</string>
+    <string name="update_install_permission_action">Ouvrir les paramètres</string>
+    <string name="update_failed_title">Échec de la mise à jour</string>
 
     <!-- Support sheet -->
     <string name="donate_title">Soutenir Downtify</string>

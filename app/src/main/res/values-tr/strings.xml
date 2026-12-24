@@ -503,6 +503,10 @@
     <string name="about_version">Sürüm</string>
     <string name="about_version_value">%1$s (%2$d)</string>
     <string name="about_version_copied">Sürüm kopyalandı</string>
+    <string name="about_build">Derleme</string>
+    <string name="about_build_value">Derleme %1$s</string>
+    <string name="about_check_updates">Güncellemeleri kontrol et</string>
+    <string name="about_check_updates_summary">Şimdi kontrol etmek için dokun</string>
     <string name="about_crash_logs">Çökme günlükleri</string>
     <string name="about_crash_logs_body">Hata ayıklama için son günlükleri paylaş</string>
     <string name="about_crash_logs_empty">Henüz kaydedilmiş çökme günlüğü yok</string>
@@ -515,6 +519,24 @@
     <string name="about_terms_body">Kullanım şartları ve geliştiricilerin sorumluluk reddi</string>
     <string name="about_donate">Projeyi destekle</string>
     <string name="about_donate_body">Geliştiriciye bir kahve ısmarla ya da GitHub\'da sponsor ol</string>
+
+    <!-- In-app update (fork only) -->
+    <string name="update_available_title">Güncelleme mevcut</string>
+    <string name="update_now">Şimdi güncelle</string>
+    <string name="update_later">Sonra</string>
+    <string name="update_downloading">Güncelleme indiriliyor…</string>
+    <string name="update_downloading_body">Yavaş bir bağlantıda bu biraz zaman alabilir.</string>
+    <string name="update_verifying">Güncelleme doğrulanıyor…</string>
+    <string name="update_verifying_body">Güncelleme kurulmadan önce doğrulanıyor.</string>
+    <string name="update_installing">Güncelleme kuruluyor…</string>
+    <string name="update_installing_body">Sistem yükleyicisi bekleniyor.</string>
+    <string name="update_up_to_date">Güncel</string>
+    <string name="update_check_failed">Kontrol başarısız oldu</string>
+    <string name="update_checking_short">Kontrol ediliyor…</string>
+    <string name="update_install_permission_title">Güncellemelerin kurulmasına izin verilsin mi?</string>
+    <string name="update_install_permission_body">Downtify bu güncellemeyi kurmak için izne ihtiyaç duyuyor. Bunu istediğin zaman Android ayarlarından değiştirebilirsin.</string>
+    <string name="update_install_permission_action">Ayarları aç</string>
+    <string name="update_failed_title">Güncelleme başarısız oldu</string>
 
     <!-- Support sheet -->
     <string name="donate_title">Downtify\'ı destekle</string>

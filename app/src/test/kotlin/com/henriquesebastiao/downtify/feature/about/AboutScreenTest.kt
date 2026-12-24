@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.henriquesebastiao.downtify.core.designsystem.theme.DowntifyTheme
 import com.henriquesebastiao.downtify.core.model.LicensePart
+import com.henriquesebastiao.downtify.feature.update.AboutMessage
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -28,7 +29,16 @@ class AboutScreenTest {
         .let { compose.onNodeWithText(text) }
 
     private fun show(actions: AboutActions = AboutActions()) {
-        compose.setContent { DowntifyTheme { AboutScreen(versionLabel = "1.4.0 (14)", actions = actions) } }
+        compose.setContent {
+            DowntifyTheme {
+                AboutScreen(
+                    versionLabel = "1.4.0 (14)",
+                    buildId = "Build a6abf17",
+                    updateMessage = AboutMessage.UpToDate,
+                    actions = actions,
+                )
+            }
+        }
     }
 
     @Test
@@ -60,8 +70,8 @@ class AboutScreenTest {
         var source = false
         var license = false
         show(AboutActions(onOpenSource = { source = true }, onOpenLicense = { license = true }))
-        compose.onNodeWithText("Source code").performClick()
-        compose.onNodeWithText("GNU General Public License v3.0").performClick()
+        compose.onNodeWithText("Source code").performScrollTo().performClick()
+        compose.onNodeWithText("GNU General Public License v3.0").performScrollTo().performClick()
         assertEquals(true to true, source to license)
     }
 
@@ -71,6 +81,21 @@ class AboutScreenTest {
         show(AboutActions(onShareCrashLogs = { shared = true }))
         compose.onNodeWithText("Crash logs").performScrollTo().performClick()
         assertEquals(true, shared)
+    }
+
+    @Test
+    fun buildIdRowIsShown() {
+        show()
+        compose.onNodeWithText("Build").performScrollTo().assertExists()
+        compose.onNodeWithText("Build a6abf17").assertExists()
+    }
+
+    @Test
+    fun checkForUpdatesRowFiresCallback() {
+        var checked = false
+        show(AboutActions(onCheckUpdates = { checked = true }))
+        compose.onNodeWithText("Check for updates").performScrollTo().performClick()
+        assertEquals(true, checked)
     }
 
     @Test

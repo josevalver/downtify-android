@@ -503,6 +503,10 @@
     <string name="about_version">Έκδοση</string>
     <string name="about_version_value">%1$s (%2$d)</string>
     <string name="about_version_copied">Η έκδοση αντιγράφηκε</string>
+    <string name="about_build">Κατασκευή</string>
+    <string name="about_build_value">Κατασκευή %1$s</string>
+    <string name="about_check_updates">Έλεγχος για ενημερώσεις</string>
+    <string name="about_check_updates_summary">Πάτα για έλεγχο τώρα</string>
     <string name="about_crash_logs">Καταγραφές σφαλμάτων</string>
     <string name="about_crash_logs_body">Κοινοποίηση πρόσφατων καταγραφών για αποσφαλμάτωση</string>
     <string name="about_crash_logs_empty">Δεν υπάρχουν αποθηκευμένες καταγραφές σφαλμάτων</string>
@@ -515,6 +519,24 @@
     <string name="about_terms_body">Όροι χρήσης και αποποίηση ευθύνης των προγραμματιστών</string>
     <string name="about_donate">Υποστήριξε το έργο</string>
     <string name="about_donate_body">Κέρασε έναν καφέ τον προγραμματιστή ή γίνε χορηγός στο GitHub</string>
+
+    <!-- In-app update (fork only) -->
+    <string name="update_available_title">Διαθέσιμη ενημέρωση</string>
+    <string name="update_now">Ενημέρωση τώρα</string>
+    <string name="update_later">Αργότερα</string>
+    <string name="update_downloading">Λήψη ενημέρωσης…</string>
+    <string name="update_downloading_body">Μπορεί να πάρει λίγο σε αργή σύνδεση.</string>
+    <string name="update_verifying">Επαλήθευση ενημέρωσης…</string>
+    <string name="update_verifying_body">Έλεγχος της ενημέρωσης πριν την εγκατάσταση.</string>
+    <string name="update_installing">Εγκατάσταση ενημέρωσης…</string>
+    <string name="update_installing_body">Αναμονή για τον εγκαταστάτη του συστήματος.</string>
+    <string name="update_up_to_date">Ενημερωμένο</string>
+    <string name="update_check_failed">Ο έλεγχος απέτυχε</string>
+    <string name="update_checking_short">Γίνεται έλεγχος…</string>
+    <string name="update_install_permission_title">Να επιτραπεί η εγκατάσταση ενημερώσεων;</string>
+    <string name="update_install_permission_body">Το Downtify χρειάζεται άδεια για να εγκαταστήσει αυτήν την ενημέρωση. Μπορείς να την αλλάξεις ανά πάσα στιγμή στις ρυθμίσεις Android.</string>
+    <string name="update_install_permission_action">Άνοιγμα ρυθμίσεων</string>
+    <string name="update_failed_title">Η ενημέρωση απέτυχε</string>
 
     <!-- Support sheet -->
     <string name="donate_title">Υποστήριξε το Downtify</string>

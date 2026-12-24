@@ -106,6 +106,11 @@ import com.henriquesebastiao.downtify.feature.similar.SimilarRoute as SimilarScr
 import com.henriquesebastiao.downtify.feature.trash.MoveToTrashHost
 import com.henriquesebastiao.downtify.feature.trash.MoveToTrashViewModel
 import com.henriquesebastiao.downtify.feature.trash.TrashRoute as TrashScreenRoute
+import com.henriquesebastiao.downtify.feature.update.LocalUpdateCheck
+import com.henriquesebastiao.downtify.feature.update.UpdateHost
+import com.henriquesebastiao.downtify.feature.update.UpdateScreen
+import com.henriquesebastiao.downtify.feature.update.UpdateUiState
+import com.henriquesebastiao.downtify.feature.update.UpdateViewModel
 import com.henriquesebastiao.downtify.ui.common.CoverUrls
 import com.henriquesebastiao.downtify.ui.common.LocalBottomBarsInset
 import com.henriquesebastiao.downtify.ui.common.LocalCoverUrls
@@ -216,6 +221,8 @@ private fun MainShell() {
     // The same instance MoveToTrashHost uses: whether this pairing gets the music trash.
     val trash: MoveToTrashViewModel = hiltViewModel()
     val trashOn by trash.canManage.collectAsStateWithLifecycle()
+    val update: UpdateViewModel = hiltViewModel()
+    val updateState by update.uiState.collectAsStateWithLifecycle()
     AppDrawer(
         drawerState = drawerState,
         selected = DrawerDestination.entries.firstOrNull { destination?.hasRoute(it.route::class) == true },
@@ -230,92 +237,118 @@ private fun MainShell() {
                 onMessage = { text -> scope.launch { snackbar.showSnackbar(text) } },
             ) {
                 ChangeCoverHost {
-                    MoveToTrashHost(
-                        onMessage = { text -> scope.launch { snackbar.showSnackbar(text) } },
+                    UpdateHost(
+                        state = updateState,
+                        onUpdate = update::updateNow,
+                        onLater = update::skipUpdate,
+                        onRequestPermission = update::openInstallPermissionSettings,
+                        onDismissError = update::dismissError,
+                        onManualCheck = { update.checkForUpdate(onStart = false) },
+                        onResume = update::onResume,
                     ) {
-                        Box(Modifier.fillMaxSize()) {
-                            NavigationSuiteScaffold(
-                                navigationSuiteItems = {
-                                    TopLevelDestination.entries.forEach { tab ->
-                                        val selected = tab == currentTab
-                                        item(
-                                            selected = selected,
-                                            onClick = { openTab(tab) },
-                                            icon = {
-                                                Icon(
-                                                    painterResource(if (selected) tab.selectedIcon else tab.icon),
-                                                    contentDescription = null,
-                                                )
-                                            },
-                                            label = { NavLabel(stringResource(tab.label)) },
-                                        )
-                                    }
-                                },
-                                layoutType = if (noBar) NavigationSuiteType.None else adaptiveLayout,
-                            ) {
-                                // The content runs on behind the mini player and the floating bar, as in PixelPlayer:
-                                // they float over its end, and the screens pad their lists by what they cover.
-                                Box(Modifier.fillMaxSize()) {
-                                    // What sits at the bottom clears the system's navigation bar, unless the
-                                    // full-width bar under it already does; the screens above then leave no room.
-                                    val fullWidthBar = !noBar && phone
-                                    val bottomStack = (miniPlayer || floatingBar) && !fullWidthBar
-                                    val content = if (bottomStack) {
-                                        Modifier.consumeWindowInsets(
-                                            WindowInsets.navigationBars,
-                                        )
-                                    } else {
-                                        Modifier
-                                    }
-                                    var stackHeight by remember { mutableStateOf(0.dp) }
-                                    val covered = if (miniPlayer || floatingBar) stackHeight else 0.dp
-                                    CompositionLocalProvider(LocalBottomBarsInset provides covered) {
-                                        Box(Modifier.fillMaxSize().then(content)) {
-                                            AppNavHost(
-                                                navController,
-                                                onOpenMenu = { scope.launch { drawerState.open() } },
-                                                toArtist = toArtist,
+                        MoveToTrashHost(
+                            onMessage = { text -> scope.launch { snackbar.showSnackbar(text) } },
+                        ) {
+                            Box(Modifier.fillMaxSize()) {
+                                NavigationSuiteScaffold(
+                                    navigationSuiteItems = {
+                                        TopLevelDestination.entries.forEach { tab ->
+                                            val selected = tab == currentTab
+                                            item(
+                                                selected = selected,
+                                                onClick = { openTab(tab) },
+                                                icon = {
+                                                    Icon(
+                                                        painterResource(if (selected) tab.selectedIcon else tab.icon),
+                                                        contentDescription = null,
+                                                    )
+                                                },
+                                                label = { NavLabel(stringResource(tab.label)) },
                                             )
                                         }
-                                    }
-                                    if (miniPlayer || floatingBar) {
-                                        val density = LocalDensity.current
-                                        Column(
+                                    },
+                                    layoutType = if (noBar) NavigationSuiteType.None else adaptiveLayout,
+                                ) {
+                                    // The content runs on behind the mini player and the floating bar,
+                                    // as in PixelPlayer: they float over its end, and the screens pad
+                                    // their lists by what they cover.
+                                    Box(Modifier.fillMaxSize()) {
+                                        // What sits at the bottom clears the system's navigation bar, unless the
+                                        // full-width bar under it already does; the screens above then leave no room.
+                                        val fullWidthBar = !noBar && phone
+                                        val bottomStack = (miniPlayer || floatingBar) && !fullWidthBar
+                                        val content = if (bottomStack) {
+                                            Modifier.consumeWindowInsets(
+                                                WindowInsets.navigationBars,
+                                            )
+                                        } else {
                                             Modifier
-                                                .align(Alignment.BottomCenter)
-                                                // Measured with the system bar's padding: that's covered too.
-                                                .onSizeChanged { stackHeight = with(density) { it.height.toDp() } }
-                                                .then(if (fullWidthBar) Modifier else Modifier.navigationBarsPadding()),
-                                        ) {
-                                            if (miniPlayer) {
-                                                MiniPlayerHost(
-                                                    player = player,
-                                                    expansion = expansion,
-                                                    onOpen = { scope.launch { expansion.expand() } },
-                                                    attached = floatingBar,
+                                        }
+                                        var stackHeight by remember { mutableStateOf(0.dp) }
+                                        val covered = if (miniPlayer || floatingBar) stackHeight else 0.dp
+                                        CompositionLocalProvider(LocalBottomBarsInset provides covered) {
+                                            Box(Modifier.fillMaxSize().then(content)) {
+                                                AppNavHost(
+                                                    navController,
+                                                    onOpenMenu = { scope.launch { drawerState.open() } },
+                                                    toArtist = toArtist,
+                                                    updateState = updateState,
+                                                    onCheckUpdates = { update.checkForUpdate(onStart = false) },
                                                 )
                                             }
-                                            if (floatingBar) FloatingNavBar(currentTab, openTab, attached = miniPlayer)
                                         }
+                                        if (miniPlayer || floatingBar) {
+                                            val density = LocalDensity.current
+                                            Column(
+                                                Modifier
+                                                    .align(Alignment.BottomCenter)
+                                                    // Measured with the system bar's padding:
+                                                    // that's covered too.
+                                                    .onSizeChanged { stackHeight = with(density) { it.height.toDp() } }
+                                                    .then(
+                                                        if (fullWidthBar) {
+                                                            Modifier
+                                                        } else {
+                                                            Modifier.navigationBarsPadding()
+                                                        },
+                                                    ),
+                                            ) {
+                                                if (miniPlayer) {
+                                                    MiniPlayerHost(
+                                                        player = player,
+                                                        expansion = expansion,
+                                                        onOpen = { scope.launch { expansion.expand() } },
+                                                        attached = floatingBar,
+                                                    )
+                                                }
+                                                if (floatingBar) {
+                                                    FloatingNavBar(
+                                                        currentTab,
+                                                        openTab,
+                                                        attached = miniPlayer,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        SnackbarHost(
+                                            snackbar,
+                                            Modifier.align(Alignment.BottomCenter).padding(bottom = covered),
+                                        )
                                     }
-                                    SnackbarHost(
-                                        snackbar,
-                                        Modifier.align(Alignment.BottomCenter).padding(bottom = covered),
+                                }
+                                if (hasMedia) {
+                                    NowPlayingOverlay(
+                                        expansion = expansion,
+                                        player = player,
+                                        attached = floatingBar,
+                                        onOpen = { scope.launch { expansion.expand() } },
+                                        onClose = { scope.launch { expansion.collapse() } },
+                                        onNavigate = { route ->
+                                            scope.launch { expansion.collapse() }
+                                            navController.navigate(route) { launchSingleTop = true }
+                                        },
                                     )
                                 }
-                            }
-                            if (hasMedia) {
-                                NowPlayingOverlay(
-                                    expansion = expansion,
-                                    player = player,
-                                    attached = floatingBar,
-                                    onOpen = { scope.launch { expansion.expand() } },
-                                    onClose = { scope.launch { expansion.collapse() } },
-                                    onNavigate = { route ->
-                                        scope.launch { expansion.collapse() }
-                                        navController.navigate(route) { launchSingleTop = true }
-                                    },
-                                )
                             }
                         }
                     }
@@ -326,7 +359,13 @@ private fun MainShell() {
 }
 
 @Composable
-private fun AppNavHost(navController: NavHostController, onOpenMenu: () -> Unit, toArtist: (String) -> Unit) {
+private fun AppNavHost(
+    navController: NavHostController,
+    onOpenMenu: () -> Unit,
+    toArtist: (String) -> Unit,
+    updateState: UpdateUiState,
+    onCheckUpdates: () -> Unit,
+) {
     val toAlbum: (String) -> Unit = { navController.navigate(AlbumRoute(it)) }
     val toPlaylist: (String) -> Unit = { navController.navigate(PlaylistRoute(it)) }
     NavHost(navController = navController, startDestination = HomeDestination) {
@@ -416,6 +455,8 @@ private fun AppNavHost(navController: NavHostController, onOpenMenu: () -> Unit,
             AboutRoute(
                 onBack = navController::popBackStack,
                 onOpenLicense = { navController.navigate(LicenseDestination) },
+                updateState = updateState,
+                onCheckUpdates = onCheckUpdates,
             )
         }
         composable<LicenseDestination> { LicenseRoute(onBack = navController::popBackStack) }

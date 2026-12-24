@@ -503,6 +503,10 @@
     <string name="about_version">Verzió</string>
     <string name="about_version_value">%1$s (%2$d)</string>
     <string name="about_version_copied">Verzió másolva</string>
+    <string name="about_build">Összeállítás</string>
+    <string name="about_build_value">Összeállítás %1$s</string>
+    <string name="about_check_updates">Frissítések keresése</string>
+    <string name="about_check_updates_summary">Érintsd meg az azonnali ellenőrzéshez</string>
     <string name="about_crash_logs">Összeomlási naplók</string>
     <string name="about_crash_logs_body">Oszd meg a legutóbbi naplókat hibakereséshez</string>
     <string name="about_crash_logs_empty">Még nincsenek mentett összeomlási naplók</string>
@@ -515,6 +519,24 @@
     <string name="about_terms_body">Használati feltételek és a fejlesztők felelősségkizárása</string>
     <string name="about_donate">A projekt támogatása</string>
     <string name="about_donate_body">Hívd meg a fejlesztőt egy kávéra, vagy támogasd GitHubon</string>
+
+    <!-- In-app update (fork only) -->
+    <string name="update_available_title">Elérhető frissítés</string>
+    <string name="update_now">Frissítés most</string>
+    <string name="update_later">Később</string>
+    <string name="update_downloading">Frissítés letöltése…</string>
+    <string name="update_downloading_body">Ez eltarthat egy pillanatig lassú kapcsolaton.</string>
+    <string name="update_verifying">Frissítés ellenőrzése…</string>
+    <string name="update_verifying_body">A frissítés ellenőrzése telepítés előtt.</string>
+    <string name="update_installing">Frissítés telepítése…</string>
+    <string name="update_installing_body">Várakozás a rendszertelepítőre.</string>
+    <string name="update_up_to_date">Naprakész</string>
+    <string name="update_check_failed">Az ellenőrzés sikertelen</string>
+    <string name="update_checking_short">Ellenőrzés…</string>
+    <string name="update_install_permission_title">Engedélyezed a frissítések telepítését?</string>
+    <string name="update_install_permission_body">A Downtify-nak szüksége van engedélyre a frissítés telepítéséhez. Bármikor megváltoztathatod az Android beállításaiban.</string>
+    <string name="update_install_permission_action">Beállítások megnyitása</string>
+    <string name="update_failed_title">A frissítés sikertelen</string>
 
     <!-- Support sheet -->
     <string name="donate_title">A Downtify támogatása</string>

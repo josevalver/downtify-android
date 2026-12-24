@@ -503,6 +503,10 @@
     <string name="about_version">Версия</string>
     <string name="about_version_value">%1$s (%2$d)</string>
     <string name="about_version_copied">Версията е копирана</string>
+    <string name="about_build">Компилация</string>
+    <string name="about_build_value">Компилация %1$s</string>
+    <string name="about_check_updates">Проверка за актуализации</string>
+    <string name="about_check_updates_summary">Докосни, за да провериш сега</string>
     <string name="about_crash_logs">Логове на сривове</string>
     <string name="about_crash_logs_body">Сподели запазените логове за отстраняване на грешки</string>
     <string name="about_crash_logs_empty">Все още няма запазени логове на сривове</string>
@@ -515,6 +519,24 @@
     <string name="about_terms_body">Условия за ползване и отказ от отговорност от разработчиците</string>
     <string name="about_donate">Подкрепи проекта</string>
     <string name="about_donate_body">Почерпи разработчика с кафе или спонсорирай в GitHub</string>
+
+    <!-- In-app update (fork only) -->
+    <string name="update_available_title">Налична актуализация</string>
+    <string name="update_now">Актуализирай сега</string>
+    <string name="update_later">По-късно</string>
+    <string name="update_downloading">Изтегляне на актуализацията…</string>
+    <string name="update_downloading_body">Може да отнеме малко време при бавна връзка.</string>
+    <string name="update_verifying">Проверка на актуализацията…</string>
+    <string name="update_verifying_body">Проверява се актуализацията преди инсталирането ѝ.</string>
+    <string name="update_installing">Инсталиране на актуализацията…</string>
+    <string name="update_installing_body">Изчаква се системният инсталатор.</string>
+    <string name="update_up_to_date">Актуално</string>
+    <string name="update_check_failed">Проверката неуспешна</string>
+    <string name="update_checking_short">Проверява се…</string>
+    <string name="update_install_permission_title">Да се разреши ли инсталирането на актуализации?</string>
+    <string name="update_install_permission_body">Downtify се нуждае от разрешение, за да инсталира тази актуализация. Можеш да го промениш по всяко време в настройките на Android.</string>
+    <string name="update_install_permission_action">Отвори настройките</string>
+    <string name="update_failed_title">Актуализацията неуспешна</string>
 
     <!-- Support sheet -->
     <string name="donate_title">Подкрепи Downtify</string>
