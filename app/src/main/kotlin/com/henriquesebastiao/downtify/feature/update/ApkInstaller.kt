@@ -1,6 +1,7 @@
 package com.henriquesebastiao.downtify.feature.update
 
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
@@ -35,11 +36,21 @@ class AndroidApkInstaller(
     override fun canInstall(): Boolean = context.packageManager.canRequestPackageInstalls()
 
     override fun openPermissionSettings() {
+        // The installer holds the application context, so the new-task flag is required.
         val intent = Intent(
             Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
             Uri.parse("package:${context.packageName}"),
-        )
-        ContextCompat.startActivity(context, intent, null)
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            ContextCompat.startActivity(context, intent, null)
+        } catch (_: ActivityNotFoundException) {
+            // Builds without a dedicated page for this permission get the app details instead.
+            val fallback = Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:${context.packageName}"),
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { ContextCompat.startActivity(context, fallback, null) }
+        }
     }
 
     override suspend fun install(file: File): InstallResult = withContext(Dispatchers.IO) {
