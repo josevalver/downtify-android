@@ -12,8 +12,8 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Receives the result of a PackageInstaller session. The receiver is not exported; it is targeted
- * by an immutable PendingIntent from AndroidApkInstaller. It updates a small state object that
- * UpdateViewModel observes.
+ * by an explicit mutable PendingIntent from AndroidApkInstaller. It updates a small state object
+ * that UpdateViewModel observes.
  */
 class InstallResultReceiver : BroadcastReceiver() {
 

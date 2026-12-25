@@ -24,8 +24,11 @@ import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -75,6 +78,9 @@ class CoverEditRepository @Inject constructor(
 
     private val forkSupported = MutableStateFlow<Boolean?>(null)
     val isForkSupported: StateFlow<Boolean?> = forkSupported.asStateFlow()
+
+    private val _artistPhotoChanged = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val artistPhotoChanged: SharedFlow<String> = _artistPhotoChanged.asSharedFlow()
 
     /** Whether a web session cookie is available (stock-server artist photo writes). */
     val hasWebSession: Boolean get() = webStore.current != null
@@ -262,7 +268,7 @@ class CoverEditRepository @Inject constructor(
 
             is ImageDownloadResult.Failed -> CoverEditResult.Failed(download.message)
         }
-    }
+    }.notifyArtistPhotoChanged(artist)
 
     /** Applies a candidate image to an artist photo on the stock server via web session. */
     suspend fun updateArtistPhotoFromUrlStock(artist: Artist, url: String, source: String): CoverEditResult =
@@ -280,12 +286,12 @@ class CoverEditRepository @Inject constructor(
             } else {
                 mapWebError(response)
             }
-        }
+        }.notifyArtistPhotoChanged(artist)
 
     /** Uploads a custom image as an artist photo. */
     suspend fun uploadArtistPhoto(artist: Artist, imageBytes: ByteArray, contentType: String): CoverEditResult {
         val body = imageBytes.toRequestBody(contentType.toMediaType())
-        return when {
+        val result = when {
             forkSupported.value == true -> deviceWrite { api ->
                 val response = api.updateArtistPhoto(artist.name, body)
                 if (!response.ok) {
@@ -309,32 +315,44 @@ class CoverEditRepository @Inject constructor(
 
             else -> CoverEditResult.WebSessionExpired
         }
+        return result.notifyArtistPhotoChanged(artist)
     }
 
     /** Removes an artist photo. */
-    suspend fun removeArtistPhoto(artist: Artist): CoverEditResult = when {
-        forkSupported.value == true -> deviceWrite { api ->
-            val response = api.removeArtistPhoto(artist.name)
-            if (!response.ok) {
-                CoverEditResult.Failed(
-                    "The server refused the photo update",
-                    code = "update_refused",
-                )
-            } else {
-                CoverEditResult.Ok()
+    suspend fun removeArtistPhoto(artist: Artist): CoverEditResult {
+        val result = when {
+            forkSupported.value == true -> deviceWrite { api ->
+                val response = api.removeArtistPhoto(artist.name)
+                if (!response.ok) {
+                    CoverEditResult.Failed(
+                        "The server refused the photo update",
+                        code = "update_refused",
+                    )
+                } else {
+                    CoverEditResult.Ok()
+                }
             }
-        }
 
-        webStore.current != null -> webSessionWrite { api ->
-            val response = api.removeArtistArt(artist.name, "photo")
-            if (response.isSuccessful) {
-                CoverEditResult.Ok()
-            } else {
-                mapWebError(response)
+            webStore.current != null -> webSessionWrite { api ->
+                val response = api.removeArtistArt(artist.name, "photo")
+                if (response.isSuccessful) {
+                    CoverEditResult.Ok()
+                } else {
+                    mapWebError(response)
+                }
             }
-        }
 
-        else -> CoverEditResult.WebSessionExpired
+            else -> CoverEditResult.WebSessionExpired
+        }
+        return result.notifyArtistPhotoChanged(artist)
+    }
+
+    /** Notifies observers that [artist]'s photo may have changed, after a successful write. */
+    private suspend fun CoverEditResult.notifyArtistPhotoChanged(artist: Artist): CoverEditResult {
+        if (this is CoverEditResult.Ok) {
+            _artistPhotoChanged.emit(artist.name)
+        }
+        return this
     }
 
     /** Bumps the local cover revision for [track] so versioned URLs refresh. */

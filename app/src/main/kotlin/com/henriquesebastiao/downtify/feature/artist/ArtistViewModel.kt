@@ -28,6 +28,7 @@ import com.henriquesebastiao.downtify.core.model.TextSearch
 import com.henriquesebastiao.downtify.core.model.Track
 import com.henriquesebastiao.downtify.core.model.deduplicateByVersionKey
 import com.henriquesebastiao.downtify.core.model.versionKey
+import com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoDto
 import com.henriquesebastiao.downtify.core.player.NowPlayingRef
 import com.henriquesebastiao.downtify.core.player.PlayerController
 import com.henriquesebastiao.downtify.core.player.RemotePlayback
@@ -54,6 +55,8 @@ sealed interface ArtistDiscoverState {
         val discover: ArtistDiscover,
         val songs: List<DiscoverSongRow>,
         val albumProgress: Map<String, ServerDownloadProgress?>,
+        /** True when every discover top song is in the library and every album is done. */
+        val allAdded: Boolean = false,
     ) : ArtistDiscoverState
 
     data class Failed(val status: Int?) : ArtistDiscoverState
@@ -92,6 +95,8 @@ data class ArtistUiState(
     val discoverDownloadBusy: Boolean = false,
     val discoverDownloadError: Boolean = false,
     val discoverAddCompleted: Boolean = false,
+    /** Persistent "all discover items are in the library / done" state. */
+    val discoverAllAdded: Boolean = false,
     val streamVideoId: String? = null,
     val resolvingStreamId: String? = null,
     /** Query for the in-artist search bar. */
@@ -174,13 +179,27 @@ class ArtistViewModel @Inject constructor(
             loadDiscover(artist.name)
             loadArtistPhoto(artist)
         }
+        viewModelScope.launch {
+            coverEdit.artistPhotoChanged.collect { changedName ->
+                val artist = uiState.value.artist
+                if (artist != null && changedName == artist.name) {
+                    loadArtistPhoto(artist)
+                }
+            }
+        }
     }
 
     private fun loadArtistPhoto(artist: Artist) {
         viewModelScope.launch {
             val photo = coverEdit.artistPhoto(artist)
-            artistPhotoUrl.value = photo?.photoUrl?.takeIf { it.isNotBlank() }
+            artistPhotoUrl.value = artistPhotoUrl(photo)
         }
+    }
+
+    private fun artistPhotoUrl(photo: ArtistPhotoDto?): String? {
+        val base = photo?.photoUrl?.takeIf { it.isNotBlank() } ?: return null
+        val version = photo.photoVersion
+        return if (version != 0L) "$base?v=$version" else base
     }
 
     private data class ArtistLikedAndPlayed(
@@ -284,6 +303,7 @@ class ArtistViewModel @Inject constructor(
         val libraryOnly = remote.serverInfo?.libraryOnly == true
         val fold = local.snapshot?.artistFold ?: ArtistFold.Empty
         val variants = if (merge.isAdmin) mergeVariants(local.snapshot, local.libraryRevision) else emptyList()
+        var mappedDiscover: ArtistDiscoverState? = null
         ArtistUiState(
             loading = local.snapshot == null,
             artist = artist,
@@ -307,7 +327,8 @@ class ArtistViewModel @Inject constructor(
                     remote.resolvingId,
                     local.nowPlaying.isPlaying,
                 )
-            },
+            }.also { mappedDiscover = it },
+            discoverAllAdded = (mappedDiscover as? ArtistDiscoverState.Ready)?.allAdded ?: false,
             streamVideoId = local.nowPlaying.streamVideoId,
             resolvingStreamId = remote.resolvingId,
             query = q,
@@ -340,8 +361,9 @@ class ArtistViewModel @Inject constructor(
         -> state
 
         is ArtistDiscoverState.Ready -> {
+            val libraryKeys = snapshot.tracks.map { it.versionKey() }.toSet()
             val songs = state.discover.songs
-                .filter { snapshot.findSong(it) == null }
+                .filter { it.versionKey() !in libraryKeys }
                 .map { song ->
                     DiscoverSongRow(
                         song = song,
@@ -353,10 +375,12 @@ class ArtistViewModel @Inject constructor(
             val progress = state.discover.albums.associate { album ->
                 album.id to requested[album.id]?.let { ServerDownloadProgress.of(it, jobs) }
             }
+            val albumsDone = state.discover.albums.all { progress[it.id]?.isActive == false }
             ArtistDiscoverState.Ready(
                 discover = state.discover,
                 songs = songs,
                 albumProgress = progress,
+                allAdded = songs.isEmpty() && albumsDone,
             )
         }
     }
@@ -551,7 +575,10 @@ class ArtistViewModel @Inject constructor(
             val albums = albumsProvider()
             val library = libraryProvider() ?: LibrarySnapshot.Empty
             val (topSongs, claimedKeys) = songs.deduplicateByVersionKey(library.tracks)
-            if (topSongs.isEmpty() && albums.isEmpty()) return
+            if (topSongs.isEmpty() && albums.isEmpty()) {
+                mutableDownloadAllCompleted.value = true
+                return
+            }
             mutableDownloadAllBusy.value = true
             mutableDownloadAllError.value = false
             mutableDownloadAllCompleted.value = false

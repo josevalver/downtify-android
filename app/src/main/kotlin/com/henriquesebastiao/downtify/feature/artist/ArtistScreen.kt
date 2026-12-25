@@ -441,8 +441,7 @@ private fun Actions(
             },
         )
         if (ready != null) {
-            val done = state.discoverAddCompleted ||
-                (ready.songs.isEmpty() && ready.discover.albums.isEmpty())
+            val done = state.discoverAddCompleted || state.discoverAllAdded
             when {
                 done -> CircleButton(
                     DowntifyIcons.Check,

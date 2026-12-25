@@ -227,7 +227,8 @@ class ArtistScreenTest {
                 artist = artist.copy(albums = emptyList(), tracks = emptyList()),
                 songs = emptyList(),
                 topSongs = emptyList(),
-                discover = ArtistDiscoverState.Ready(discover, emptyList(), emptyMap()),
+                discover = ArtistDiscoverState.Ready(discover, emptyList(), emptyMap(), allAdded = true),
+                discoverAllAdded = true,
             ),
             onDownloadAll = { fired++ },
         )
