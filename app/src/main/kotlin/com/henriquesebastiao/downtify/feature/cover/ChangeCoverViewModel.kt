@@ -37,10 +37,17 @@ sealed interface ChangeCoverUiState {
     data object Unsupported : ChangeCoverUiState
     data class WebSignIn(
         val pending: CoverEditTarget.Artist,
-        val candidate: CoverCandidate?,
+        val action: PendingAction,
         val busy: Boolean = false,
         val error: SignInError? = null,
     ) : ChangeCoverUiState
+}
+
+/** Action to retry after a successful web-session sign-in for artist photos. */
+sealed interface PendingAction {
+    data class Apply(val candidate: CoverCandidate) : PendingAction
+    data class Upload(val bytes: ByteArray, val contentType: String) : PendingAction
+    data object Remove : PendingAction
 }
 
 /** Web-session sign-in error for stock-server artist photo writes. */
@@ -93,7 +100,12 @@ class ChangeCoverViewModel @Inject constructor(
                 is CoverEditTarget.Album -> repository.updateAlbumCover(current.album, bytes, contentType)
                 is CoverEditTarget.Artist -> repository.uploadArtistPhoto(current.artist, bytes, contentType)
             }
-            handleResult(result, current)
+            val action = if (current is CoverEditTarget.Artist) {
+                PendingAction.Upload(bytes, contentType)
+            } else {
+                null
+            }
+            handleResult(result, current, action)
         }
     }
 
@@ -106,7 +118,8 @@ class ChangeCoverViewModel @Inject constructor(
                 is CoverEditTarget.Album -> return@launch
                 is CoverEditTarget.Artist -> repository.removeArtistPhoto(current.artist)
             }
-            handleResult(result, current)
+            val action = if (current is CoverEditTarget.Artist) PendingAction.Remove else null
+            handleResult(result, current, action)
         }
     }
 
@@ -121,7 +134,8 @@ class ChangeCoverViewModel @Inject constructor(
                 is CoverEditTarget.Album -> applyCandidateToAlbum(current.album, candidate)
                 is CoverEditTarget.Artist -> applyCandidateToArtist(current.artist, candidate)
             }
-            handleResult(result, current)
+            val action = if (current is CoverEditTarget.Artist) PendingAction.Apply(candidate) else null
+            handleResult(result, current, action)
         }
     }
 
@@ -132,9 +146,22 @@ class ChangeCoverViewModel @Inject constructor(
             val result = subscriptions.signIn(username, password)
             val error = when (result) {
                 is SignInResult.Success -> {
-                    // Retry the pending artist photo operation.
-                    applyCandidateToArtist(current.pending.artist, current.candidate)
-                        .let { handleResult(it, current.pending) }
+                    // Retry the pending artist photo operation now that the web session is fresh.
+                    val retry = when (val action = current.action) {
+                        is PendingAction.Apply -> applyCandidateToArtist(
+                            current.pending.artist,
+                            action.candidate,
+                        )
+
+                        is PendingAction.Upload -> repository.uploadArtistPhoto(
+                            current.pending.artist,
+                            action.bytes,
+                            action.contentType,
+                        )
+
+                        is PendingAction.Remove -> repository.removeArtistPhoto(current.pending.artist)
+                    }
+                    handleResult(retry, current.pending, current.action)
                     return@launch
                 }
 
@@ -146,7 +173,7 @@ class ChangeCoverViewModel @Inject constructor(
 
                 is SignInResult.Error -> SignInError.Failed(result.status)
 
-                else -> SignInError.Failed(null)
+                is SignInResult.NoServer -> SignInError.Failed(null)
             }
             _uiState.value = current.copy(busy = false, error = error)
         }
@@ -200,25 +227,16 @@ class ChangeCoverViewModel @Inject constructor(
 
     private suspend fun applyCandidateToArtist(artist: Artist, candidate: CoverCandidate?): CoverEditResult {
         if (candidate == null) return CoverEditResult.Failed("No image selected")
-        val result = when {
+        return when {
+            repository.isForkSupported.value == true -> repository.updateArtistPhotoFromUrlFork(artist, candidate.url)
+
             repository.hasWebSession -> repository.updateArtistPhotoFromUrlStock(
                 artist,
                 candidate.url,
                 candidate.source,
             )
 
-            repository.isForkSupported.value == true -> repository.updateArtistPhotoFromUrlFork(artist, candidate.url)
-
             else -> repository.updateArtistPhotoFromUrlStock(artist, candidate.url, candidate.source)
-        }
-        return if (result is CoverEditResult.AdminRequired) {
-            _uiState.value = ChangeCoverUiState.WebSignIn(
-                pending = CoverEditTarget.Artist(artist),
-                candidate = candidate,
-            )
-            result
-        } else {
-            result
         }
     }
 
@@ -226,7 +244,7 @@ class ChangeCoverViewModel @Inject constructor(
         val firstTrack = when (target) {
             is CoverEditTarget.Track -> target.track
             is CoverEditTarget.Album -> target.album.tracks.firstOrNull()
-            is CoverEditTarget.Artist -> null
+            is CoverEditTarget.Artist -> target.artist.tracks.firstOrNull()
         }
         if (firstTrack != null) {
             repository.probe(firstTrack.id)
@@ -257,7 +275,11 @@ class ChangeCoverViewModel @Inject constructor(
         }
     }
 
-    private suspend fun handleResult(result: CoverEditResult, target: CoverEditTarget) {
+    private suspend fun handleResult(
+        result: CoverEditResult,
+        target: CoverEditTarget,
+        pendingAction: PendingAction? = null,
+    ) {
         when (result) {
             is CoverEditResult.Ok -> {
                 if (target is CoverEditTarget.Track) repository.bumpTrackRevision(target.track)
@@ -269,6 +291,20 @@ class ChangeCoverViewModel @Inject constructor(
 
             is CoverEditResult.Unsupported -> _uiState.value = ChangeCoverUiState.Unsupported
 
+            is CoverEditResult.WebSessionExpired -> {
+                if (target is CoverEditTarget.Artist && pendingAction != null) {
+                    _uiState.value = ChangeCoverUiState.WebSignIn(
+                        pending = target,
+                        action = pendingAction,
+                    )
+                } else {
+                    _uiState.value = ChangeCoverUiState.Ready(
+                        candidates = (_uiState.value as? ChangeCoverUiState.Ready)?.candidates ?: emptyList(),
+                        serverMessage = context.getString(R.string.cover_change_unauthorized),
+                    )
+                }
+            }
+
             is CoverEditResult.Failed -> {
                 _uiState.value = ChangeCoverUiState.Ready(
                     candidates = (_uiState.value as? ChangeCoverUiState.Ready)?.candidates ?: emptyList(),
@@ -279,6 +315,9 @@ class ChangeCoverViewModel @Inject constructor(
     }
 
     private fun failedMessage(result: CoverEditResult.Failed, target: CoverEditTarget): String = when {
+        result.status == 401 ->
+            context.getString(R.string.cover_change_unauthorized)
+
         result.status == 400 && result.code == "album_too_large" ->
             context.getString(R.string.cover_change_album_too_large)
 

@@ -715,6 +715,7 @@
     <string name="cover_change_not_image">Ez a fájl nem kép.</string>
     <string name="cover_change_failed_with_code">Nem sikerült módosítani a borítót (HTTP %1$d, kód: %2$s).</string>
     <string name="cover_change_failed_photo_with_code">Nem sikerült módosítani az előadófotót (HTTP %1$d, kód: %2$s).</string>
+    <string name="cover_change_unauthorized">Nem sikerült módosítani a borítót. Jelentkezzen be újra a szerverre.</string>
     <string name="cover_change_file_not_writable">A zenei fájl zárolva van, vagy csak olvasható a szerveren.</string>
     <string name="cover_change_album_too_large">Ez az album túl sok számot tartalmaz ahhoz, hogy itt módosítsd a borítóját. Módosítsd egy szám borítóját.</string>
     <string name="cover_change_album_not_found">Az album nem található a szerveren. Szinkronizálj, majd próbáld újra.</string>

@@ -731,6 +731,7 @@
     <string name="cover_change_not_image">Ce fichier n\'est pas une image.</string>
     <string name="cover_change_failed_with_code">Impossible de modifier la pochette (HTTP %1$d, code %2$s).</string>
     <string name="cover_change_failed_photo_with_code">Impossible de modifier la photo de l\'artiste (HTTP %1$d, code %2$s).</string>
+    <string name="cover_change_unauthorized">Impossible de modifier la pochette. Reconnectez-vous au serveur.</string>
     <string name="cover_change_file_not_writable">Le fichier musical est verrouillé ou en lecture seule sur le serveur.</string>
     <string name="cover_change_album_too_large">Cet album contient trop de morceaux pour modifier sa pochette ici. Modifiez la pochette d\'un seul morceau.</string>
     <string name="cover_change_album_not_found">Cet album n\'a pas été trouvé sur le serveur. Synchronisez, puis réessayez.</string>

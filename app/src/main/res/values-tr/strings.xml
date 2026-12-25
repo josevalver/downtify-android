@@ -715,6 +715,7 @@
     <string name="cover_change_not_image">Bu dosya bir görsel değil.</string>
     <string name="cover_change_failed_with_code">Kapak güncellenemedi (HTTP %1$d, kod %2$s).</string>
     <string name="cover_change_failed_photo_with_code">Sanatçı fotoğrafı güncellenemedi (HTTP %1$d, kod %2$s).</string>
+    <string name="cover_change_unauthorized">Kapak resmi değiştirilemedi. Sunucuya tekrar giriş yapın.</string>
     <string name="cover_change_file_not_writable">Müzik dosyası sunucuda kilitli veya salt okunur.</string>
     <string name="cover_change_album_too_large">Bu albümün kapağını buradan değiştirmek için çok fazla şarkı var. Bir şarkının kapağını değiştirin.</string>
     <string name="cover_change_album_not_found">Albüm sunucuda bulunamadı. Senkronize edip tekrar deneyin.</string>

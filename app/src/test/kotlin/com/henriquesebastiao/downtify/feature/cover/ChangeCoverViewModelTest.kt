@@ -9,6 +9,7 @@ import com.henriquesebastiao.downtify.core.data.library.CoverCandidatesResult
 import com.henriquesebastiao.downtify.core.data.library.CoverEditRepository
 import com.henriquesebastiao.downtify.core.data.library.CoverEditResult
 import com.henriquesebastiao.downtify.core.data.podcasts.PodcastSubscriptionRepository
+import com.henriquesebastiao.downtify.core.data.podcasts.SignInResult
 import com.henriquesebastiao.downtify.core.model.Album
 import com.henriquesebastiao.downtify.core.model.Artist
 import com.henriquesebastiao.downtify.core.model.Track
@@ -149,6 +150,140 @@ class ChangeCoverViewModelTest {
         }
     }
 
+    @Test
+    fun `artist apply prefers fork route when server supports cover editing`() = runTest(dispatcher) {
+        val artist = artist()
+        val candidate = CoverCandidate("spotify", "https://x/photo.jpg", null, null)
+        every { repository.isForkSupported } returns MutableStateFlow(true)
+        coEvery { repository.probe(any()) } returns Unit
+        coEvery { repository.artistPhotoCandidates(artist) } returns CoverCandidatesResult.Ok(
+            listOf(candidate),
+        )
+        coEvery { repository.updateArtistPhotoFromUrlFork(artist, candidate.url) } returns
+            CoverEditResult.Ok()
+
+        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        model.open(CoverEditTarget.Artist(artist))
+        advanceUntilIdle()
+        model.selectCandidate(candidate)
+        model.apply()
+        advanceUntilIdle()
+
+        coVerify { repository.updateArtistPhotoFromUrlFork(artist, candidate.url) }
+        coVerify(exactly = 0) { repository.updateArtistPhotoFromUrlStock(any(), any(), any()) }
+        assertEquals(ChangeCoverUiState.Hidden, model.uiState.value)
+    }
+
+    @Test
+    fun `artist apply on stock server with expired session opens sign-in and retries`() = runTest(dispatcher) {
+        val artist = artist()
+        val candidate = CoverCandidate("spotify", "https://x/photo.jpg", null, null)
+        every { repository.isForkSupported } returns MutableStateFlow(false)
+        every { repository.hasWebSession } returns false
+        coEvery { repository.probe(any()) } returns Unit
+        coEvery { repository.artistPhotoCandidates(artist) } returns CoverCandidatesResult.Ok(
+            listOf(candidate),
+        )
+        coEvery { repository.updateArtistPhotoFromUrlStock(artist, candidate.url, candidate.source) }
+            .returnsMany(CoverEditResult.WebSessionExpired, CoverEditResult.Ok())
+        coEvery { subscriptions.signIn("admin", "secret") } returns SignInResult.Success
+
+        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        model.open(CoverEditTarget.Artist(artist))
+        advanceUntilIdle()
+        model.selectCandidate(candidate)
+        model.apply()
+        advanceUntilIdle()
+
+        val signIn = model.uiState.value as? ChangeCoverUiState.WebSignIn
+        assertTrue(signIn != null)
+        assertTrue(signIn?.action is PendingAction.Apply)
+
+        model.signInWebSession("admin", "secret")
+        advanceUntilIdle()
+
+        coVerify { subscriptions.signIn("admin", "secret") }
+        assertEquals(ChangeCoverUiState.Hidden, model.uiState.value)
+    }
+
+    @Test
+    fun `artist upload on stock server opens sign-in and retries after success`() = runTest(dispatcher) {
+        val artist = artist()
+        every { repository.isForkSupported } returns MutableStateFlow(false)
+        every { repository.hasWebSession } returns false
+        coEvery { repository.probe(any()) } returns Unit
+        coEvery { repository.artistPhotoCandidates(artist) } returns CoverCandidatesResult.Ok(emptyList())
+        coEvery { repository.uploadArtistPhoto(artist, any(), any()) }
+            .returnsMany(CoverEditResult.WebSessionExpired, CoverEditResult.Ok())
+        coEvery { subscriptions.signIn("admin", "secret") } returns SignInResult.Success
+
+        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        model.open(CoverEditTarget.Artist(artist))
+        advanceUntilIdle()
+        model.upload(byteArrayOf(1), "image/jpeg")
+        advanceUntilIdle()
+
+        val signIn = model.uiState.value as? ChangeCoverUiState.WebSignIn
+        assertTrue(signIn?.action is PendingAction.Upload)
+
+        model.signInWebSession("admin", "secret")
+        advanceUntilIdle()
+
+        assertEquals(ChangeCoverUiState.Hidden, model.uiState.value)
+    }
+
+    @Test
+    fun `artist remove on stock server opens sign-in and retries after success`() = runTest(dispatcher) {
+        val artist = artist()
+        every { repository.isForkSupported } returns MutableStateFlow(false)
+        every { repository.hasWebSession } returns false
+        coEvery { repository.probe(any()) } returns Unit
+        coEvery { repository.artistPhotoCandidates(artist) } returns CoverCandidatesResult.Ok(emptyList())
+        coEvery { repository.removeArtistPhoto(artist) }
+            .returnsMany(CoverEditResult.WebSessionExpired, CoverEditResult.Ok())
+        coEvery { subscriptions.signIn("admin", "secret") } returns SignInResult.Success
+
+        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        model.open(CoverEditTarget.Artist(artist))
+        advanceUntilIdle()
+        model.remove()
+        advanceUntilIdle()
+
+        val signIn = model.uiState.value as? ChangeCoverUiState.WebSignIn
+        assertTrue(signIn?.action is PendingAction.Remove)
+
+        model.signInWebSession("admin", "secret")
+        advanceUntilIdle()
+
+        assertEquals(ChangeCoverUiState.Hidden, model.uiState.value)
+    }
+
+    @Test
+    fun `401 from fork route shows unauthorized message`() = runTest(dispatcher) {
+        val artist = artist()
+        val candidate = CoverCandidate("spotify", "https://x/photo.jpg", null, null)
+        every { repository.isForkSupported } returns MutableStateFlow(true)
+        coEvery { repository.probe(any()) } returns Unit
+        coEvery { repository.artistPhotoCandidates(artist) } returns CoverCandidatesResult.Ok(
+            listOf(candidate),
+        )
+        coEvery { repository.updateArtistPhotoFromUrlFork(artist, candidate.url) } returns
+            CoverEditResult.Failed("HTTP 401", status = 401, code = "unauthorized")
+
+        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        model.open(CoverEditTarget.Artist(artist))
+        advanceUntilIdle()
+        model.selectCandidate(candidate)
+        model.apply()
+        advanceUntilIdle()
+
+        val state = model.uiState.value as? ChangeCoverUiState.Ready
+        assertEquals(
+            context.getString(R.string.cover_change_unauthorized),
+            state?.serverMessage,
+        )
+    }
+
     private fun track() = Track(
         id = "t1",
         file = "t1.flac",
@@ -170,5 +305,12 @@ class ChangeCoverViewModelTest {
         added = 1,
         hasCover = true,
         playlists = emptyList(),
+    )
+
+    private fun artist() = Artist(
+        id = "a1",
+        name = "Artist",
+        albums = emptyList(),
+        tracks = emptyList(),
     )
 }

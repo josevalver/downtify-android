@@ -18,6 +18,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -70,6 +71,9 @@ class CoverEditRepositoryTest {
         api: DowntifyApi = mockk(),
         webApi: WebApi = mockk(),
         sessionApi: ArtistPhotoSessionApi = mockk(),
+        webStore: WebSessionSource = mockk<WebSessionSource>().also {
+            every { it.current } returns null
+        },
         downloader: ImageDownloader = mockk(),
     ): CoverEditRepository {
         val library = mockk<LibraryRepository>()
@@ -87,8 +91,6 @@ class CoverEditRepositoryTest {
         every { apis.create(any()) } returns api
         every { apis.createWeb(any()) } returns webApi
         every { apis.createArtistPhotoSession(any()) } returns sessionApi
-        val webStore = mockk<WebSessionSource>()
-        every { webStore.current } returns null
         return CoverEditRepository(sessions, webStore, apis, library, downloader)
     }
 
@@ -313,5 +315,109 @@ class CoverEditRepositoryTest {
         val repo = newRepository(downloader = downloader)
         val result = repo.downloadImageBytes("https://x/file.txt")
         assertTrue(result is ImageDownloadResult.UnsupportedFormat)
+    }
+
+    @Test
+    fun `artist photo upload on fork server uses device-token route`() = runTest {
+        val api = mockk<DowntifyApi>()
+        val sessionApi = mockk<ArtistPhotoSessionApi>()
+        coEvery { api.trackCoverCandidates(any(), any()) } returns
+            com.henriquesebastiao.downtify.core.network.dto.CoverCandidatesDto(emptyList())
+        coEvery { api.updateArtistPhoto(any(), any()) } returns
+            com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoUpdateResponseDto(
+                ok = true,
+                photoVersion = 3,
+            )
+        val repo = newRepository(api = api, sessionApi = sessionApi)
+        repo.probe("t1")
+
+        val artist = com.henriquesebastiao.downtify.core.model.Artist(
+            id = "a1",
+            name = "Artist",
+            albums = emptyList(),
+            tracks = emptyList(),
+        )
+        val result = repo.uploadArtistPhoto(artist, byteArrayOf(1, 2), "image/jpeg")
+
+        assertTrue(result is CoverEditResult.Ok)
+        assertEquals(3L, (result as CoverEditResult.Ok).newRevision)
+        coVerify { api.updateArtistPhoto("Artist", any()) }
+        coVerify(exactly = 0) { sessionApi.uploadArtistArt(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `artist photo upload on stock server with stale session clears and asks to sign in`() = runTest {
+        val api = mockk<DowntifyApi>()
+        val sessionApi = mockk<ArtistPhotoSessionApi>()
+        val webStore = mockk<WebSessionSource>(relaxed = true)
+        every { webStore.current } returns com.henriquesebastiao.downtify.core.network.session.WebSession(
+            baseUrl = "http://server",
+            username = "admin",
+            cookie = "old",
+        )
+        coEvery { api.trackCoverCandidates(any(), any()) } throws HttpException(
+            Response.error<Any>(404, "".toResponseBody()),
+        )
+        coEvery { sessionApi.uploadArtistArt(any(), any(), any(), any()) } throws HttpException(
+            Response.error<Any>(401, "".toResponseBody()),
+        )
+        val repo = newRepository(api = api, sessionApi = sessionApi, webStore = webStore)
+        repo.probe("t1")
+
+        val artist = com.henriquesebastiao.downtify.core.model.Artist(
+            id = "a1",
+            name = "Artist",
+            albums = emptyList(),
+            tracks = emptyList(),
+        )
+        val result = repo.uploadArtistPhoto(artist, byteArrayOf(1, 2), "image/jpeg")
+
+        assertEquals(CoverEditResult.WebSessionExpired, result)
+        verify { webStore.clear() }
+    }
+
+    @Test
+    fun `artist photo upload without fork support or session asks to sign in`() = runTest {
+        val api = mockk<DowntifyApi>()
+        coEvery { api.trackCoverCandidates(any(), any()) } throws HttpException(
+            Response.error<Any>(404, "".toResponseBody()),
+        )
+        val repo = newRepository(api = api)
+        repo.probe("t1")
+
+        val artist = com.henriquesebastiao.downtify.core.model.Artist(
+            id = "a1",
+            name = "Artist",
+            albums = emptyList(),
+            tracks = emptyList(),
+        )
+        val result = repo.uploadArtistPhoto(artist, byteArrayOf(1, 2), "image/jpeg")
+
+        assertEquals(CoverEditResult.WebSessionExpired, result)
+    }
+
+    @Test
+    fun `401 on device-token route maps to unauthorized message`() = runTest {
+        val api = mockk<DowntifyApi>()
+        coEvery { api.trackCoverCandidates(any(), any()) } returns
+            com.henriquesebastiao.downtify.core.network.dto.CoverCandidatesDto(emptyList())
+        coEvery { api.updateArtistPhoto(any(), any()) } throws HttpException(
+            Response.error<Any>(401, "".toResponseBody()),
+        )
+        val repo = newRepository(api = api)
+        repo.probe("t1")
+
+        val artist = com.henriquesebastiao.downtify.core.model.Artist(
+            id = "a1",
+            name = "Artist",
+            albums = emptyList(),
+            tracks = emptyList(),
+        )
+        val result = repo.uploadArtistPhoto(artist, byteArrayOf(1, 2), "image/jpeg")
+
+        assertTrue(result is CoverEditResult.Failed)
+        val failed = result as CoverEditResult.Failed
+        assertEquals(401, failed.status)
+        assertEquals("unauthorized", failed.code)
     }
 }

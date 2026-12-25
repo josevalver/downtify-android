@@ -731,6 +731,7 @@
     <string name="cover_change_not_image">El archivo no es una imagen.</string>
     <string name="cover_change_failed_with_code">No se pudo cambiar la carátula (HTTP %1$d, código %2$s).</string>
     <string name="cover_change_failed_photo_with_code">No se pudo cambiar la foto del artista (HTTP %1$d, código %2$s).</string>
+    <string name="cover_change_unauthorized">No se pudo cambiar la carátula. Inicia sesión de nuevo en el servidor.</string>
     <string name="cover_change_file_not_writable">El archivo de música está bloqueado o es solo lectura en el servidor.</string>
     <string name="cover_change_album_too_large">Este álbum tiene demasiadas canciones para cambiar su carátula aquí. Cambia la carátula de una canción.</string>
     <string name="cover_change_album_not_found">No se encontró el álbum en el servidor. Sincroniza e inténtalo de nuevo.</string>

@@ -715,6 +715,7 @@
     <string name="cover_change_not_image">Този файл не е изображение.</string>
     <string name="cover_change_failed_with_code">Не можа да се смени обложката (HTTP %1$d, код %2$s).</string>
     <string name="cover_change_failed_photo_with_code">Не можа да се смени снимката на артиста (HTTP %1$d, код %2$s).</string>
+    <string name="cover_change_unauthorized">Не можа да се смени обложката. Влезте отново в сървъра.</string>
     <string name="cover_change_file_not_writable">Музикалният файл е заключен или само за четене на сървъра.</string>
     <string name="cover_change_album_too_large">Този албум има твърде много песни, за да смените обложката му тук. Сменете обложката на отделна песен.</string>
     <string name="cover_change_album_not_found">Този албум не беше намерен на сървъра. Синхронизирайте и опитайте отново.</string>

@@ -715,6 +715,7 @@
     <string name="cover_change_not_image">Το αρχείο δεν είναι εικόνα.</string>
     <string name="cover_change_failed_with_code">Δεν ήταν δυνατή η αλλαγή του εξώφυλλου (HTTP %1$d, κωδικός %2$s).</string>
     <string name="cover_change_failed_photo_with_code">Δεν ήταν δυνατή η αλλαγή της φωτογραφίας καλλιτέχνη (HTTP %1$d, κωδικός %2$s).</string>
+    <string name="cover_change_unauthorized">Δεν ήταν δυνατή η αλλαγή του εξωφύλλου. Συνδεθείτε ξανά στον διακομιστή.</string>
     <string name="cover_change_file_not_writable">Το αρχείο μουσικής είναι κλειδωμένο ή μόνο για ανάγνωση στον διακομιστή.</string>
     <string name="cover_change_album_too_large">Αυτό το άλμπουμ έχει πάρα πολλά τραγούδια για αλλαγή εξώφυλλου εδώ. Αλλάξτε το εξώφυλλο ενός τραγουδιού.</string>
     <string name="cover_change_album_not_found">Το άλμπουμ δεν βρέθηκε στον διακομιστή. Συγχρονίστε και δοκιμάστε ξανά.</string>

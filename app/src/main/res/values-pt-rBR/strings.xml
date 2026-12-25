@@ -731,6 +731,7 @@
     <string name="cover_change_not_image">O arquivo não é uma imagem.</string>
     <string name="cover_change_failed_with_code">Não foi possível alterar a capa (HTTP %1$d, código %2$s).</string>
     <string name="cover_change_failed_photo_with_code">Não foi possível alterar a foto do artista (HTTP %1$d, código %2$s).</string>
+    <string name="cover_change_unauthorized">Não foi possível alterar a capa. Entre novamente no servidor.</string>
     <string name="cover_change_file_not_writable">O arquivo de música está bloqueado ou é somente leitura no servidor.</string>
     <string name="cover_change_album_too_large">Este álbum tem músicas demais para alterar a capa aqui. Altere a capa de uma música.</string>
     <string name="cover_change_album_not_found">O álbum não foi encontrado no servidor. Sincronize e tente novamente.</string>

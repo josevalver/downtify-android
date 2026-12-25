@@ -47,6 +47,7 @@ sealed interface CoverEditResult {
     data class Ok(val newRevision: Long? = null) : CoverEditResult
     data object AdminRequired : CoverEditResult
     data object Unsupported : CoverEditResult
+    data object WebSessionExpired : CoverEditResult
     data class Failed(val message: String, val status: Int? = null, val code: String? = null) : CoverEditResult
 }
 
@@ -284,17 +285,8 @@ class CoverEditRepository @Inject constructor(
     /** Uploads a custom image as an artist photo. */
     suspend fun uploadArtistPhoto(artist: Artist, imageBytes: ByteArray, contentType: String): CoverEditResult {
         val body = imageBytes.toRequestBody(contentType.toMediaType())
-        return if (webStore.current != null) {
-            webSessionWrite { api ->
-                val response = api.uploadArtistArt(artist.name, "photo", "upload", body)
-                if (response.isSuccessful) {
-                    CoverEditResult.Ok()
-                } else {
-                    mapWebError(response)
-                }
-            }
-        } else {
-            deviceWrite { api ->
+        return when {
+            forkSupported.value == true -> deviceWrite { api ->
                 val response = api.updateArtistPhoto(artist.name, body)
                 if (!response.ok) {
                     CoverEditResult.Failed(
@@ -305,21 +297,23 @@ class CoverEditRepository @Inject constructor(
                     CoverEditResult.Ok(response.photoVersion)
                 }
             }
+
+            webStore.current != null -> webSessionWrite { api ->
+                val response = api.uploadArtistArt(artist.name, "photo", "upload", body)
+                if (response.isSuccessful) {
+                    CoverEditResult.Ok()
+                } else {
+                    mapWebError(response)
+                }
+            }
+
+            else -> CoverEditResult.WebSessionExpired
         }
     }
 
     /** Removes an artist photo. */
-    suspend fun removeArtistPhoto(artist: Artist): CoverEditResult = if (webStore.current != null) {
-        webSessionWrite { api ->
-            val response = api.removeArtistArt(artist.name, "photo")
-            if (response.isSuccessful) {
-                CoverEditResult.Ok()
-            } else {
-                mapWebError(response)
-            }
-        }
-    } else {
-        deviceWrite { api ->
+    suspend fun removeArtistPhoto(artist: Artist): CoverEditResult = when {
+        forkSupported.value == true -> deviceWrite { api ->
             val response = api.removeArtistPhoto(artist.name)
             if (!response.ok) {
                 CoverEditResult.Failed(
@@ -330,6 +324,17 @@ class CoverEditRepository @Inject constructor(
                 CoverEditResult.Ok()
             }
         }
+
+        webStore.current != null -> webSessionWrite { api ->
+            val response = api.removeArtistArt(artist.name, "photo")
+            if (response.isSuccessful) {
+                CoverEditResult.Ok()
+            } else {
+                mapWebError(response)
+            }
+        }
+
+        else -> CoverEditResult.WebSessionExpired
     }
 
     /** Bumps the local cover revision for [track] so versioned URLs refresh. */
@@ -394,7 +399,13 @@ class CoverEditRepository @Inject constructor(
             block(apis.createArtistPhotoSession(session.baseUrl))
         } catch (e: HttpException) {
             when (e.code()) {
-                401, 403 -> CoverEditResult.AdminRequired
+                401, 403 -> {
+                    // The stored browser session is missing or expired: forget it so the UI asks
+                    // to sign in again, then retry on the stock path.
+                    webStore.clear()
+                    CoverEditResult.WebSessionExpired
+                }
+
                 else -> mapHttpError(e)
             }
         } catch (e: IOException) {
@@ -414,6 +425,12 @@ class CoverEditRepository @Inject constructor(
         val code = parseErrorCode(e)
         Log.w(TAG, "Cover write failed: HTTP $status (code ${code ?: "unknown"})")
         return when (status) {
+            401 -> CoverEditResult.Failed(
+                "Sign in to the server again",
+                status = status,
+                code = code ?: "unauthorized",
+            )
+
             403 -> {
                 if (code == "admin_required") {
                     CoverEditResult.AdminRequired
@@ -454,11 +471,20 @@ class CoverEditRepository @Inject constructor(
         val status = response.code()
         val code = parseErrorCode(response)
         Log.w(TAG, "Artist photo write failed: HTTP $status (code ${code ?: "unknown"})")
-        return CoverEditResult.Failed(
-            "HTTP $status",
-            status = status,
-            code = code,
-        )
+        return when (status) {
+            401, 403 -> {
+                // The stored browser session is missing or expired: forget it so the UI asks
+                // to sign in again, then retry on the stock path.
+                webStore.clear()
+                CoverEditResult.WebSessionExpired
+            }
+
+            else -> CoverEditResult.Failed(
+                "HTTP $status",
+                status = status,
+                code = code,
+            )
+        }
     }
 
     private fun CoverCandidatesDto.toResult(): CoverCandidatesResult =

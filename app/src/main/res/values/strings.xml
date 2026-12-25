@@ -713,6 +713,7 @@
     <string name="cover_change_not_image">That file isn\'t an image.</string>
     <string name="cover_change_failed_with_code">Couldn\'t update the cover (HTTP %1$d, code %2$s).</string>
     <string name="cover_change_failed_photo_with_code">Couldn\'t update the artist photo (HTTP %1$d, code %2$s).</string>
+    <string name="cover_change_unauthorized">Couldn\'t change the artwork. Sign in to the server again.</string>
     <string name="cover_change_file_not_writable">The music file is locked or read-only on the server.</string>
     <string name="cover_change_album_too_large">This album has too many songs to change its cover here. Change one song\'s cover instead.</string>
     <string name="cover_change_album_not_found">This album wasn\'t found on the server. Sync and try again.</string>
