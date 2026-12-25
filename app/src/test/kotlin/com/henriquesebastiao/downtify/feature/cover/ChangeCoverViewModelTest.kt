@@ -1,0 +1,174 @@
+package com.henriquesebastiao.downtify.feature.cover
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import app.cash.turbine.test
+import com.henriquesebastiao.downtify.R
+import com.henriquesebastiao.downtify.core.data.library.CoverCandidate
+import com.henriquesebastiao.downtify.core.data.library.CoverCandidatesResult
+import com.henriquesebastiao.downtify.core.data.library.CoverEditRepository
+import com.henriquesebastiao.downtify.core.data.library.CoverEditResult
+import com.henriquesebastiao.downtify.core.data.podcasts.PodcastSubscriptionRepository
+import com.henriquesebastiao.downtify.core.model.Album
+import com.henriquesebastiao.downtify.core.model.Artist
+import com.henriquesebastiao.downtify.core.model.Track
+import com.henriquesebastiao.downtify.core.network.ImageDownloadResult
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class ChangeCoverViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+    private val repository = mockk<CoverEditRepository>()
+    private val subscriptions = mockk<PodcastSubscriptionRepository>()
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        every { repository.isForkSupported } returns MutableStateFlow(null)
+        every { repository.hasWebSession } returns false
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `upload dispatches to repository and hides on success`() = runTest(dispatcher) {
+        val track = track()
+        coEvery { repository.probe(any()) } returns Unit
+        coEvery { repository.trackCoverCandidates(any()) } returns CoverCandidatesResult.Ok(emptyList())
+        coEvery { repository.updateTrackCover(any(), any(), any()) } returns CoverEditResult.Ok()
+        coEvery { repository.bumpTrackRevision(any()) } returns Unit
+
+        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        model.open(CoverEditTarget.Track(track))
+        advanceUntilIdle()
+
+        model.upload(byteArrayOf(1), "image/jpeg")
+        advanceUntilIdle()
+
+        coVerify { repository.updateTrackCover(track, byteArrayOf(1), "image/jpeg") }
+        assertEquals(ChangeCoverUiState.Hidden, model.uiState.value)
+    }
+
+    @Test
+    fun `apply downloads candidate on IO and hides on success`() = runTest(dispatcher) {
+        val track = track()
+        val candidate = CoverCandidate("spotify", "https://x/cover.jpg", 300, 300)
+        coEvery { repository.probe(any()) } returns Unit
+        coEvery { repository.trackCoverCandidates(any()) } returns CoverCandidatesResult.Ok(listOf(candidate))
+        coEvery { repository.downloadImageBytes("https://x/cover.jpg") } returns
+            ImageDownloadResult.Ok(byteArrayOf(1, 2, 3), "image/jpeg")
+        coEvery { repository.updateTrackCover(any(), any(), any()) } returns CoverEditResult.Ok()
+        coEvery { repository.bumpTrackRevision(any()) } returns Unit
+
+        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        model.open(CoverEditTarget.Track(track))
+        advanceUntilIdle()
+        model.selectCandidate(candidate)
+        model.apply()
+        advanceUntilIdle()
+
+        coVerify { repository.downloadImageBytes("https://x/cover.jpg") }
+        coVerify { repository.updateTrackCover(track, byteArrayOf(1, 2, 3), "image/jpeg") }
+        assertEquals(ChangeCoverUiState.Hidden, model.uiState.value)
+    }
+
+    @Test
+    fun `apply with unsupported candidate shows translated error`() = runTest(dispatcher) {
+        val track = track()
+        val candidate = CoverCandidate("spotify", "https://x/file.txt", null, null)
+        coEvery { repository.probe(any()) } returns Unit
+        coEvery { repository.trackCoverCandidates(any()) } returns CoverCandidatesResult.Ok(listOf(candidate))
+        coEvery { repository.downloadImageBytes("https://x/file.txt") } returns
+            ImageDownloadResult.UnsupportedFormat("text/plain")
+
+        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        model.open(CoverEditTarget.Track(track))
+        advanceUntilIdle()
+        model.selectCandidate(candidate)
+        model.apply()
+        advanceUntilIdle()
+
+        val state = model.uiState.value as? ChangeCoverUiState.Ready
+        assertTrue(state != null)
+        assertEquals(
+            context.getString(R.string.cover_change_candidate_unsupported),
+            state?.serverMessage,
+        )
+    }
+
+    @Test
+    fun `failed track cover shows status and code`() = runTest(dispatcher) {
+        val track = track()
+        coEvery { repository.probe(any()) } returns Unit
+        coEvery { repository.trackCoverCandidates(any()) } returns CoverCandidatesResult.Ok(emptyList())
+        coEvery { repository.updateTrackCover(any(), any(), any()) } returns
+            CoverEditResult.Failed("HTTP 404", status = 404, code = "not_found")
+
+        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        model.open(CoverEditTarget.Track(track))
+        advanceUntilIdle()
+        model.upload(byteArrayOf(), "image/jpeg")
+        advanceUntilIdle()
+
+        val state = model.uiState.value as? ChangeCoverUiState.Ready
+        assertEquals(
+            context.getString(R.string.cover_change_failed_with_code, 404, "not_found"),
+            state?.serverMessage,
+        )
+    }
+
+    @Test
+    fun `state flow emits initial hidden`() = runTest(dispatcher) {
+        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        model.uiState.test {
+            assertEquals(ChangeCoverUiState.Hidden, awaitItem())
+        }
+    }
+
+    private fun track() = Track(
+        id = "t1",
+        file = "t1.flac",
+        title = "Song",
+        artist = "Artist",
+        artists = listOf("Artist"),
+        album = "Album",
+        albumArtist = "Artist",
+        albumId = "alb-1",
+        artistId = "art-1",
+        trackNumber = 1,
+        year = "2024",
+        duration = 200.0,
+        codec = "flac",
+        bitrate = 900_000,
+        sampleRate = 44_100,
+        channels = 2,
+        size = 1_000,
+        added = 1,
+        hasCover = true,
+        playlists = emptyList(),
+    )
+}

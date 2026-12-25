@@ -35,6 +35,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -42,6 +43,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -193,6 +195,7 @@ class ArtistViewModel @Inject constructor(
         val nowPlaying: NowPlayingRef,
         val discover: ArtistDiscoverState,
         val photoUrl: String? = null,
+        val libraryRevision: Long = 0,
     )
 
     private data class ArtistRemoteState(
@@ -210,16 +213,27 @@ class ArtistViewModel @Inject constructor(
         val merging: Boolean,
     )
 
-    private val libraryLikedPlayed = combine(
+    private data class LibraryInputs(
+        val snapshot: LibrarySnapshot?,
+        val likedAndPlayed: ArtistLikedAndPlayed,
+        val revision: Long,
+    )
+
+    private val libraryInputs = combine(
         library.library,
         library.likedIds,
         library.plays,
         library.lovedArtistIds,
-    ) { snapshot, liked, plays, loved ->
-        snapshot to ArtistLikedAndPlayed(
-            likedIds = liked.toSet(),
-            plays = plays,
-            lovedIds = loved.toSet(),
+        library.successfulSync,
+    ) { snapshot, liked, plays, loved, revision ->
+        LibraryInputs(
+            snapshot,
+            ArtistLikedAndPlayed(
+                likedIds = liked.toSet(),
+                plays = plays,
+                lovedIds = loved.toSet(),
+            ),
+            revision,
         )
     }
 
@@ -234,17 +248,18 @@ class ArtistViewModel @Inject constructor(
     }
 
     private val localState = combine(
-        libraryLikedPlayed,
+        libraryInputs,
         player.nowPlaying,
         discoverState,
         artistPhotoUrl,
     ) { library, playing, discover, photo ->
         ArtistLocalState(
-            snapshot = library.first,
-            likedAndPlayed = library.second,
+            snapshot = library.snapshot,
+            likedAndPlayed = library.likedAndPlayed,
             nowPlaying = playing,
             discover = discover,
             photoUrl = photo,
+            libraryRevision = library.revision,
         )
     }
 
@@ -268,7 +283,7 @@ class ArtistViewModel @Inject constructor(
         val allSongs = inAlbums + loose
         val libraryOnly = remote.serverInfo?.libraryOnly == true
         val fold = local.snapshot?.artistFold ?: ArtistFold.Empty
-        val variants = if (merge.isAdmin) mergeVariants(local.snapshot) else emptyList()
+        val variants = if (merge.isAdmin) mergeVariants(local.snapshot, local.libraryRevision) else emptyList()
         ArtistUiState(
             loading = local.snapshot == null,
             artist = artist,
@@ -306,7 +321,9 @@ class ArtistViewModel @Inject constructor(
             mergeMessage = merge.message,
             artistPhotoUrl = local.photoUrl,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ArtistUiState())
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ArtistUiState())
 
     private fun mapDiscover(
         state: ArtistDiscoverState,
@@ -425,17 +442,23 @@ class ArtistViewModel @Inject constructor(
         }
     }
 
-    private fun mergeVariants(snapshot: LibrarySnapshot?): List<MergeVariant> {
+    private var cachedVariantsRevision = -1L
+    private var cachedVariants: List<MergeVariant> = emptyList()
+
+    private fun mergeVariants(snapshot: LibrarySnapshot?, revision: Long): List<MergeVariant> {
+        if (cachedVariantsRevision == revision) return cachedVariants
         val s = snapshot ?: return emptyList()
         val fold = s.artistFold
         val canonicalId = fold.canonicalId(artistId)
-        return fold.aliasesOf(canonicalId).mapNotNull { aliasId ->
+        cachedVariants = fold.aliasesOf(canonicalId).mapNotNull { aliasId ->
             val name = fold.aliasName(aliasId)
             if (name.isEmpty()) return@mapNotNull null
             val count = s.tracks.count { it.albumArtist == name }
             if (count == 0) return@mapNotNull null
             MergeVariant(aliasId, name, count)
         }.sortedBy { it.aliasName }
+        cachedVariantsRevision = revision
+        return cachedVariants
     }
 
     class DiscoverActions(

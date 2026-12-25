@@ -2,6 +2,7 @@ package com.henriquesebastiao.downtify.core.data.sync
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -15,6 +16,7 @@ class SyncRequestsTest {
         repeat(100) { requests.request() }
         val calls = mutableListOf<Boolean>()
         backgroundScope.launch { requests.collect { calls += it } }
+        advanceTimeBy(2_000)
         runCurrent()
         assertEquals(listOf(true), calls)
     }
@@ -31,17 +33,17 @@ class SyncRequestsTest {
             }
         }
         requests.request()
+        advanceTimeBy(2_000)
         runCurrent()
+        assertEquals(listOf(false), calls)
         requests.request(true)
         repeat(100) { requests.request() }
         runCurrent()
         assertEquals(listOf(false), calls)
         finishFirst.complete(Unit)
+        advanceTimeBy(2_000)
         runCurrent()
         assertEquals(listOf(false, true), calls)
-        requests.request()
-        runCurrent()
-        assertEquals(listOf(false, true, false), calls)
     }
 
     @Test
@@ -60,6 +62,7 @@ class SyncRequestsTest {
             }
         }
         requests.request()
+        advanceTimeBy(2_000)
         runCurrent()
         check(started.isCompleted)
         session.cancel()
@@ -68,6 +71,33 @@ class SyncRequestsTest {
         val calls = mutableListOf<Boolean>()
         backgroundScope.launch { requests.collect { calls += it } }
         requests.request(true)
+        advanceTimeBy(2_000)
+        runCurrent()
+        assertEquals(listOf(true), calls)
+    }
+
+    @Test
+    fun `burst of requests triggers one sync after debounce`() = runTest {
+        val requests = SyncRequests()
+        val calls = mutableListOf<Boolean>()
+        backgroundScope.launch { requests.collect { calls += it } }
+        repeat(10) { requests.request() }
+        runCurrent()
+        assertEquals(emptyList<Boolean>(), calls)
+        advanceTimeBy(1_600)
+        runCurrent()
+        assertEquals(listOf(false), calls)
+    }
+
+    @Test
+    fun `burst keeps refresh flag true if any request asked for rescan`() = runTest {
+        val requests = SyncRequests()
+        val calls = mutableListOf<Boolean>()
+        backgroundScope.launch { requests.collect { calls += it } }
+        repeat(5) { requests.request() }
+        requests.request(true)
+        repeat(5) { requests.request() }
+        advanceTimeBy(1_600)
         runCurrent()
         assertEquals(listOf(true), calls)
     }

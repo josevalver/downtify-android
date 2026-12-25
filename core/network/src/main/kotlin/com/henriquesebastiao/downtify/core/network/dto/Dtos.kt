@@ -255,7 +255,19 @@ data class AlbumCoverUpdateResponseDto(
 )
 
 @Serializable
-data class AlbumCoverUpdateFailureDto(val id: String = "", val error: String = "")
+data class AlbumCoverUpdateFailureDto(
+    val id: String = "",
+    val error: String = "",
+    val status: Int = 0,
+    val code: String = "",
+)
+
+/** Generic error envelope returned by several server routes. */
+@Serializable
+data class ErrorResponseDto(val detail: ErrorDetailDto? = null)
+
+@Serializable
+data class ErrorDetailDto(val code: String = "", val message: String = "")
 
 @Serializable
 data class ArtistPhotoDto(

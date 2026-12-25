@@ -42,6 +42,9 @@ interface TrackDao {
 
     @Query("UPDATE tracks SET coverRevision = coverRevision + 1 WHERE id = :trackId")
     suspend fun bumpCoverRevision(trackId: String)
+
+    @Query("UPDATE tracks SET coverRevision = coverRevision + 1 WHERE id IN (:trackIds)")
+    suspend fun bumpCoverRevisions(trackIds: List<String>)
 }
 
 @Dao

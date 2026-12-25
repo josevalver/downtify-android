@@ -1,6 +1,8 @@
 package com.henriquesebastiao.downtify.feature.cover
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -64,9 +66,13 @@ import com.henriquesebastiao.downtify.core.designsystem.theme.Spacing
 import com.henriquesebastiao.downtify.core.model.Album
 import com.henriquesebastiao.downtify.core.model.Artist
 import com.henriquesebastiao.downtify.core.model.Track
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.max
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** What the user is editing in the cover picker. */
 sealed interface CoverEditTarget {
@@ -112,6 +118,10 @@ fun ChangeCoverHost(content: @Composable () -> Unit) {
                 model.dismiss()
             },
         )
+    }
+
+    LaunchedEffect(state) {
+        if (state is ChangeCoverUiState.Hidden) request = null
     }
 
     if (state is ChangeCoverUiState.WebSignIn) {
@@ -411,53 +421,45 @@ private sealed interface UploadBytes {
 }
 
 @Suppress("SwallowedException")
-private fun readUploadBytes(context: Context, uri: Uri): UploadBytes = try {
-    readUploadBytesOrThrow(context, uri)
-} catch (_: IOException) {
-    UploadBytes.Error(context.getString(R.string.cover_change_not_image))
-}
-
-private fun readUploadBytesOrThrow(context: Context, uri: Uri): UploadBytes {
-    val stream = context.contentResolver.openInputStream(uri)
-        ?: return UploadBytes.Error(context.getString(R.string.cover_change_not_image))
-    return stream.use {
-        val bytes = it.readBytes()
-        when {
-            bytes.size > MAX_IMAGE_BYTES -> UploadBytes.TooLarge
-
-            else -> {
-                val type = context.contentResolver.getType(uri) ?: guessContentType(bytes)
-                if (type.startsWith("image/")) {
-                    UploadBytes.Ok(bytes, type)
-                } else {
-                    UploadBytes.Error(context.getString(R.string.cover_change_not_image))
-                }
-            }
-        }
+private suspend fun readUploadBytes(context: Context, uri: Uri): UploadBytes = withContext(Dispatchers.IO) {
+    try {
+        readUploadBytesOrThrow(context, uri)
+    } catch (_: IOException) {
+        UploadBytes.Error(context.getString(R.string.cover_change_not_image))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        UploadBytes.Error(context.getString(R.string.cover_change_not_image))
     }
 }
 
-private fun guessContentType(bytes: ByteArray): String = when {
-    bytes.size >= 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() -> "image/jpeg"
+private suspend fun readUploadBytesOrThrow(context: Context, uri: Uri): UploadBytes = withContext(Dispatchers.IO) {
+    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+        ?: return@withContext UploadBytes.Error(context.getString(R.string.cover_change_not_image))
+    if (bytes.size > MAX_IMAGE_BYTES) return@withContext UploadBytes.TooLarge
 
-    bytes.size >= 8 && bytes.copyOf(8)
-        .contentEquals(
-            byteArrayOf(
-                0x89.toByte(),
-                0x50.toByte(),
-                0x4E.toByte(),
-                0x47.toByte(),
-                0x0D.toByte(),
-                0x0A.toByte(),
-                0x1A.toByte(),
-                0x0A.toByte(),
-            ),
-        ) -> "image/png"
+    val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        ?: return@withContext UploadBytes.Error(context.getString(R.string.cover_change_not_image))
 
-    bytes.size >= 4 &&
-        bytes.copyOf(
-            4,
-        ).contentEquals(byteArrayOf(0x52.toByte(), 0x49.toByte(), 0x46.toByte(), 0x46.toByte())) -> "image/webp"
+    val scaled = scaleForUpload(bitmap)
+    val output = ByteArrayOutputStream()
+    scaled.compress(Bitmap.CompressFormat.JPEG, UPLOAD_QUALITY, output)
+    if (scaled != bitmap) scaled.recycle()
+    bitmap.recycle()
 
-    else -> "image/jpeg"
+    val jpegBytes = output.toByteArray()
+    if (jpegBytes.size > MAX_IMAGE_BYTES) return@withContext UploadBytes.TooLarge
+    UploadBytes.Ok(jpegBytes, "image/jpeg")
 }
+
+private fun scaleForUpload(bitmap: Bitmap): Bitmap {
+    val maxDimension = max(bitmap.width, bitmap.height)
+    if (maxDimension <= MAX_UPLOAD_DIMENSION) return bitmap
+    val scale = MAX_UPLOAD_DIMENSION.toFloat() / maxDimension
+    val newWidth = (bitmap.width * scale).toInt()
+    val newHeight = (bitmap.height * scale).toInt()
+    return Bitmap.createScaledBitmap(bitmap, newWidth, newHeight, true)
+}
+
+private const val MAX_UPLOAD_DIMENSION = 2048
+private const val UPLOAD_QUALITY = 90

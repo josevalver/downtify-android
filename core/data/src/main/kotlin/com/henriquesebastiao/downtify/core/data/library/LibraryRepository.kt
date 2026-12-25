@@ -227,6 +227,11 @@ class LibraryRepository @Inject constructor(
     /** Bumps the local cover revision for [trackId] so versioned URLs refresh immediately. */
     suspend fun bumpCoverRevision(trackId: String) = db.tracks().bumpCoverRevision(trackId)
 
+    /** Bumps every track in [trackIds] inside a single transaction. */
+    suspend fun bumpCoverRevisions(trackIds: List<String>) = db.withTransaction {
+        db.tracks().bumpCoverRevisions(trackIds)
+    }
+
     private suspend fun refreshPlaylists(api: DowntifyApi) {
         val remote = api.playlists()
         db.withTransaction {

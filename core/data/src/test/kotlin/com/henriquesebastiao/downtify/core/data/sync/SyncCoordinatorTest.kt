@@ -43,6 +43,7 @@ class SyncCoordinatorTest {
         }
         val coordinator = SyncCoordinator(server, library, listens, settings, live, queue, podcasts, backgroundScope)
         backgroundScope.launch { coordinator.whilePaired(session) }
+        advanceTimeBy(1_600)
         runCurrent()
         coVerify(exactly = 1) { library.sync(false) }
         coVerify(exactly = 0) { library.sync(true) }
@@ -58,6 +59,7 @@ class SyncCoordinatorTest {
         }
         val coordinator = SyncCoordinator(server, library, listens, settings, live, queue, podcasts, backgroundScope)
         backgroundScope.launch { coordinator.whilePaired(session) }
+        advanceTimeBy(1_600)
         runCurrent()
         verify(exactly = 1) { podcasts.signalRefresh() }
     }
@@ -75,6 +77,7 @@ class SyncCoordinatorTest {
         }
         val coordinator = SyncCoordinator(server, library, listens, settings, live, queue, podcasts, backgroundScope)
         backgroundScope.launch { coordinator.whilePaired(session) }
+        advanceTimeBy(1_600)
         runCurrent()
         coVerify(exactly = 1) { library.sync(false) }
         advanceTimeBy(2_000)
@@ -98,6 +101,7 @@ class SyncCoordinatorTest {
         }
         val coordinator = SyncCoordinator(server, library, listens, settings, live, queue, podcasts, backgroundScope)
         backgroundScope.launch { coordinator.whilePaired(session) }
+        advanceTimeBy(1_600)
         runCurrent()
         coVerify(exactly = 1) { library.sync(false) }
         advanceTimeBy(2_000)
@@ -113,10 +117,26 @@ class SyncCoordinatorTest {
         every { live.events(any(), any()) } returns flow { awaitCancellation() }
         val coordinator = SyncCoordinator(server, library, listens, settings, live, queue, podcasts, backgroundScope)
         val job = backgroundScope.launch { coordinator.whilePaired(session) }
+        advanceTimeBy(1_600)
         runCurrent()
         job.cancel()
         runCurrent()
         coVerify(exactly = 1) { library.sync(false) }
         coVerify(exactly = 0) { server.markUnreachable() }
+    }
+
+    @Test
+    fun `burst of library_changed events triggers one sync after debounce`() = runTest {
+        coEvery { server.refresh() } returns ConnectionState.Connected
+        coEvery { library.sync(any()) } returns true
+        every { live.events(any(), any()) } returns flow {
+            repeat(10) { emit(LiveEvent.LibraryChanged) }
+            awaitCancellation()
+        }
+        val coordinator = SyncCoordinator(server, library, listens, settings, live, queue, podcasts, backgroundScope)
+        backgroundScope.launch { coordinator.whilePaired(session) }
+        advanceTimeBy(1_600)
+        runCurrent()
+        coVerify(exactly = 1) { library.sync(false) }
     }
 }

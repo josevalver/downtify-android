@@ -1,7 +1,9 @@
 package com.henriquesebastiao.downtify.feature.cover
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.henriquesebastiao.downtify.R
 import com.henriquesebastiao.downtify.core.data.library.CoverCandidate
 import com.henriquesebastiao.downtify.core.data.library.CoverCandidatesResult
 import com.henriquesebastiao.downtify.core.data.library.CoverEditRepository
@@ -11,7 +13,9 @@ import com.henriquesebastiao.downtify.core.data.podcasts.SignInResult
 import com.henriquesebastiao.downtify.core.model.Album
 import com.henriquesebastiao.downtify.core.model.Artist
 import com.henriquesebastiao.downtify.core.model.Track
+import com.henriquesebastiao.downtify.core.network.ImageDownloadResult
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,6 +55,7 @@ sealed interface SignInError {
 class ChangeCoverViewModel @Inject constructor(
     private val repository: CoverEditRepository,
     private val subscriptions: PodcastSubscriptionRepository,
+    @ApplicationContext private val context: Context,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<ChangeCoverUiState>(ChangeCoverUiState.Hidden)
     val uiState: StateFlow<ChangeCoverUiState> = _uiState.asStateFlow()
@@ -147,21 +152,51 @@ class ChangeCoverViewModel @Inject constructor(
         }
     }
 
-    private suspend fun applyCandidateToTrack(track: Track, candidate: CoverCandidate): CoverEditResult {
-        val bytes = downloadImageBytes(candidate.url)
-        if (bytes == null) return CoverEditResult.Failed("Could not download the image")
-        val result = repository.updateTrackCover(track, bytes, guessContentType(bytes))
-        if (result is CoverEditResult.Ok) repository.bumpTrackRevision(track)
-        return result
-    }
+    private suspend fun applyCandidateToTrack(track: Track, candidate: CoverCandidate): CoverEditResult =
+        when (val download = repository.downloadImageBytes(candidate.url)) {
+            is ImageDownloadResult.Ok -> {
+                val result = repository.updateTrackCover(track, download.bytes, download.contentType)
+                if (result is CoverEditResult.Ok) repository.bumpTrackRevision(track)
+                result
+            }
 
-    private suspend fun applyCandidateToAlbum(album: Album, candidate: CoverCandidate): CoverEditResult {
-        val bytes = downloadImageBytes(candidate.url)
-        if (bytes == null) return CoverEditResult.Failed("Could not download the image")
-        val result = repository.updateAlbumCover(album, bytes, guessContentType(bytes))
-        if (result is CoverEditResult.Ok) repository.bumpAlbumRevisions(album)
-        return result
-    }
+            is ImageDownloadResult.TooLarge -> CoverEditResult.Failed(
+                context.getString(R.string.cover_change_file_too_large),
+                status = 413,
+                code = "image_too_large",
+            )
+
+            is ImageDownloadResult.UnsupportedFormat -> CoverEditResult.Failed(
+                context.getString(R.string.cover_change_candidate_unsupported),
+                status = 415,
+                code = "unsupported_format",
+            )
+
+            is ImageDownloadResult.Failed -> CoverEditResult.Failed(download.message)
+        }
+
+    private suspend fun applyCandidateToAlbum(album: Album, candidate: CoverCandidate): CoverEditResult =
+        when (val download = repository.downloadImageBytes(candidate.url)) {
+            is ImageDownloadResult.Ok -> {
+                val result = repository.updateAlbumCover(album, download.bytes, download.contentType)
+                if (result is CoverEditResult.Ok) repository.bumpAlbumRevisions(album)
+                result
+            }
+
+            is ImageDownloadResult.TooLarge -> CoverEditResult.Failed(
+                context.getString(R.string.cover_change_file_too_large),
+                status = 413,
+                code = "image_too_large",
+            )
+
+            is ImageDownloadResult.UnsupportedFormat -> CoverEditResult.Failed(
+                context.getString(R.string.cover_change_candidate_unsupported),
+                status = 415,
+                code = "unsupported_format",
+            )
+
+            is ImageDownloadResult.Failed -> CoverEditResult.Failed(download.message)
+        }
 
     private suspend fun applyCandidateToArtist(artist: Artist, candidate: CoverCandidate?): CoverEditResult {
         if (candidate == null) return CoverEditResult.Failed("No image selected")
@@ -217,7 +252,7 @@ class ChangeCoverViewModel @Inject constructor(
 
             is CoverCandidatesResult.Failed -> ChangeCoverUiState.Ready(
                 candidates = emptyList(),
-                serverMessage = "Could not load suggestions",
+                serverMessage = context.getString(R.string.cover_change_candidates_failed),
             )
         }
     }
@@ -237,42 +272,39 @@ class ChangeCoverViewModel @Inject constructor(
             is CoverEditResult.Failed -> {
                 _uiState.value = ChangeCoverUiState.Ready(
                     candidates = (_uiState.value as? ChangeCoverUiState.Ready)?.candidates ?: emptyList(),
-                    serverMessage = result.message,
+                    serverMessage = failedMessage(result, target),
                 )
             }
         }
     }
 
-    @Suppress("SwallowedException", "TooGenericExceptionCaught")
-    private fun downloadImageBytes(url: String): ByteArray? = try {
-        java.net.URL(url).openStream().use { it.readBytes() }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        null
-    }
+    private fun failedMessage(result: CoverEditResult.Failed, target: CoverEditTarget): String = when {
+        result.status == 400 && result.code == "album_too_large" ->
+            context.getString(R.string.cover_change_album_too_large)
 
-    private fun guessContentType(bytes: ByteArray): String = when {
-        bytes.size >= 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() -> "image/jpeg"
+        result.status == 400 && (result.code == "album_not_found" || result.code == "not_found") &&
+            target is CoverEditTarget.Album ->
+            context.getString(R.string.cover_change_album_not_found)
 
-        bytes.size >= 8 && bytes.copyOf(8).contentEquals(
-            byteArrayOf(
-                0x89.toByte(),
-                0x50.toByte(),
-                0x4E.toByte(),
-                0x47.toByte(),
-                0x0D.toByte(),
-                0x0A.toByte(),
-                0x1A.toByte(),
-                0x0A.toByte(),
-            ),
-        ) -> "image/png"
+        result.status == 409 || result.code == "file_not_writable" ->
+            context.getString(R.string.cover_change_file_not_writable)
 
-        bytes.size >= 4 &&
-            bytes.copyOf(
-                4,
-            ).contentEquals(byteArrayOf(0x52.toByte(), 0x49.toByte(), 0x46.toByte(), 0x46.toByte())) -> "image/webp"
+        result.status == 413 || result.code == "image_too_large" ->
+            context.getString(R.string.cover_change_file_too_large)
 
-        else -> "image/jpeg"
+        result.status == 415 || result.status == 422 || result.code == "unsupported_format" ->
+            context.getString(R.string.cover_change_candidate_unsupported)
+
+        result.status != null -> context.getString(
+            if (target is CoverEditTarget.Artist) {
+                R.string.cover_change_failed_photo_with_code
+            } else {
+                R.string.cover_change_failed_with_code
+            },
+            result.status,
+            result.code ?: "unknown",
+        )
+
+        else -> result.message
     }
 }

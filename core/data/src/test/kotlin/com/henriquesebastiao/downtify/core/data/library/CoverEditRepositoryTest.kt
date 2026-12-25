@@ -1,13 +1,21 @@
 package com.henriquesebastiao.downtify.core.data.library
 
+import com.henriquesebastiao.downtify.core.model.Album
 import com.henriquesebastiao.downtify.core.model.Track
 import com.henriquesebastiao.downtify.core.network.ApiFactory
+import com.henriquesebastiao.downtify.core.network.ArtistPhotoSessionApi
 import com.henriquesebastiao.downtify.core.network.DowntifyApi
+import com.henriquesebastiao.downtify.core.network.ImageDownloadResult
+import com.henriquesebastiao.downtify.core.network.ImageDownloader
 import com.henriquesebastiao.downtify.core.network.WebApi
+import com.henriquesebastiao.downtify.core.network.dto.AlbumCoverUpdateFailureDto
+import com.henriquesebastiao.downtify.core.network.dto.AlbumCoverUpdateResponseDto
+import com.henriquesebastiao.downtify.core.network.dto.CoverUpdateResponseDto
 import com.henriquesebastiao.downtify.core.network.session.Session
 import com.henriquesebastiao.downtify.core.network.session.SessionStore
 import com.henriquesebastiao.downtify.core.network.session.WebSessionSource
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import java.io.IOException
@@ -45,7 +53,25 @@ class CoverEditRepositoryTest {
         playlists = emptyList(),
     )
 
-    private fun newRepository(api: DowntifyApi = mockk(), webApi: WebApi = mockk()): CoverEditRepository {
+    private fun album(trackCount: Int): Album {
+        val tracks = (1..trackCount).map { track("t$it") }
+        return Album(
+            id = "alb-1",
+            title = "Album",
+            artist = "Artist",
+            artistId = "art-1",
+            year = "2024",
+            tracks = tracks,
+            added = 1,
+        )
+    }
+
+    private fun newRepository(
+        api: DowntifyApi = mockk(),
+        webApi: WebApi = mockk(),
+        sessionApi: ArtistPhotoSessionApi = mockk(),
+        downloader: ImageDownloader = mockk(),
+    ): CoverEditRepository {
         val library = mockk<LibraryRepository>()
         every { library.library } returns MutableStateFlow(LibrarySnapshot(emptyList()))
         val sessions = mockk<SessionStore>()
@@ -60,9 +86,10 @@ class CoverEditRepositoryTest {
         val apis = mockk<ApiFactory>()
         every { apis.create(any()) } returns api
         every { apis.createWeb(any()) } returns webApi
+        every { apis.createArtistPhotoSession(any()) } returns sessionApi
         val webStore = mockk<WebSessionSource>()
         every { webStore.current } returns null
-        return CoverEditRepository(sessions, webStore, apis, library)
+        return CoverEditRepository(sessions, webStore, apis, library, downloader)
     }
 
     @Test
@@ -100,6 +127,45 @@ class CoverEditRepositoryTest {
     }
 
     @Test
+    fun `404 on write route maps to Failed with status and code`() = runTest {
+        val api = mockk<DowntifyApi>()
+        coEvery { api.updateTrackCover(any(), any()) } throws HttpException(
+            Response.error<Any>(404, """{"detail":{"code":"not_found"}}""".toResponseBody()),
+        )
+        val repo = newRepository(api = api)
+        val result = repo.updateTrackCover(track(), byteArrayOf(), "image/jpeg")
+        assertTrue(result is CoverEditResult.Failed)
+        val failed = result as CoverEditResult.Failed
+        assertEquals(404, failed.status)
+        assertEquals("not_found", failed.code)
+    }
+
+    @Test
+    fun `404 on candidate route still maps to Unsupported`() = runTest {
+        val api = mockk<DowntifyApi>()
+        coEvery { api.trackCoverCandidates("t1", any()) } throws HttpException(
+            Response.error<Any>(404, "".toResponseBody()),
+        )
+        val repo = newRepository(api = api)
+        val result = repo.trackCoverCandidates(track())
+        assertEquals(CoverCandidatesResult.Unsupported, result)
+    }
+
+    @Test
+    fun `409 file_not_writable maps to readable message`() = runTest {
+        val api = mockk<DowntifyApi>()
+        coEvery { api.updateTrackCover(any(), any()) } throws HttpException(
+            Response.error<Any>(409, """{"detail":{"code":"file_not_writable"}}""".toResponseBody()),
+        )
+        val repo = newRepository(api = api)
+        val result = repo.updateTrackCover(track(), byteArrayOf(), "image/jpeg")
+        assertTrue(result is CoverEditResult.Failed)
+        val failed = result as CoverEditResult.Failed
+        assertEquals(409, failed.status)
+        assertEquals("file_not_writable", failed.code)
+    }
+
+    @Test
     fun `413 maps to image too large message`() = runTest {
         val api = mockk<DowntifyApi>()
         coEvery { api.updateTrackCover(any(), any()) } throws HttpException(
@@ -108,7 +174,81 @@ class CoverEditRepositoryTest {
         val repo = newRepository(api = api)
         val result = repo.updateTrackCover(track(), byteArrayOf(), "image/jpeg")
         assertTrue(result is CoverEditResult.Failed)
-        assertEquals("Image too large", (result as CoverEditResult.Failed).message)
+        assertEquals(413, (result as CoverEditResult.Failed).status)
+    }
+
+    @Test
+    fun `album update with more than 200 tracks fails client side`() = runTest {
+        val repo = newRepository()
+        val result = repo.updateAlbumCover(album(201), byteArrayOf(), "image/jpeg")
+        assertTrue(result is CoverEditResult.Failed)
+        val failed = result as CoverEditResult.Failed
+        assertEquals(400, failed.status)
+        assertEquals("album_too_large", failed.code)
+    }
+
+    @Test
+    fun `album update 400 album_not_found surfaces code`() = runTest {
+        val api = mockk<DowntifyApi>()
+        coEvery { api.updateAlbumCover(any(), any(), any()) } throws HttpException(
+            Response.error<Any>(400, """{"detail":{"code":"album_not_found"}}""".toResponseBody()),
+        )
+        val repo = newRepository(api = api)
+        val result = repo.updateAlbumCover(album(1), byteArrayOf(), "image/jpeg")
+        assertTrue(result is CoverEditResult.Failed)
+        val failed = result as CoverEditResult.Failed
+        assertEquals(400, failed.status)
+        assertEquals("album_not_found", failed.code)
+    }
+
+    @Test
+    fun `album update with zero updated and no failures maps to album_not_found`() = runTest {
+        val api = mockk<DowntifyApi>()
+        coEvery { api.updateAlbumCover(any(), any(), any()) } returns AlbumCoverUpdateResponseDto(
+            updated = 0,
+            failed = emptyList(),
+        )
+        val repo = newRepository(api = api)
+        val result = repo.updateAlbumCover(album(1), byteArrayOf(), "image/jpeg")
+        assertTrue(result is CoverEditResult.Failed)
+        val failed = result as CoverEditResult.Failed
+        assertEquals(400, failed.status)
+        assertEquals("album_not_found", failed.code)
+    }
+
+    @Test
+    fun `album update per-track failure carries status and code`() = runTest {
+        val api = mockk<DowntifyApi>()
+        coEvery { api.updateAlbumCover(any(), any(), any()) } returns AlbumCoverUpdateResponseDto(
+            updated = 0,
+            failed = listOf(
+                AlbumCoverUpdateFailureDto(
+                    id = "t1",
+                    error = "locked",
+                    status = 409,
+                    code = "file_not_writable",
+                ),
+            ),
+        )
+        val repo = newRepository(api = api)
+        val result = repo.updateAlbumCover(album(1), byteArrayOf(), "image/jpeg")
+        assertTrue(result is CoverEditResult.Failed)
+        val failed = result as CoverEditResult.Failed
+        assertEquals(409, failed.status)
+        assertEquals("file_not_writable", failed.code)
+    }
+
+    @Test
+    fun `track cover ok=false maps to failure`() = runTest {
+        val api = mockk<DowntifyApi>()
+        coEvery { api.updateTrackCover(any(), any()) } returns CoverUpdateResponseDto(
+            ok = false,
+            id = "t1",
+            size = 0,
+        )
+        val repo = newRepository(api = api)
+        val result = repo.updateTrackCover(track(), byteArrayOf(), "image/jpeg")
+        assertTrue(result is CoverEditResult.Failed)
     }
 
     @Test
@@ -118,5 +258,60 @@ class CoverEditRepositoryTest {
         val repo = newRepository(api = api)
         val result = repo.trackCoverCandidates(track())
         assertTrue(result is CoverCandidatesResult.Failed)
+    }
+
+    @Test
+    fun `bumpAlbumRevisions calls library batch method`() = runTest {
+        val library = mockk<LibraryRepository>()
+        every { library.library } returns MutableStateFlow(LibrarySnapshot(emptyList()))
+        coEvery { library.bumpCoverRevisions(any()) } returns Unit
+        val sessions = mockk<SessionStore>()
+        every { sessions.current } returns Session(
+            baseUrl = "http://server",
+            serverId = "s1",
+            serverName = "Server",
+            deviceId = "d1",
+            token = "t1",
+            role = "admin",
+        )
+        val apis = mockk<ApiFactory>()
+        val webStore = mockk<WebSessionSource>()
+        every { webStore.current } returns null
+        val repo = CoverEditRepository(sessions, webStore, apis, library, mockk())
+        repo.bumpAlbumRevisions(album(3))
+        coVerify { library.bumpCoverRevisions(listOf("t1", "t2", "t3")) }
+    }
+
+    @Test
+    fun `artist photo from url fork downloads and uploads bytes`() = runTest {
+        val api = mockk<DowntifyApi>()
+        val downloader = mockk<ImageDownloader>()
+        coEvery { downloader.download("https://x/photo.jpg") } returns
+            ImageDownloadResult.Ok(byteArrayOf(1, 2, 3), "image/jpeg")
+        coEvery { api.updateArtistPhoto(any(), any()) } returns
+            com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoUpdateResponseDto(
+                ok = true,
+                photoVersion = 5,
+            )
+        val repo = newRepository(api = api, downloader = downloader)
+        val artist = com.henriquesebastiao.downtify.core.model.Artist(
+            id = "a1",
+            name = "Artist",
+            albums = emptyList(),
+            tracks = emptyList(),
+        )
+        val result = repo.updateArtistPhotoFromUrlFork(artist, "https://x/photo.jpg")
+        assertTrue(result is CoverEditResult.Ok)
+        assertEquals(5L, (result as CoverEditResult.Ok).newRevision)
+    }
+
+    @Test
+    fun `downloadImageBytes returns unsupported format for non-image bytes`() = runTest {
+        val downloader = mockk<ImageDownloader>()
+        coEvery { downloader.download("https://x/file.txt") } returns
+            ImageDownloadResult.UnsupportedFormat("text/plain")
+        val repo = newRepository(downloader = downloader)
+        val result = repo.downloadImageBytes("https://x/file.txt")
+        assertTrue(result is ImageDownloadResult.UnsupportedFormat)
     }
 }

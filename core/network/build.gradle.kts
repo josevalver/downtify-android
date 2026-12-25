@@ -18,4 +18,5 @@ dependencies {
     implementation(libs.tink.android)
 
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.okhttp.tls)
 }
