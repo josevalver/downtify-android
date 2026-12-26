@@ -196,18 +196,27 @@ class CoverEditRepository @Inject constructor(
     private suspend fun buildArtistPhotoUrl(artist: Artist, retryAllowed: Boolean): String? {
         val session = sessions.current ?: return null
         val dto = readArtistPhotoWithRetry(artist, retryAllowed) ?: return null
-        if (dto.photoUrl.isBlank()) return null
         val key = artistMergeKey(artist.name)
         val override = artistPhotoOverrides.value[key]
+        if (!hasArtistPhoto(dto, override)) {
+            return null
+        }
         val baseVersion = maxOfNonZero(dto.photoVersion, override?.version)
         val bump = override?.bump ?: 0L
         val version = buildVersionString(baseVersion, bump, artist, retryAllowed)
         return if (version.isNullOrBlank()) {
             null
         } else {
+            // Remember the server version so a later same-version write can bump the local counter.
+            if (override == null && dto.photoVersion > 0L) {
+                artistPhotoOverrides.update { it + (key to ArtistPhotoOverride(version = dto.photoVersion, bump = 0L)) }
+            }
             ServerUrls.artistPhoto(session.baseUrl, artist.name, version)
         }
     }
+
+    private fun hasArtistPhoto(dto: ArtistPhotoDto, override: ArtistPhotoOverride?): Boolean =
+        dto.photoUrl.isNotBlank() || dto.photoVersion > 0L || override?.version != null || override?.bump != 0L
 
     private suspend fun readArtistPhotoWithRetry(artist: Artist, retryAllowed: Boolean): ArtistPhotoDto? {
         val first = artistPhoto(artist)
@@ -427,7 +436,12 @@ class CoverEditRepository @Inject constructor(
         artistPhotoOverrides.update { current ->
             val existing = current[key]
             val newVersion = maxOfNonZero(version, existing?.version)
-            val newBump = if (version == null) (existing?.bump ?: 0L) + 1L else existing?.bump ?: 0L
+            val sameVersion = newVersion != null && newVersion == existing?.version
+            val newBump = if (version == null || sameVersion) {
+                (existing?.bump ?: 0L) + 1L
+            } else {
+                0L
+            }
             current + (key to ArtistPhotoOverride(version = newVersion, bump = newBump))
         }
     }

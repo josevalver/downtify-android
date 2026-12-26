@@ -41,9 +41,9 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,6 +74,7 @@ import com.henriquesebastiao.downtify.core.designsystem.theme.DowntifyTheme
 import com.henriquesebastiao.downtify.core.designsystem.theme.ListStyle
 import com.henriquesebastiao.downtify.core.designsystem.theme.Spacing
 import com.henriquesebastiao.downtify.core.model.ArtistDiscover
+import com.henriquesebastiao.downtify.core.model.ArtistPhotoHeaderState
 import com.henriquesebastiao.downtify.core.model.CatalogSource
 import com.henriquesebastiao.downtify.core.model.RemoteAlbum
 import com.henriquesebastiao.downtify.core.model.RemoteSong
@@ -148,6 +149,7 @@ fun ArtistRoute(
         onChangeArtistPhoto = state.artist?.let { artist ->
             LocalChangeCover.current?.let { change -> { change(CoverEditTarget.Artist(artist)) } }
         },
+        onArtistPhotoLoadError = viewModel::onPhotoLoadFailed,
         modifier = modifier,
     )
 }
@@ -179,6 +181,7 @@ fun ArtistScreen(
     onConfirmMerge: (MergeVariant) -> Unit = {},
     onClearMergeMessage: () -> Unit = {},
     onChangeArtistPhoto: (() -> Unit)? = null,
+    onArtistPhotoLoadError: () -> Unit = {},
 ) {
     val covers = LocalCoverUrls.current
     val visibleSongs = remember(state.songs, state.topSongs, state.query, state.showAll) {
@@ -244,47 +247,33 @@ fun ArtistScreen(
                         ) {
                             val photoUrl = state.artistPhotoUrl
                             val fallbackUrl = covers.track(artist.coverTrackId, ServerUrls.COVER_LARGE)
-                            var lastGoodPhotoUrl by remember { mutableStateOf<String?>(null) }
-                            var retries by remember { mutableStateOf(0) }
-                            var loadFailed by remember { mutableStateOf(false) }
-                            var reloadNonce by remember { mutableStateOf(0) }
-                            LaunchedEffect(photoUrl) {
-                                retries = 0
-                                loadFailed = false
-                                reloadNonce++
+                            var lastGoodPhotoUrl by rememberSaveable { mutableStateOf<String?>(null) }
+                            var failedPhotoUrl by rememberSaveable { mutableStateOf<String?>(null) }
+                            val headerState = remember(lastGoodPhotoUrl, failedPhotoUrl) {
+                                ArtistPhotoHeaderState(lastGoodPhotoUrl, failedPhotoUrl)
                             }
-                            val displayUrl = when {
-                                photoUrl == null -> fallbackUrl
-                                loadFailed -> lastGoodPhotoUrl ?: fallbackUrl
-                                else -> photoUrl
-                            }
-                            LaunchedEffect(loadFailed) {
-                                if (loadFailed && retries == 0 && lastGoodPhotoUrl != null) {
-                                    retries++
-                                    reloadNonce++
-                                    loadFailed = false
-                                }
-                            }
-                            key(reloadNonce) {
-                                Artwork(
-                                    url = displayUrl,
-                                    contentDescription = null,
-                                    shape = MaterialShapes.Cookie9Sided.toShape(),
-                                    placeholderIcon = DowntifyIcons.Artist,
-                                    tone = ArtworkTone.Secondary,
-                                    onReady = { ready ->
-                                        if (ready) {
-                                            if (displayUrl != fallbackUrl) {
-                                                lastGoodPhotoUrl = displayUrl
-                                            }
-                                            loadFailed = false
-                                        } else if (displayUrl != fallbackUrl) {
-                                            loadFailed = true
+                            val displayUrl = headerState.displayUrl(photoUrl, fallbackUrl)
+                            val placeholderKey = lastGoodPhotoUrl.takeIf { it != displayUrl }
+                            Artwork(
+                                url = displayUrl,
+                                contentDescription = null,
+                                shape = MaterialShapes.Cookie9Sided.toShape(),
+                                placeholderIcon = DowntifyIcons.Artist,
+                                tone = ArtworkTone.Secondary,
+                                onFinalState = { success ->
+                                    if (displayUrl == photoUrl && photoUrl != null) {
+                                        if (success) {
+                                            lastGoodPhotoUrl = photoUrl
+                                            failedPhotoUrl = null
+                                        } else if (failedPhotoUrl != photoUrl) {
+                                            failedPhotoUrl = photoUrl
+                                            onArtistPhotoLoadError()
                                         }
-                                    },
-                                    modifier = Modifier.size(AVATAR_SIZE),
-                                )
-                            }
+                                    }
+                                },
+                                placeholderMemoryCacheKey = placeholderKey,
+                                modifier = Modifier.size(AVATAR_SIZE),
+                            )
                             Text(
                                 artist.name,
                                 style = MaterialTheme.typography.headlineLarge,

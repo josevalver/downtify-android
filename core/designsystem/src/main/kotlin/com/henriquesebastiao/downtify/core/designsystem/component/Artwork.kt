@@ -59,12 +59,24 @@ fun Artwork(
     placeholderIcon: Int = DowntifyIcons.Song,
     tone: ArtworkTone = ArtworkTone.Neutral,
     onReady: ((Boolean) -> Unit)? = null,
+    onFinalState: ((success: Boolean) -> Unit)? = null,
     crossfade: Boolean = true,
+    placeholderMemoryCacheKey: String? = null,
 ) {
     val (container, content) = tone.colors()
     val context = LocalPlatformContext.current
     val model = remember(url, crossfade, context) {
-        if (crossfade || url == null) url else ImageRequest.Builder(context).data(url).crossfade(false).build()
+        when {
+            url == null -> null
+
+            crossfade && placeholderMemoryCacheKey == null -> url
+
+            else -> ImageRequest.Builder(context)
+                .data(url)
+                .crossfade(crossfade)
+                .apply { if (placeholderMemoryCacheKey != null) placeholderMemoryCacheKey(placeholderMemoryCacheKey) }
+                .build()
+        }
     }
     var loaded by remember(url) { mutableStateOf(false) }
     if (url == null && onReady != null) SideEffect { onReady(true) }
@@ -78,6 +90,10 @@ fun Artwork(
                 contentScale = ContentScale.Crop,
                 onState = {
                     loaded = it is AsyncImagePainter.State.Success
+                    val final = it is AsyncImagePainter.State.Success || it is AsyncImagePainter.State.Error
+                    if (final) {
+                        onFinalState?.invoke(it is AsyncImagePainter.State.Success)
+                    }
                     onReady?.invoke(loaded || it is AsyncImagePainter.State.Error)
                 },
                 modifier = Modifier.fillMaxSize(),

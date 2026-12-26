@@ -574,4 +574,56 @@ class CoverEditRepositoryTest {
 
         assertNull(url)
     }
+
+    @Test
+    fun `artistPhotoUrl builds url from version when photo_url is blank`() = runTest {
+        val webApi = mockk<WebApi>()
+        coEvery { webApi.artistArt("Artist") } returns
+            com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoDto(
+                photoUrl = "",
+                photoVersion = 1700,
+            )
+        val repo = newRepository(webApi = webApi)
+
+        val url = repo.artistPhotoUrl(artist())
+
+        assertEquals("http://server/api/v1/artists/Artist/photo?v=1700", url)
+    }
+
+    @Test
+    fun `bumpArtistPhoto with equal version still changes the url`() = runTest {
+        val webApi = mockk<WebApi>()
+        coEvery { webApi.artistArt("Artist") } returns
+            com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoDto(
+                photoUrl = "/photo.jpg",
+                photoVersion = 5,
+            )
+        val repo = newRepository(webApi = webApi)
+
+        repo.bumpArtistPhoto(artist(), version = 5)
+        val first = repo.artistPhotoUrl(artist())
+        repo.bumpArtistPhoto(artist(), version = 5)
+        val second = repo.artistPhotoUrl(artist())
+
+        assertEquals("http://server/api/v1/artists/Artist/photo?v=5", first)
+        assertEquals("http://server/api/v1/artists/Artist/photo?v=5-1", second)
+    }
+
+    @Test
+    fun `artistPhotoUrl initializes override so a same version write refreshes`() = runTest {
+        val webApi = mockk<WebApi>()
+        coEvery { webApi.artistArt("Artist") } returns
+            com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoDto(
+                photoUrl = "/photo.jpg",
+                photoVersion = 5,
+            )
+        val repo = newRepository(webApi = webApi)
+
+        val before = repo.artistPhotoUrl(artist())
+        repo.bumpArtistPhoto(artist(), version = 5)
+        val after = repo.artistPhotoUrl(artist())
+
+        assertEquals("http://server/api/v1/artists/Artist/photo?v=5", before)
+        assertEquals("http://server/api/v1/artists/Artist/photo?v=5-1", after)
+    }
 }

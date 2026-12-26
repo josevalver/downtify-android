@@ -47,6 +47,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 sealed interface ArtistDiscoverState {
     data object Idle : ArtistDiscoverState
@@ -149,6 +151,10 @@ class ArtistViewModel @Inject constructor(
     private val mergeMessage = MutableStateFlow<MergeMessage?>(null)
     private val merging = MutableStateFlow(false)
     private val artistPhotoUrl = MutableStateFlow<String?>(null)
+    private val photoLoadMutex = Mutex()
+    private var photoLoadGeneration = 0L
+    private var photoLoadFailed = false
+    private var photoLoadRetried = false
 
     /** Actions for the "More from" section at the bottom of the artist page. */
     val discoverActions = DiscoverActions(
@@ -180,13 +186,15 @@ class ArtistViewModel @Inject constructor(
             val artist = library.library.first { it?.artistsById?.get(artistId) != null }
                 ?.artistsById?.get(artistId) ?: return@launch
             loadDiscover(artist.name)
-            loadArtistPhoto(artist)
+            resetPhotoLoadState()
+            loadArtistPhoto(artist, acceptNull = true)
         }
         viewModelScope.launch {
             coverEdit.artistPhotoChanged.collect { change ->
                 val artist = uiState.value.artist
                 if (artist != null && artistNameMatches(change.name, artist.name)) {
-                    loadArtistPhoto(artist)
+                    resetPhotoLoadState()
+                    loadArtistPhoto(artist, acceptNull = true)
                 }
             }
         }
@@ -195,14 +203,49 @@ class ArtistViewModel @Inject constructor(
     /** Refresh the artist photo metadata when the page returns to the foreground. */
     fun onResume() {
         val artist = uiState.value.artist ?: return
-        loadArtistPhoto(artist)
+        if (photoLoadFailed) {
+            photoLoadFailed = false
+            photoLoadRetried = true
+            loadArtistPhoto(artist, acceptNull = false)
+        }
+    }
+
+    /** Called by the header when the current artist photo URL fails to load. */
+    fun onPhotoLoadFailed() {
+        if (!photoLoadRetried) {
+            photoLoadFailed = true
+        }
+    }
+
+    private fun resetPhotoLoadState() {
+        photoLoadFailed = false
+        photoLoadRetried = false
     }
 
     private fun artistNameMatches(a: String, b: String): Boolean = artistMergeKey(a) == artistMergeKey(b)
 
-    private fun loadArtistPhoto(artist: Artist) {
+    private fun loadArtistPhoto(artist: Artist, acceptNull: Boolean) {
         viewModelScope.launch {
-            artistPhotoUrl.value = coverEdit.artistPhotoUrl(artist)
+            val generation = ++photoLoadGeneration
+            val result = photoLoadMutex.withLock {
+                coverEdit.artistPhotoUrl(artist)
+            }
+            if (generation != photoLoadGeneration) return@launch
+            val current = artistPhotoUrl.value
+            when {
+                result != null -> {
+                    artistPhotoUrl.value = result
+                    photoLoadFailed = false
+                }
+
+                acceptNull || current == null -> {
+                    artistPhotoUrl.value = result
+                }
+
+                else -> {
+                    // Keep the previous working URL; don't overwrite it with null on a transient failure.
+                }
+            }
         }
     }
 

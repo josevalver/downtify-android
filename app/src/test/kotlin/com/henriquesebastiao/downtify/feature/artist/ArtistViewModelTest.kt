@@ -330,6 +330,46 @@ class ArtistViewModelTest {
     }
 
     @Test
+    fun `onResume with null result keeps the last good artist photo url`() = runTest(dispatcher) {
+        coEvery { coverEdit.artistPhotoUrl(any()) }
+            .returnsMany(
+                "http://server/api/v1/artists/Artist/photo?v=1",
+                null,
+            )
+
+        val model = model()
+        model.uiState.first { it.artistPhotoUrl == "http://server/api/v1/artists/Artist/photo?v=1" }
+
+        model.onPhotoLoadFailed()
+        model.onResume()
+        advanceUntilIdle()
+
+        assertEquals("http://server/api/v1/artists/Artist/photo?v=1", model.uiState.value.artistPhotoUrl)
+    }
+
+    @Test
+    fun `out of order photo loads keep the newest result`() = runTest(dispatcher) {
+        val changes = MutableSharedFlow<ArtistPhotoChange>(extraBufferCapacity = 2)
+        every { coverEdit.artistPhotoChanged } returns changes
+        coEvery { coverEdit.artistPhotoUrl(any()) }
+            .returnsMany(
+                "http://server/api/v1/artists/Artist/photo?v=1",
+                "http://server/api/v1/artists/Artist/photo?v=1",
+                "http://server/api/v1/artists/Artist/photo?v=2",
+            )
+
+        val model = model()
+        model.uiState.first { it.artistPhotoUrl == "http://server/api/v1/artists/Artist/photo?v=1" }
+
+        changes.emit(ArtistPhotoChange(artist.name, 1L))
+        changes.emit(ArtistPhotoChange(artist.name, 2L))
+        val after = model.uiState.first { it.artistPhotoUrl == "http://server/api/v1/artists/Artist/photo?v=2" }
+        advanceUntilIdle()
+
+        assertEquals("http://server/api/v1/artists/Artist/photo?v=2", after.artistPhotoUrl)
+    }
+
+    @Test
     fun `discover all added is true when every top song is owned and albums were never requested`() =
         runTest(dispatcher) {
             val remote = remoteSong("s1", "Song (Live)")
