@@ -10,6 +10,7 @@ import com.henriquesebastiao.downtify.core.network.DowntifyApi
 import com.henriquesebastiao.downtify.core.network.ImageDownloadResult
 import com.henriquesebastiao.downtify.core.network.ImageDownloader
 import com.henriquesebastiao.downtify.core.network.NetworkJson
+import com.henriquesebastiao.downtify.core.network.ServerUrls
 import com.henriquesebastiao.downtify.core.network.WebApi
 import com.henriquesebastiao.downtify.core.network.dto.AlbumCoverUpdateResponseDto
 import com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoCandidateDto
@@ -165,7 +166,7 @@ class CoverEditRepository @Inject constructor(
         CoverCandidatesResult.Failed(null)
     }
 
-    /** Reads the current artist photo, versioned so edits appear immediately. */
+    /** Reads the current artist photo metadata, versioned so edits appear immediately. */
     @Suppress("SwallowedException", "TooGenericExceptionCaught")
     suspend fun artistPhoto(artist: Artist): ArtistPhotoDto? {
         val session = sessions.current ?: return null
@@ -176,6 +177,14 @@ class CoverEditRepository @Inject constructor(
         } catch (e: Exception) {
             null
         }
+    }
+
+    /** Builds an authenticated device-token URL for [artist]'s stored photo, or null when there is none. */
+    suspend fun artistPhotoUrl(artist: Artist): String? {
+        val dto = artistPhoto(artist) ?: return null
+        if (dto.photoUrl.isBlank()) return null
+        val session = sessions.current ?: return null
+        return ServerUrls.artistPhoto(session.baseUrl, artist.name, dto.photoVersion.takeIf { it != 0L })
     }
 
     /** Applies a candidate or uploaded image to a track ([C2]). */

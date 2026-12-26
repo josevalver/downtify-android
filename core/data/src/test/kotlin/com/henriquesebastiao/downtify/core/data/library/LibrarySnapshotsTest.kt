@@ -1,5 +1,6 @@
 package com.henriquesebastiao.downtify.core.data.library
 
+import com.henriquesebastiao.downtify.core.data.db.AddedArtistDao
 import com.henriquesebastiao.downtify.core.data.db.DowntifyDatabase
 import com.henriquesebastiao.downtify.core.data.db.TrackEntity
 import io.mockk.every
@@ -32,6 +33,7 @@ class LibrarySnapshotsTest {
         every { db.likes().observeIds() } returns flowOf(emptyList())
         every { db.trackPlays().observeAll() } returns flowOf(emptyList())
         every { db.lovedArtists().observeIds() } returns flowOf(emptyList())
+        every { db.addedArtists() } returns mockk<AddedArtistDao>(relaxed = true)
         val repository = LibraryRepository(db, mockk(), mockk(), mockk(), backgroundScope)
 
         val latest = repository.library.filterNotNull().first { it.tracks.single().title == "Changed" }

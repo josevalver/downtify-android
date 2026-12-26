@@ -1,5 +1,6 @@
 package com.henriquesebastiao.downtify.core.data.library
 
+import com.henriquesebastiao.downtify.core.data.db.AddedArtistDao
 import com.henriquesebastiao.downtify.core.data.db.DowntifyDatabase
 import com.henriquesebastiao.downtify.core.data.db.LovedArtistDao
 import com.henriquesebastiao.downtify.core.data.db.TrackEntity
@@ -52,6 +53,7 @@ class LibraryRepositoryLovedTest {
         every { db.likes().observeIds() } returns flowOf(emptyList())
         every { db.trackPlays().observeAll() } returns flowOf(emptyList())
         every { db.lovedArtists() } returns dao
+        every { db.addedArtists() } returns mockk<AddedArtistDao>(relaxed = true)
         return db
     }
 

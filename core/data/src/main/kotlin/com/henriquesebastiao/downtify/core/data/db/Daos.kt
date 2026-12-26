@@ -193,3 +193,18 @@ interface LovedArtistDao {
     @Query("DELETE FROM loved_artists WHERE artistId = :artistId")
     suspend fun delete(artistId: String)
 }
+
+@Dao
+interface AddedArtistDao {
+    @Query("SELECT artistId FROM added_artists ORDER BY addedAt DESC")
+    fun observeIds(): Flow<List<String>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM added_artists WHERE artistId = :artistId)")
+    fun observeAdded(artistId: String): Flow<Boolean>
+
+    @Upsert
+    suspend fun upsert(entity: AddedArtistEntity)
+
+    @Query("DELETE FROM added_artists WHERE artistId = :artistId")
+    suspend fun delete(artistId: String)
+}

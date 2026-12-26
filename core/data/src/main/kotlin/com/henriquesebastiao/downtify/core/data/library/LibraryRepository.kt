@@ -3,6 +3,7 @@ package com.henriquesebastiao.downtify.core.data.library
 import android.util.Log
 import android.util.LruCache
 import androidx.room.withTransaction
+import com.henriquesebastiao.downtify.core.data.db.AddedArtistEntity
 import com.henriquesebastiao.downtify.core.data.db.DowntifyDatabase
 import com.henriquesebastiao.downtify.core.data.db.LikeEntity
 import com.henriquesebastiao.downtify.core.data.db.LovedArtistEntity
@@ -86,6 +87,12 @@ class LibraryRepository @Inject constructor(
         .flowOn(Dispatchers.Default)
         .stateIn(scope, SharingStarted.Eagerly, emptySet())
 
+    /** Client-side added artist ids. */
+    val addedArtistIds: StateFlow<Set<String>> = db.addedArtists().observeIds()
+        .map { it.toSet() }
+        .flowOn(Dispatchers.Default)
+        .stateIn(scope, SharingStarted.Eagerly, emptySet())
+
     private val status = MutableStateFlow<SyncStatus>(SyncStatus.Idle)
     val syncStatus: StateFlow<SyncStatus> = status.asStateFlow()
     private val successful = MutableStateFlow(0L)
@@ -97,6 +104,12 @@ class LibraryRepository @Inject constructor(
     fun isLoved(artistId: String): Flow<Boolean> = combine(library, lovedArtistIds) { snapshot, loved ->
         val fold = snapshot?.artistFold
         if (fold == null) artistId in loved else fold.isLoved(artistId, loved)
+    }
+
+    /** Whether [artistId] or any id in its fold group has been marked as added by the user. */
+    fun isArtistAdded(artistId: String): Flow<Boolean> = combine(library, addedArtistIds) { snapshot, added ->
+        val fold = snapshot?.artistFold
+        if (fold == null) artistId in added else fold.isLoved(artistId, added)
     }
 
     /** Records another play for [trackId], bumping the client-side play count. */
@@ -118,6 +131,14 @@ class LibraryRepository @Inject constructor(
         } else {
             db.lovedArtists().upsert(LovedArtistEntity(canonicalId, canonicalName, System.currentTimeMillis()))
         }
+    }
+
+    /** Marks the canonical id of [artist] as added to the server. */
+    suspend fun markArtistAdded(artist: Artist) {
+        val fold = library.value?.artistFold
+        val canonicalId = fold?.canonicalId(artist.id) ?: artist.id
+        val canonicalName = fold?.displayName(canonicalId)?.ifEmpty { null } ?: artist.name
+        db.addedArtists().upsert(AddedArtistEntity(canonicalId, canonicalName, System.currentTimeMillis()))
     }
 
     private fun api(): DowntifyApi? = sessions.current?.let { apis.create(it.baseUrl) }

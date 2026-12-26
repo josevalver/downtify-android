@@ -28,7 +28,6 @@ import com.henriquesebastiao.downtify.core.model.TextSearch
 import com.henriquesebastiao.downtify.core.model.Track
 import com.henriquesebastiao.downtify.core.model.deduplicateByVersionKey
 import com.henriquesebastiao.downtify.core.model.versionKey
-import com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoDto
 import com.henriquesebastiao.downtify.core.player.NowPlayingRef
 import com.henriquesebastiao.downtify.core.player.PlayerController
 import com.henriquesebastiao.downtify.core.player.RemotePlayback
@@ -97,6 +96,8 @@ data class ArtistUiState(
     val discoverAddCompleted: Boolean = false,
     /** Persistent "all discover items are in the library / done" state. */
     val discoverAllAdded: Boolean = false,
+    /** Whether this artist has been marked as added locally, or all its discover items are owned. */
+    val artistAdded: Boolean = false,
     val streamVideoId: String? = null,
     val resolvingStreamId: String? = null,
     /** Query for the in-artist search bar. */
@@ -168,6 +169,7 @@ class ArtistViewModel @Inject constructor(
         streamVideoIdProvider = { uiState.value.streamVideoId },
         libraryProvider = { library.library.value },
         onRetry = ::loadDiscover,
+        onArtistAdded = ::onArtistAdded,
     )
 
     init {
@@ -191,15 +193,14 @@ class ArtistViewModel @Inject constructor(
 
     private fun loadArtistPhoto(artist: Artist) {
         viewModelScope.launch {
-            val photo = coverEdit.artistPhoto(artist)
-            artistPhotoUrl.value = artistPhotoUrl(photo)
+            artistPhotoUrl.value = coverEdit.artistPhotoUrl(artist)
         }
     }
 
-    private fun artistPhotoUrl(photo: ArtistPhotoDto?): String? {
-        val base = photo?.photoUrl?.takeIf { it.isNotBlank() } ?: return null
-        val version = photo.photoVersion
-        return if (version != 0L) "$base?v=$version" else base
+    /** Persist a marker when the user completes "Add artist" so the check survives a revisit. */
+    private fun onArtistAdded() {
+        val artist = uiState.value.artist ?: return
+        viewModelScope.launch { library.markArtistAdded(artist) }
     }
 
     private data class ArtistLikedAndPlayed(
@@ -215,6 +216,7 @@ class ArtistViewModel @Inject constructor(
         val discover: ArtistDiscoverState,
         val photoUrl: String? = null,
         val libraryRevision: Long = 0,
+        val addedIds: Set<String> = emptySet(),
     )
 
     private data class ArtistRemoteState(
@@ -236,6 +238,7 @@ class ArtistViewModel @Inject constructor(
         val snapshot: LibrarySnapshot?,
         val likedAndPlayed: ArtistLikedAndPlayed,
         val revision: Long,
+        val addedIds: Set<String>,
     )
 
     private val libraryInputs = combine(
@@ -253,7 +256,12 @@ class ArtistViewModel @Inject constructor(
                 lovedIds = loved.toSet(),
             ),
             revision,
+            addedIds = emptySet(),
         )
+    }
+
+    private val libraryWithAdded = combine(libraryInputs, library.addedArtistIds) { inputs, added ->
+        inputs.copy(addedIds = added.toSet())
     }
 
     private val mergeState = combine(
@@ -267,7 +275,7 @@ class ArtistViewModel @Inject constructor(
     }
 
     private val localState = combine(
-        libraryInputs,
+        libraryWithAdded,
         player.nowPlaying,
         discoverState,
         artistPhotoUrl,
@@ -279,6 +287,7 @@ class ArtistViewModel @Inject constructor(
             discover = discover,
             photoUrl = photo,
             libraryRevision = library.revision,
+            addedIds = library.addedIds,
         )
     }
 
@@ -329,6 +338,8 @@ class ArtistViewModel @Inject constructor(
                 )
             }.also { mappedDiscover = it },
             discoverAllAdded = (mappedDiscover as? ArtistDiscoverState.Ready)?.allAdded ?: false,
+            artistAdded = local.addedIds.contains(fold.canonicalId(artistId)) ||
+                (mappedDiscover as? ArtistDiscoverState.Ready)?.allAdded == true,
             streamVideoId = local.nowPlaying.streamVideoId,
             resolvingStreamId = remote.resolvingId,
             query = q,
@@ -498,6 +509,7 @@ class ArtistViewModel @Inject constructor(
         private val streamVideoIdProvider: () -> String? = { null },
         private val libraryProvider: () -> LibrarySnapshot? = { null },
         private val onRetry: (String) -> Unit = {},
+        private val onArtistAdded: () -> Unit = {},
     ) {
         private val mutableDownloadAllBusy = MutableStateFlow(false)
         val downloadAllBusy = mutableDownloadAllBusy.asStateFlow()
@@ -577,6 +589,7 @@ class ArtistViewModel @Inject constructor(
             val (topSongs, claimedKeys) = songs.deduplicateByVersionKey(library.tracks)
             if (topSongs.isEmpty() && albums.isEmpty()) {
                 mutableDownloadAllCompleted.value = true
+                onArtistAdded()
                 return
             }
             mutableDownloadAllBusy.value = true
@@ -605,6 +618,7 @@ class ArtistViewModel @Inject constructor(
                         }
                     }
                     mutableDownloadAllCompleted.value = true
+                    onArtistAdded()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {

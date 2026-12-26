@@ -420,4 +420,45 @@ class CoverEditRepositoryTest {
         assertEquals(401, failed.status)
         assertEquals("unauthorized", failed.code)
     }
+
+    @Test
+    fun `artistPhotoUrl builds authenticated device-token route with version`() = runTest {
+        val webApi = mockk<WebApi>()
+        coEvery { webApi.artistArt("Artist Name") } returns
+            com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoDto(
+                photoUrl = "/downloads/.metadata/ArtistImage/Artist%20Name.jpg",
+                photoVersion = 7,
+            )
+        val repo = newRepository(webApi = webApi)
+
+        val artist = com.henriquesebastiao.downtify.core.model.Artist(
+            id = "a1",
+            name = "Artist Name",
+            albums = emptyList(),
+            tracks = emptyList(),
+        )
+        val url = repo.artistPhotoUrl(artist)
+
+        assertEquals("http://server/api/v1/artists/Artist%20Name/photo?v=7", url)
+    }
+
+    @Test
+    fun `artistPhotoUrl returns null when server reports no photo`() = runTest {
+        val webApi = mockk<WebApi>()
+        coEvery { webApi.artistArt("Artist") } returns com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoDto(
+            photoUrl = "",
+            photoVersion = 0,
+        )
+        val repo = newRepository(webApi = webApi)
+
+        val artist = com.henriquesebastiao.downtify.core.model.Artist(
+            id = "a1",
+            name = "Artist",
+            albums = emptyList(),
+            tracks = emptyList(),
+        )
+        val url = repo.artistPhotoUrl(artist)
+
+        assertEquals(null, url)
+    }
 }

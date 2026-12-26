@@ -19,11 +19,11 @@ import com.henriquesebastiao.downtify.core.model.CatalogSource
 import com.henriquesebastiao.downtify.core.model.RemoteSong
 import com.henriquesebastiao.downtify.core.model.ServerInfo
 import com.henriquesebastiao.downtify.core.model.Track
-import com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoDto
 import com.henriquesebastiao.downtify.core.player.NowPlayingRef
 import com.henriquesebastiao.downtify.core.player.PlayerController
 import com.henriquesebastiao.downtify.core.player.RemotePlayback
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -93,6 +93,8 @@ class ArtistViewModelTest {
         every { library.likedIds } returns MutableStateFlow(emptyList())
         every { library.plays } returns MutableStateFlow(emptyMap())
         every { library.lovedArtistIds } returns MutableStateFlow(emptySet())
+        every { library.addedArtistIds } returns MutableStateFlow(emptySet())
+        coEvery { library.markArtistAdded(any()) } returns Unit
         every { library.successfulSync } returns MutableStateFlow(0L)
         every { player.nowPlaying } returns MutableStateFlow(NowPlayingRef())
         every { server.serverInfo } returns MutableStateFlow(serverInfo)
@@ -103,7 +105,7 @@ class ArtistViewModelTest {
         every { mergeRepo.mergeProgress } returns MutableStateFlow(null)
         every { coverEdit.artistPhotoChanged } returns MutableSharedFlow()
         coEvery { discoverRepo.moreFrom(any()) } returns ServerResult.Unreachable
-        coEvery { coverEdit.artistPhoto(any()) } returns null
+        coEvery { coverEdit.artistPhotoUrl(any()) } returns null
     }
 
     @After
@@ -112,51 +114,48 @@ class ArtistViewModelTest {
     }
 
     @Test
-    fun `artist photo url includes version query parameter`() = runTest(dispatcher) {
-        coEvery { coverEdit.artistPhoto(any()) } returns ArtistPhotoDto(
-            photoUrl = "http://server/art/photo.jpg",
-            photoVersion = 7,
-        )
+    fun `artist photo url comes from the device-token route with version`() = runTest(dispatcher) {
+        coEvery { coverEdit.artistPhotoUrl(any()) } returns "http://server/api/v1/artists/Artist/photo?v=7"
 
         val model = model()
         val state = model.uiState.first { !it.loading && it.artistPhotoUrl != null }
 
-        assertEquals("http://server/art/photo.jpg?v=7", state.artistPhotoUrl)
+        assertEquals("http://server/api/v1/artists/Artist/photo?v=7", state.artistPhotoUrl)
     }
 
     @Test
     fun `artist photo url refreshes after cover edit signals a change`() = runTest(dispatcher) {
         val changes = MutableSharedFlow<String>(extraBufferCapacity = 1)
         every { coverEdit.artistPhotoChanged } returns changes
-        coEvery { coverEdit.artistPhoto(any()) }
+        coEvery { coverEdit.artistPhotoUrl(any()) }
             .returnsMany(
-                ArtistPhotoDto(photoUrl = "http://server/art/photo.jpg", photoVersion = 1),
-                ArtistPhotoDto(photoUrl = "http://server/art/photo.jpg", photoVersion = 2),
+                "http://server/api/v1/artists/Artist/photo?v=1",
+                "http://server/api/v1/artists/Artist/photo?v=2",
             )
 
         val model = model()
-        val before = model.uiState.first { it.artistPhotoUrl == "http://server/art/photo.jpg?v=1" }
-        assertEquals("http://server/art/photo.jpg?v=1", before.artistPhotoUrl)
+        val before = model.uiState.first { it.artistPhotoUrl == "http://server/api/v1/artists/Artist/photo?v=1" }
+        assertEquals("http://server/api/v1/artists/Artist/photo?v=1", before.artistPhotoUrl)
 
         changes.emit(artist.name)
-        val after = model.uiState.first { it.artistPhotoUrl == "http://server/art/photo.jpg?v=2" }
+        val after = model.uiState.first { it.artistPhotoUrl == "http://server/api/v1/artists/Artist/photo?v=2" }
 
-        assertEquals("http://server/art/photo.jpg?v=2", after.artistPhotoUrl)
+        assertEquals("http://server/api/v1/artists/Artist/photo?v=2", after.artistPhotoUrl)
     }
 
     @Test
     fun `artist photo url clears when photo is removed`() = runTest(dispatcher) {
         val changes = MutableSharedFlow<String>(extraBufferCapacity = 1)
         every { coverEdit.artistPhotoChanged } returns changes
-        coEvery { coverEdit.artistPhoto(any()) }
+        coEvery { coverEdit.artistPhotoUrl(any()) }
             .returnsMany(
-                ArtistPhotoDto(photoUrl = "http://server/art/photo.jpg", photoVersion = 3),
-                ArtistPhotoDto(photoUrl = "", photoVersion = 0),
+                "http://server/api/v1/artists/Artist/photo?v=3",
+                null,
             )
 
         val model = model()
-        val before = model.uiState.first { it.artistPhotoUrl == "http://server/art/photo.jpg?v=3" }
-        assertEquals("http://server/art/photo.jpg?v=3", before.artistPhotoUrl)
+        val before = model.uiState.first { it.artistPhotoUrl == "http://server/api/v1/artists/Artist/photo?v=3" }
+        assertEquals("http://server/api/v1/artists/Artist/photo?v=3", before.artistPhotoUrl)
 
         changes.emit(artist.name)
         val after = model.uiState.first { it.artistPhotoUrl == null }
@@ -168,18 +167,15 @@ class ArtistViewModelTest {
     fun `photo change for a different artist is ignored`() = runTest(dispatcher) {
         val changes = MutableSharedFlow<String>(extraBufferCapacity = 1)
         every { coverEdit.artistPhotoChanged } returns changes
-        coEvery { coverEdit.artistPhoto(any()) } returns ArtistPhotoDto(
-            photoUrl = "http://server/art/photo.jpg",
-            photoVersion = 1,
-        )
+        coEvery { coverEdit.artistPhotoUrl(any()) } returns "http://server/api/v1/artists/Artist/photo?v=1"
 
         val model = model()
-        val before = model.uiState.first { it.artistPhotoUrl == "http://server/art/photo.jpg?v=1" }
+        val before = model.uiState.first { it.artistPhotoUrl == "http://server/api/v1/artists/Artist/photo?v=1" }
 
         changes.emit("Other Artist")
         val after = model.uiState.first { it.artistPhotoUrl != null }
 
-        assertEquals("http://server/art/photo.jpg?v=1", after.artistPhotoUrl)
+        assertEquals("http://server/api/v1/artists/Artist/photo?v=1", after.artistPhotoUrl)
     }
 
     @Test
@@ -255,6 +251,59 @@ class ArtistViewModelTest {
 
         assertTrue(model.discoverActions.downloadAllCompleted.value)
         assertTrue(model.uiState.value.discoverAllAdded)
+        model.viewModelScope.cancel()
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `artistAdded true when local marker is set`() = runTest(dispatcher) {
+        every { library.addedArtistIds } returns MutableStateFlow(setOf(artist.id))
+        coEvery { discoverRepo.moreFrom(artist.name) } returns ServerResult.Ok(artistDiscover(emptyList()))
+
+        val model = model()
+        val state = model.uiState.first { !it.loading }
+
+        assertTrue(state.artistAdded)
+    }
+
+    @Test
+    fun `artistAdded false when no marker and discover is not all added`() = runTest(dispatcher) {
+        coEvery { discoverRepo.moreFrom(artist.name) } returns ServerResult.Ok(
+            artistDiscover(listOf(remoteSong("s1", "Remote Song"))),
+        )
+
+        val model = model()
+        val state = model.uiState.first { it.discover is ArtistDiscoverState.Ready }
+
+        assertEquals(false, state.artistAdded)
+    }
+
+    @Test
+    fun `downloadAll marks artist added when it completes`() = runTest(dispatcher) {
+        val remote = remoteSong("s1", "Song (Live)")
+        val libraryTrack = track().copy(
+            id = "t-owned",
+            artistId = artist.id,
+            albumArtist = artist.name,
+            title = "Song",
+        )
+        val libraryFlow = MutableStateFlow(
+            LibrarySnapshot(listOf(track().copy(artistId = artist.id, albumArtist = artist.name), libraryTrack)),
+        )
+        every { library.library } returns libraryFlow
+        coEvery { discoverRepo.moreFrom(artist.name) } returns ServerResult.Ok(
+            artistDiscover(listOf(remote)),
+        )
+        coEvery { catalog.download(any()) } returns ServerResult.Ok(Unit)
+
+        val model = model()
+        model.uiState.first { (it.discover as? ArtistDiscoverState.Ready) != null }
+
+        model.discoverActions.downloadAll()
+        advanceUntilIdle()
+
+        coVerify { library.markArtistAdded(match { it.id == artist.id }) }
+        assertTrue(model.uiState.value.artistAdded)
         model.viewModelScope.cancel()
         advanceUntilIdle()
     }

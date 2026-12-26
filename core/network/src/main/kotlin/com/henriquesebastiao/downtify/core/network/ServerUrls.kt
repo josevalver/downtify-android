@@ -25,4 +25,11 @@ object ServerUrls {
 
     fun webSocket(baseUrl: String, clientId: String): String =
         "$baseUrl/api/ws?client_id=" + URLEncoder.encode(clientId, "UTF-8")
+
+    /** `/api/v1/artists/{name}/photo`, with `v` as a cache-busting version. */
+    fun artistPhoto(baseUrl: String, name: String, version: Long? = null): String =
+        baseUrl.trimEnd('/') + "/api/v1/artists/" + encodeSegment(name) + "/photo" +
+            if (version != null && version != 0L) "?v=$version" else ""
+
+    private fun encodeSegment(value: String): String = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 }

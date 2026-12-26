@@ -40,7 +40,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
@@ -230,12 +232,17 @@ fun ArtistScreen(
                             verticalArrangement = Arrangement.spacedBy(Spacing.md),
                         ) {
                             val photoUrl = state.artistPhotoUrl
+                            var photoFailed by remember(photoUrl) { mutableStateOf(false) }
+                            val fallbackUrl = covers.track(artist.coverTrackId, ServerUrls.COVER_LARGE)
                             Artwork(
-                                url = photoUrl ?: covers.track(artist.coverTrackId, ServerUrls.COVER_LARGE),
+                                url = if (photoUrl == null || photoFailed) fallbackUrl else photoUrl,
                                 contentDescription = null,
                                 shape = MaterialShapes.Cookie9Sided.toShape(),
                                 placeholderIcon = DowntifyIcons.Artist,
                                 tone = ArtworkTone.Secondary,
+                                onReady = { ready ->
+                                    if (!ready && photoUrl != null) photoFailed = true
+                                },
                                 modifier = Modifier.size(AVATAR_SIZE),
                             )
                             Text(
@@ -441,7 +448,7 @@ private fun Actions(
             },
         )
         if (ready != null) {
-            val done = state.discoverAddCompleted || state.discoverAllAdded
+            val done = state.discoverAddCompleted || state.discoverAllAdded || state.artistAdded
             when {
                 done -> CircleButton(
                     DowntifyIcons.Check,

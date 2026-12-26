@@ -155,3 +155,7 @@ data class TrackPlayEntity(@PrimaryKey val trackId: String, val plays: Int, val 
 /** Artists the user has marked as loved, client-side. */
 @Entity(tableName = "loved_artists")
 data class LovedArtistEntity(@PrimaryKey val artistId: String, val name: String, val addedAt: Long)
+
+/** Artists the user has added to the server, client-side. */
+@Entity(tableName = "added_artists")
+data class AddedArtistEntity(@PrimaryKey val artistId: String, val name: String, val addedAt: Long)

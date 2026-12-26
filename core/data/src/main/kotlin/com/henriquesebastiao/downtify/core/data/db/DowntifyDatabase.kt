@@ -20,11 +20,12 @@ import androidx.room.TypeConverters
         LyricsTranslationEntity::class,
         TrackPlayEntity::class,
         LovedArtistEntity::class,
+        AddedArtistEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
-    // Offline collections, lyrics offsets and loved artists are the user's choices, not a copy of
-    // the server's: migrate, never drop. 3 to 4 is MIGRATION_3_4, written by hand.
+    // Offline collections, lyrics offsets, loved artists and added artists are the user's choices,
+    // not a copy of the server's: migrate, never drop. 3 to 4 is MIGRATION_3_4, written by hand.
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -32,6 +33,7 @@ import androidx.room.TypeConverters
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8),
+        AutoMigration(from = 8, to = 9),
     ],
 )
 @TypeConverters(Converters::class)
@@ -47,4 +49,5 @@ abstract class DowntifyDatabase : RoomDatabase() {
     abstract fun lyricsTranslations(): LyricsTranslationDao
     abstract fun trackPlays(): TrackPlayDao
     abstract fun lovedArtists(): LovedArtistDao
+    abstract fun addedArtists(): AddedArtistDao
 }
