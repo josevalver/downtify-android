@@ -239,6 +239,29 @@ class ArtistScreenTest {
     }
 
     @Test
+    fun downloadAllButtonShowsCheckWhenAllTopSongsAreOwnedAndMarkerIsAbsent() {
+        val discover = ArtistDiscover(
+            remoteName = artist.name,
+            coverUrl = null,
+            songs = emptyList(),
+            albums = emptyList(),
+        )
+        show(
+            ArtistUiState(
+                loading = false,
+                artist = artist.copy(albums = emptyList(), tracks = emptyList()),
+                songs = emptyList(),
+                topSongs = emptyList(),
+                discover = ArtistDiscoverState.Ready(discover, emptyList(), emptyMap(), allAdded = true),
+                artistAdded = false,
+                discoverAllAdded = true,
+            ),
+        )
+        compose.onNodeWithContentDescription("Added to the server").assertExists()
+        compose.onNodeWithContentDescription("Add artist").assertDoesNotExist()
+    }
+
+    @Test
     fun downloadAllButtonIsDisabledWhenBusy() {
         val discover = ArtistDiscover(
             remoteName = artist.name,

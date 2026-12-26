@@ -25,7 +25,7 @@ class CoverUrls(private val baseUrl: String?) {
     }
 
     /** `/api/v1/artists/{name}/photo` — the artist's own photo, versioned so edits appear immediately. */
-    fun artist(name: String?, version: Long? = null): String? =
+    fun artist(name: String?, version: String? = null): String? =
         if (baseUrl == null || name == null) null else ServerUrls.artistPhoto(baseUrl, name, version)
 
     companion object {

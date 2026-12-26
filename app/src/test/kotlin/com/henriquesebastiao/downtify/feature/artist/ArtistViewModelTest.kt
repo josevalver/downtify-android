@@ -7,6 +7,7 @@ import com.henriquesebastiao.downtify.core.data.catalog.ArtistDiscoverRepository
 import com.henriquesebastiao.downtify.core.data.catalog.CatalogRepository
 import com.henriquesebastiao.downtify.core.data.catalog.ServerQueueRepository
 import com.henriquesebastiao.downtify.core.data.library.ArtistMergeRepository
+import com.henriquesebastiao.downtify.core.data.library.ArtistPhotoChange
 import com.henriquesebastiao.downtify.core.data.library.CoverEditRepository
 import com.henriquesebastiao.downtify.core.data.library.LibraryRepository
 import com.henriquesebastiao.downtify.core.data.library.LibrarySnapshot
@@ -16,6 +17,7 @@ import com.henriquesebastiao.downtify.core.model.Artist
 import com.henriquesebastiao.downtify.core.model.ArtistDiscover
 import com.henriquesebastiao.downtify.core.model.Capabilities
 import com.henriquesebastiao.downtify.core.model.CatalogSource
+import com.henriquesebastiao.downtify.core.model.RemoteAlbum
 import com.henriquesebastiao.downtify.core.model.RemoteSong
 import com.henriquesebastiao.downtify.core.model.ServerInfo
 import com.henriquesebastiao.downtify.core.model.Track
@@ -103,7 +105,7 @@ class ArtistViewModelTest {
         every { catalog.requestedAlbums } returns MutableStateFlow(emptyMap())
         every { remotePlayback.resolvingId } returns MutableStateFlow(null)
         every { mergeRepo.mergeProgress } returns MutableStateFlow(null)
-        every { coverEdit.artistPhotoChanged } returns MutableSharedFlow()
+        every { coverEdit.artistPhotoChanged } returns MutableSharedFlow<ArtistPhotoChange>()
         coEvery { discoverRepo.moreFrom(any()) } returns ServerResult.Unreachable
         coEvery { coverEdit.artistPhotoUrl(any()) } returns null
     }
@@ -125,7 +127,7 @@ class ArtistViewModelTest {
 
     @Test
     fun `artist photo url refreshes after cover edit signals a change`() = runTest(dispatcher) {
-        val changes = MutableSharedFlow<String>(extraBufferCapacity = 1)
+        val changes = MutableSharedFlow<ArtistPhotoChange>(extraBufferCapacity = 1)
         every { coverEdit.artistPhotoChanged } returns changes
         coEvery { coverEdit.artistPhotoUrl(any()) }
             .returnsMany(
@@ -137,7 +139,7 @@ class ArtistViewModelTest {
         val before = model.uiState.first { it.artistPhotoUrl == "http://server/api/v1/artists/Artist/photo?v=1" }
         assertEquals("http://server/api/v1/artists/Artist/photo?v=1", before.artistPhotoUrl)
 
-        changes.emit(artist.name)
+        changes.emit(ArtistPhotoChange(artist.name, 2L))
         val after = model.uiState.first { it.artistPhotoUrl == "http://server/api/v1/artists/Artist/photo?v=2" }
 
         assertEquals("http://server/api/v1/artists/Artist/photo?v=2", after.artistPhotoUrl)
@@ -145,7 +147,7 @@ class ArtistViewModelTest {
 
     @Test
     fun `artist photo url clears when photo is removed`() = runTest(dispatcher) {
-        val changes = MutableSharedFlow<String>(extraBufferCapacity = 1)
+        val changes = MutableSharedFlow<ArtistPhotoChange>(extraBufferCapacity = 1)
         every { coverEdit.artistPhotoChanged } returns changes
         coEvery { coverEdit.artistPhotoUrl(any()) }
             .returnsMany(
@@ -157,7 +159,7 @@ class ArtistViewModelTest {
         val before = model.uiState.first { it.artistPhotoUrl == "http://server/api/v1/artists/Artist/photo?v=3" }
         assertEquals("http://server/api/v1/artists/Artist/photo?v=3", before.artistPhotoUrl)
 
-        changes.emit(artist.name)
+        changes.emit(ArtistPhotoChange(artist.name, null))
         val after = model.uiState.first { it.artistPhotoUrl == null }
 
         assertNull(after.artistPhotoUrl)
@@ -165,14 +167,14 @@ class ArtistViewModelTest {
 
     @Test
     fun `photo change for a different artist is ignored`() = runTest(dispatcher) {
-        val changes = MutableSharedFlow<String>(extraBufferCapacity = 1)
+        val changes = MutableSharedFlow<ArtistPhotoChange>(extraBufferCapacity = 1)
         every { coverEdit.artistPhotoChanged } returns changes
         coEvery { coverEdit.artistPhotoUrl(any()) } returns "http://server/api/v1/artists/Artist/photo?v=1"
 
         val model = model()
         val before = model.uiState.first { it.artistPhotoUrl == "http://server/api/v1/artists/Artist/photo?v=1" }
 
-        changes.emit("Other Artist")
+        changes.emit(ArtistPhotoChange("Other Artist", null))
         val after = model.uiState.first { it.artistPhotoUrl != null }
 
         assertEquals("http://server/api/v1/artists/Artist/photo?v=1", after.artistPhotoUrl)
@@ -308,6 +310,83 @@ class ArtistViewModelTest {
         advanceUntilIdle()
     }
 
+    @Test
+    fun `photo change for a folded alias refreshes the canonical page`() = runTest(dispatcher) {
+        val changes = MutableSharedFlow<ArtistPhotoChange>(extraBufferCapacity = 1)
+        every { coverEdit.artistPhotoChanged } returns changes
+        coEvery { coverEdit.artistPhotoUrl(any()) }
+            .returnsMany(
+                "http://server/api/v1/artists/Artist/photo?v=1",
+                "http://server/api/v1/artists/Artist/photo?v=2",
+            )
+
+        val model = model()
+        model.uiState.first { it.artistPhotoUrl == "http://server/api/v1/artists/Artist/photo?v=1" }
+
+        changes.emit(ArtistPhotoChange("artist", 2L))
+        val after = model.uiState.first { it.artistPhotoUrl == "http://server/api/v1/artists/Artist/photo?v=2" }
+
+        assertEquals("http://server/api/v1/artists/Artist/photo?v=2", after.artistPhotoUrl)
+    }
+
+    @Test
+    fun `discover all added is true when every top song is owned and albums were never requested`() =
+        runTest(dispatcher) {
+            val remote = remoteSong("s1", "Song (Live)")
+            val libraryTrack = track().copy(
+                id = "t-owned",
+                artistId = artist.id,
+                albumArtist = artist.name,
+                title = "Song",
+            )
+            every { library.library } returns MutableStateFlow(
+                LibrarySnapshot(listOf(track().copy(artistId = artist.id, albumArtist = artist.name), libraryTrack)),
+            )
+            coEvery { discoverRepo.moreFrom(artist.name) } returns ServerResult.Ok(
+                artistDiscover(listOf(remote)).copy(albums = listOf(remoteAlbum())),
+            )
+
+            val model = model()
+            val state = model.uiState.first { it.discoverAllAdded }
+
+            assertTrue(state.discoverAllAdded)
+            assertEquals(0, (state.discover as ArtistDiscoverState.Ready).songs.size)
+        }
+
+    @Test
+    fun `discover all added is false when discover returns no songs`() = runTest(dispatcher) {
+        every { library.library } returns MutableStateFlow(snapshot)
+        coEvery { discoverRepo.moreFrom(artist.name) } returns ServerResult.Ok(artistDiscover(emptyList()))
+
+        val model = model()
+        val state = model.uiState.first { it.discover is ArtistDiscoverState.Ready }
+
+        assertEquals(false, state.discoverAllAdded)
+    }
+
+    @Test
+    fun `failed downloadAll does not mark artist added and shows error`() = runTest(dispatcher) {
+        val remote = remoteSong("s1", "Remote Song")
+        every { library.library } returns MutableStateFlow(snapshot)
+        coEvery { discoverRepo.moreFrom(artist.name) } returns ServerResult.Ok(
+            artistDiscover(listOf(remote)),
+        )
+        coEvery { catalog.download(any()) } returns ServerResult.Failed(500)
+
+        val model = model()
+        model.uiState.first { it.discover is ArtistDiscoverState.Ready }
+
+        model.discoverActions.downloadAll()
+        advanceUntilIdle()
+
+        assertTrue(model.discoverActions.downloadAllError.value)
+        assertEquals(false, model.discoverActions.downloadAllCompleted.value)
+        coVerify(exactly = 0) { library.markArtistAdded(any()) }
+        assertEquals(false, model.uiState.value.artistAdded)
+        model.viewModelScope.cancel()
+        advanceUntilIdle()
+    }
+
     private fun model() = ArtistViewModel(
         savedState = SavedStateHandle(mapOf("artistId" to artist.id)),
         library = library,
@@ -356,6 +435,16 @@ class ArtistViewModelTest {
         previewUrl = "",
         year = "",
         raw = "{}",
+    )
+
+    private fun remoteAlbum() = RemoteAlbum(
+        id = "remote-album-id",
+        title = "Remote Album",
+        artist = artist.name,
+        coverUrl = "",
+        year = "2024",
+        url = "https://music.youtube.com/browse/remote_album",
+        releaseType = "Album",
     )
 
     private fun artistDiscover(songs: List<RemoteSong>) = ArtistDiscover(

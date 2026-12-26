@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import com.henriquesebastiao.downtify.R
+import com.henriquesebastiao.downtify.core.data.library.ArtistPhotoChange
 import com.henriquesebastiao.downtify.core.data.library.CoverCandidate
 import com.henriquesebastiao.downtify.core.data.library.CoverCandidatesResult
 import com.henriquesebastiao.downtify.core.data.library.CoverEditRepository
@@ -19,6 +20,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -48,6 +50,9 @@ class ChangeCoverViewModelTest {
         Dispatchers.setMain(dispatcher)
         every { repository.isForkSupported } returns MutableStateFlow(null)
         every { repository.hasWebSession } returns false
+        every { repository.artistPhotoChanged } returns MutableSharedFlow<ArtistPhotoChange>()
+        coEvery { repository.bumpArtistPhoto(any(), any()) } returns Unit
+        coEvery { repository.signalArtistPhotoChanged(any(), any()) } returns Unit
     }
 
     @After

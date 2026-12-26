@@ -284,6 +284,10 @@ class ChangeCoverViewModel @Inject constructor(
             is CoverEditResult.Ok -> {
                 if (target is CoverEditTarget.Track) repository.bumpTrackRevision(target.track)
                 if (target is CoverEditTarget.Album) repository.bumpAlbumRevisions(target.album)
+                if (target is CoverEditTarget.Artist) {
+                    repository.bumpArtistPhoto(target.artist, result.newRevision)
+                    repository.signalArtistPhotoChanged(target.artist, result.newRevision)
+                }
                 _uiState.value = ChangeCoverUiState.Hidden
             }
 

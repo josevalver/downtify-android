@@ -39,7 +39,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,7 +57,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.henriquesebastiao.downtify.R
 import com.henriquesebastiao.downtify.core.designsystem.component.Artwork
 import com.henriquesebastiao.downtify.core.designsystem.component.ArtworkTone
@@ -101,6 +106,12 @@ fun ArtistRoute(
     val downloadAllBusy by viewModel.discoverActions.downloadAllBusy.collectAsStateWithLifecycle()
     val downloadAllError by viewModel.discoverActions.downloadAllError.collectAsStateWithLifecycle()
     val downloadAllCompleted by viewModel.discoverActions.downloadAllCompleted.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, viewModel) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            viewModel.onResume()
+        }
+    }
     ArtistScreen(
         state = state.copy(
             discoverDownloadBusy = downloadAllBusy,
@@ -232,19 +243,48 @@ fun ArtistScreen(
                             verticalArrangement = Arrangement.spacedBy(Spacing.md),
                         ) {
                             val photoUrl = state.artistPhotoUrl
-                            var photoFailed by remember(photoUrl) { mutableStateOf(false) }
                             val fallbackUrl = covers.track(artist.coverTrackId, ServerUrls.COVER_LARGE)
-                            Artwork(
-                                url = if (photoUrl == null || photoFailed) fallbackUrl else photoUrl,
-                                contentDescription = null,
-                                shape = MaterialShapes.Cookie9Sided.toShape(),
-                                placeholderIcon = DowntifyIcons.Artist,
-                                tone = ArtworkTone.Secondary,
-                                onReady = { ready ->
-                                    if (!ready && photoUrl != null) photoFailed = true
-                                },
-                                modifier = Modifier.size(AVATAR_SIZE),
-                            )
+                            var lastGoodPhotoUrl by remember { mutableStateOf<String?>(null) }
+                            var retries by remember { mutableStateOf(0) }
+                            var loadFailed by remember { mutableStateOf(false) }
+                            var reloadNonce by remember { mutableStateOf(0) }
+                            LaunchedEffect(photoUrl) {
+                                retries = 0
+                                loadFailed = false
+                                reloadNonce++
+                            }
+                            val displayUrl = when {
+                                photoUrl == null -> fallbackUrl
+                                loadFailed -> lastGoodPhotoUrl ?: fallbackUrl
+                                else -> photoUrl
+                            }
+                            LaunchedEffect(loadFailed) {
+                                if (loadFailed && retries == 0 && lastGoodPhotoUrl != null) {
+                                    retries++
+                                    reloadNonce++
+                                    loadFailed = false
+                                }
+                            }
+                            key(reloadNonce) {
+                                Artwork(
+                                    url = displayUrl,
+                                    contentDescription = null,
+                                    shape = MaterialShapes.Cookie9Sided.toShape(),
+                                    placeholderIcon = DowntifyIcons.Artist,
+                                    tone = ArtworkTone.Secondary,
+                                    onReady = { ready ->
+                                        if (ready) {
+                                            if (displayUrl != fallbackUrl) {
+                                                lastGoodPhotoUrl = displayUrl
+                                            }
+                                            loadFailed = false
+                                        } else if (displayUrl != fallbackUrl) {
+                                            loadFailed = true
+                                        }
+                                    },
+                                    modifier = Modifier.size(AVATAR_SIZE),
+                                )
+                            }
                             Text(
                                 artist.name,
                                 style = MaterialTheme.typography.headlineLarge,

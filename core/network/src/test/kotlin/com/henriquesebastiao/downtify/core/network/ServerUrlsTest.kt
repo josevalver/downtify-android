@@ -9,7 +9,7 @@ class ServerUrlsTest {
     fun `artistPhoto builds device-token route and encodes the name`() {
         assertEquals(
             "http://server/api/v1/artists/Artist%20Name/photo?v=7",
-            ServerUrls.artistPhoto("http://server", "Artist Name", 7L),
+            ServerUrls.artistPhoto("http://server", "Artist Name", "7"),
         )
     }
 
@@ -17,7 +17,7 @@ class ServerUrlsTest {
     fun `artistPhoto omits version when zero or null`() {
         assertEquals(
             "http://server/api/v1/artists/Artist/photo",
-            ServerUrls.artistPhoto("http://server", "Artist", 0L),
+            ServerUrls.artistPhoto("http://server", "Artist", "0"),
         )
         assertEquals(
             "http://server/api/v1/artists/Artist/photo",
@@ -29,7 +29,7 @@ class ServerUrlsTest {
     fun `artistPhoto handles reverse proxy base path`() {
         assertEquals(
             "https://music.example/downtify/api/v1/artists/Judeline/photo?v=3",
-            ServerUrls.artistPhoto("https://music.example/downtify", "Judeline", 3L),
+            ServerUrls.artistPhoto("https://music.example/downtify", "Judeline", "3"),
         )
     }
 }

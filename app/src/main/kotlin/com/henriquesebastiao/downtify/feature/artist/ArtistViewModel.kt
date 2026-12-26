@@ -26,6 +26,7 @@ import com.henriquesebastiao.downtify.core.model.ServerJob
 import com.henriquesebastiao.downtify.core.model.StreamVideo
 import com.henriquesebastiao.downtify.core.model.TextSearch
 import com.henriquesebastiao.downtify.core.model.Track
+import com.henriquesebastiao.downtify.core.model.artistMergeKey
 import com.henriquesebastiao.downtify.core.model.deduplicateByVersionKey
 import com.henriquesebastiao.downtify.core.model.versionKey
 import com.henriquesebastiao.downtify.core.player.NowPlayingRef
@@ -182,14 +183,22 @@ class ArtistViewModel @Inject constructor(
             loadArtistPhoto(artist)
         }
         viewModelScope.launch {
-            coverEdit.artistPhotoChanged.collect { changedName ->
+            coverEdit.artistPhotoChanged.collect { change ->
                 val artist = uiState.value.artist
-                if (artist != null && changedName == artist.name) {
+                if (artist != null && artistNameMatches(change.name, artist.name)) {
                     loadArtistPhoto(artist)
                 }
             }
         }
     }
+
+    /** Refresh the artist photo metadata when the page returns to the foreground. */
+    fun onResume() {
+        val artist = uiState.value.artist ?: return
+        loadArtistPhoto(artist)
+    }
+
+    private fun artistNameMatches(a: String, b: String): Boolean = artistMergeKey(a) == artistMergeKey(b)
 
     private fun loadArtistPhoto(artist: Artist) {
         viewModelScope.launch {
@@ -386,12 +395,11 @@ class ArtistViewModel @Inject constructor(
             val progress = state.discover.albums.associate { album ->
                 album.id to requested[album.id]?.let { ServerDownloadProgress.of(it, jobs) }
             }
-            val albumsDone = state.discover.albums.all { progress[it.id]?.isActive == false }
             ArtistDiscoverState.Ready(
                 discover = state.discover,
                 songs = songs,
                 albumProgress = progress,
-                allAdded = songs.isEmpty() && albumsDone,
+                allAdded = state.discover.songs.isNotEmpty() && songs.isEmpty(),
             )
         }
     }

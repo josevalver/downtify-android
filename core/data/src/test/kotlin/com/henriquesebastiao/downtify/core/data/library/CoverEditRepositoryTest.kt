@@ -20,10 +20,15 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.HttpException
@@ -66,6 +71,13 @@ class CoverEditRepositoryTest {
             added = 1,
         )
     }
+
+    private fun artist(name: String = "Artist") = com.henriquesebastiao.downtify.core.model.Artist(
+        id = "a1",
+        name = name,
+        albums = emptyList(),
+        tracks = emptyList(),
+    )
 
     private fun newRepository(
         api: DowntifyApi = mockk(),
@@ -460,5 +472,106 @@ class CoverEditRepositoryTest {
         val url = repo.artistPhotoUrl(artist)
 
         assertEquals(null, url)
+    }
+
+    @Test
+    fun `bumpArtistPhoto makes artistPhotoUrl prefer the override version`() = runTest {
+        val webApi = mockk<WebApi>()
+        coEvery { webApi.artistArt("Artist") } returns
+            com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoDto(
+                photoUrl = "/photo.jpg",
+                photoVersion = 2,
+            )
+        val repo = newRepository(webApi = webApi)
+
+        repo.bumpArtistPhoto(artist(), version = 5)
+        val url = repo.artistPhotoUrl(artist())
+
+        assertEquals("http://server/api/v1/artists/Artist/photo?v=5", url)
+    }
+
+    @Test
+    fun `bumpArtistPhoto without version appends a local counter to the URL`() = runTest {
+        val webApi = mockk<WebApi>()
+        coEvery { webApi.artistArt("Artist") } returns
+            com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoDto(
+                photoUrl = "/photo.jpg",
+                photoVersion = 2,
+            )
+        val repo = newRepository(webApi = webApi)
+
+        repo.bumpArtistPhoto(artist(), version = null)
+        val url = repo.artistPhotoUrl(artist())
+
+        assertEquals("http://server/api/v1/artists/Artist/photo?v=2-1", url)
+    }
+
+    @Test
+    fun `bumpArtistPhoto keys are case and fold insensitive`() = runTest {
+        val webApi = mockk<WebApi>()
+        coEvery { webApi.artistArt(any()) } returns
+            com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoDto(
+                photoUrl = "/photo.jpg",
+                photoVersion = 1,
+            )
+        val repo = newRepository(webApi = webApi)
+
+        repo.bumpArtistPhoto(artist("Arcángel"), version = 9)
+        val url = repo.artistPhotoUrl(artist("arcangel"))
+
+        assertEquals("http://server/api/v1/artists/arcangel/photo?v=9", url)
+    }
+
+    @Test
+    fun `signalArtistPhotoChanged carries the version`() = runTest {
+        val repo = newRepository()
+        val received = CompletableDeferred<ArtistPhotoChange>()
+        backgroundScope.launch {
+            repo.artistPhotoChanged.collect { change ->
+                received.complete(change)
+            }
+        }
+        yield()
+
+        repo.signalArtistPhotoChanged(artist(), version = 7L)
+        advanceUntilIdle()
+
+        assertEquals(ArtistPhotoChange("Artist", 7L), received.await())
+    }
+
+    @Test
+    fun `artistPhotoUrl retries once when no version is available`() = runTest {
+        val webApi = mockk<WebApi>()
+        coEvery { webApi.artistArt("Artist") }
+            .returnsMany(
+                com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoDto(
+                    photoUrl = "/photo.jpg",
+                    photoVersion = 0,
+                ),
+                com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoDto(
+                    photoUrl = "/photo.jpg",
+                    photoVersion = 4,
+                ),
+            )
+        val repo = newRepository(webApi = webApi)
+
+        val url = repo.artistPhotoUrl(artist())
+
+        assertEquals("http://server/api/v1/artists/Artist/photo?v=4", url)
+    }
+
+    @Test
+    fun `artistPhotoUrl returns null when retry still yields no version`() = runTest {
+        val webApi = mockk<WebApi>()
+        coEvery { webApi.artistArt("Artist") } returns
+            com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoDto(
+                photoUrl = "/photo.jpg",
+                photoVersion = 0,
+            )
+        val repo = newRepository(webApi = webApi)
+
+        val url = repo.artistPhotoUrl(artist())
+
+        assertNull(url)
     }
 }

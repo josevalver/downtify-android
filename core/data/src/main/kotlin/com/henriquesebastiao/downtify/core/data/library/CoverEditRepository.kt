@@ -4,6 +4,7 @@ import android.util.Log
 import com.henriquesebastiao.downtify.core.model.Album
 import com.henriquesebastiao.downtify.core.model.Artist
 import com.henriquesebastiao.downtify.core.model.Track
+import com.henriquesebastiao.downtify.core.model.artistMergeKey
 import com.henriquesebastiao.downtify.core.network.ApiFactory
 import com.henriquesebastiao.downtify.core.network.ArtistPhotoSessionApi
 import com.henriquesebastiao.downtify.core.network.DowntifyApi
@@ -25,12 +26,14 @@ import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
@@ -58,6 +61,12 @@ sealed interface CoverEditResult {
 /** Progress published while a cover/photo write is in flight. */
 data class CoverEditProgress(val busy: Boolean, val message: String? = null)
 
+/** Notification that an artist photo may have changed, carrying the new version if known. */
+data class ArtistPhotoChange(val name: String, val version: Long?)
+
+/** In-memory override for an artist photo so versioned URLs refresh immediately. */
+private data class ArtistPhotoOverride(val version: Long? = null, val bump: Long = 0L)
+
 /**
  * Admin-only artwork editing: track covers, album covers and artist photos.
  *
@@ -80,8 +89,10 @@ class CoverEditRepository @Inject constructor(
     private val forkSupported = MutableStateFlow<Boolean?>(null)
     val isForkSupported: StateFlow<Boolean?> = forkSupported.asStateFlow()
 
-    private val _artistPhotoChanged = MutableSharedFlow<String>(extraBufferCapacity = 1)
-    val artistPhotoChanged: SharedFlow<String> = _artistPhotoChanged.asSharedFlow()
+    private val _artistPhotoChanged = MutableSharedFlow<ArtistPhotoChange>(extraBufferCapacity = 1)
+    val artistPhotoChanged: SharedFlow<ArtistPhotoChange> = _artistPhotoChanged.asSharedFlow()
+
+    private val artistPhotoOverrides = MutableStateFlow<Map<String, ArtistPhotoOverride>>(emptyMap())
 
     /** Whether a web session cookie is available (stock-server artist photo writes). */
     val hasWebSession: Boolean get() = webStore.current != null
@@ -180,11 +191,50 @@ class CoverEditRepository @Inject constructor(
     }
 
     /** Builds an authenticated device-token URL for [artist]'s stored photo, or null when there is none. */
-    suspend fun artistPhotoUrl(artist: Artist): String? {
-        val dto = artistPhoto(artist) ?: return null
-        if (dto.photoUrl.isBlank()) return null
+    suspend fun artistPhotoUrl(artist: Artist): String? = buildArtistPhotoUrl(artist, retryAllowed = true)
+
+    private suspend fun buildArtistPhotoUrl(artist: Artist, retryAllowed: Boolean): String? {
         val session = sessions.current ?: return null
-        return ServerUrls.artistPhoto(session.baseUrl, artist.name, dto.photoVersion.takeIf { it != 0L })
+        val dto = readArtistPhotoWithRetry(artist, retryAllowed) ?: return null
+        if (dto.photoUrl.isBlank()) return null
+        val key = artistMergeKey(artist.name)
+        val override = artistPhotoOverrides.value[key]
+        val baseVersion = maxOfNonZero(dto.photoVersion, override?.version)
+        val bump = override?.bump ?: 0L
+        val version = buildVersionString(baseVersion, bump, artist, retryAllowed)
+        return if (version.isNullOrBlank()) {
+            null
+        } else {
+            ServerUrls.artistPhoto(session.baseUrl, artist.name, version)
+        }
+    }
+
+    private suspend fun readArtistPhotoWithRetry(artist: Artist, retryAllowed: Boolean): ArtistPhotoDto? {
+        val first = artistPhoto(artist)
+        if (first != null || !retryAllowed) return first
+        delay(RETRY_DELAY_MS)
+        return artistPhoto(artist)
+    }
+
+    private suspend fun buildVersionString(
+        baseVersion: Long?,
+        bump: Long,
+        artist: Artist,
+        retryAllowed: Boolean,
+    ): String? = if (baseVersion != null) {
+        if (bump > 0L) "$baseVersion-$bump" else baseVersion.toString()
+    } else if (bump > 0L) {
+        "bump-$bump"
+    } else if (retryAllowed) {
+        delay(RETRY_DELAY_MS)
+        val retry = artistPhoto(artist)
+        if (retry == null || retry.photoUrl.isBlank() || retry.photoVersion <= 0L) {
+            null
+        } else {
+            retry.photoVersion.toString()
+        }
+    } else {
+        null
     }
 
     /** Applies a candidate or uploaded image to a track ([C2]). */
@@ -277,7 +327,7 @@ class CoverEditRepository @Inject constructor(
 
             is ImageDownloadResult.Failed -> CoverEditResult.Failed(download.message)
         }
-    }.notifyArtistPhotoChanged(artist)
+    }
 
     /** Applies a candidate image to an artist photo on the stock server via web session. */
     suspend fun updateArtistPhotoFromUrlStock(artist: Artist, url: String, source: String): CoverEditResult =
@@ -295,7 +345,7 @@ class CoverEditRepository @Inject constructor(
             } else {
                 mapWebError(response)
             }
-        }.notifyArtistPhotoChanged(artist)
+        }
 
     /** Uploads a custom image as an artist photo. */
     suspend fun uploadArtistPhoto(artist: Artist, imageBytes: ByteArray, contentType: String): CoverEditResult {
@@ -324,7 +374,7 @@ class CoverEditRepository @Inject constructor(
 
             else -> CoverEditResult.WebSessionExpired
         }
-        return result.notifyArtistPhotoChanged(artist)
+        return result
     }
 
     /** Removes an artist photo. */
@@ -353,15 +403,7 @@ class CoverEditRepository @Inject constructor(
 
             else -> CoverEditResult.WebSessionExpired
         }
-        return result.notifyArtistPhotoChanged(artist)
-    }
-
-    /** Notifies observers that [artist]'s photo may have changed, after a successful write. */
-    private suspend fun CoverEditResult.notifyArtistPhotoChanged(artist: Artist): CoverEditResult {
-        if (this is CoverEditResult.Ok) {
-            _artistPhotoChanged.emit(artist.name)
-        }
-        return this
+        return result
     }
 
     /** Bumps the local cover revision for [track] so versioned URLs refresh. */
@@ -372,6 +414,35 @@ class CoverEditRepository @Inject constructor(
     /** Bumps every track of [album] so the new album cover appears immediately. */
     suspend fun bumpAlbumRevisions(album: Album) {
         library.bumpCoverRevisions(album.tracks.map { it.id })
+    }
+
+    /**
+     * Records an in-memory version override for [artist]'s photo.
+     *
+     * When [version] is null (e.g. the stock web-session path) a local counter is bumped
+     * so the URL still changes and Coil drops its cache entry.
+     */
+    suspend fun bumpArtistPhoto(artist: Artist, version: Long? = null) {
+        val key = artistMergeKey(artist.name)
+        artistPhotoOverrides.update { current ->
+            val existing = current[key]
+            val newVersion = maxOfNonZero(version, existing?.version)
+            val newBump = if (version == null) (existing?.bump ?: 0L) + 1L else existing?.bump ?: 0L
+            current + (key to ArtistPhotoOverride(version = newVersion, bump = newBump))
+        }
+    }
+
+    /** Notifies observers that [artist]'s photo may have changed, optionally with the new [version]. */
+    suspend fun signalArtistPhotoChanged(artist: Artist, version: Long? = null) {
+        _artistPhotoChanged.emit(ArtistPhotoChange(artist.name, version))
+    }
+
+    private fun maxOfNonZero(a: Long?, b: Long?): Long? = maxOfNullable(a?.takeIf { it > 0L }, b?.takeIf { it > 0L })
+
+    private fun maxOfNullable(a: Long?, b: Long?): Long? = when {
+        a == null -> b
+        b == null -> a
+        else -> maxOf(a, b)
     }
 
     /** Downloads and validates a candidate image. */
@@ -534,6 +605,7 @@ class CoverEditRepository @Inject constructor(
     private companion object {
         const val TAG = "CoverEditRepository"
         const val MAX_ALBUM_TRACKS = 200
+        const val RETRY_DELAY_MS = 250L
     }
 }
 
