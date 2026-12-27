@@ -7,6 +7,7 @@ import com.henriquesebastiao.downtify.core.data.ServerResult
 import com.henriquesebastiao.downtify.core.data.catalog.ArtistDiscoverRepository
 import com.henriquesebastiao.downtify.core.data.catalog.CatalogRepository
 import com.henriquesebastiao.downtify.core.data.catalog.ServerQueueRepository
+import com.henriquesebastiao.downtify.core.data.library.ArtistAddsRepository
 import com.henriquesebastiao.downtify.core.data.library.ArtistMergeRepository
 import com.henriquesebastiao.downtify.core.data.library.CoverEditRepository
 import com.henriquesebastiao.downtify.core.data.library.LibraryRepository
@@ -14,11 +15,16 @@ import com.henriquesebastiao.downtify.core.data.library.LibrarySnapshot
 import com.henriquesebastiao.downtify.core.data.library.MergeProgress
 import com.henriquesebastiao.downtify.core.data.session.ServerRepository
 import com.henriquesebastiao.downtify.core.model.Artist
+import com.henriquesebastiao.downtify.core.model.ArtistAdd
+import com.henriquesebastiao.downtify.core.model.ArtistAddState
+import com.henriquesebastiao.downtify.core.model.ArtistAddStatus
 import com.henriquesebastiao.downtify.core.model.ArtistDiscover
 import com.henriquesebastiao.downtify.core.model.ArtistFold
+import com.henriquesebastiao.downtify.core.model.CatalogSource
 import com.henriquesebastiao.downtify.core.model.PlaybackContext
 import com.henriquesebastiao.downtify.core.model.PlaybackContextType
 import com.henriquesebastiao.downtify.core.model.RemoteAlbum
+import com.henriquesebastiao.downtify.core.model.RemoteArtist
 import com.henriquesebastiao.downtify.core.model.RemoteSong
 import com.henriquesebastiao.downtify.core.model.ServerDownloadProgress
 import com.henriquesebastiao.downtify.core.model.ServerInfo
@@ -101,6 +107,10 @@ data class ArtistUiState(
     val discoverAllAdded: Boolean = false,
     /** Whether this artist has been marked as added locally, or all its discover items are owned. */
     val artistAdded: Boolean = false,
+    /** Server-side status for the added-artist row; [ArtistAddStatus.Unknown] when not added. */
+    val artistAddStatus: ArtistAddStatus = ArtistAddStatus.Unknown,
+    val artistAddPresentTracks: Int = 0,
+    val artistAddRequestedTracks: Int = 0,
     val streamVideoId: String? = null,
     val resolvingStreamId: String? = null,
     /** Query for the in-artist search bar. */
@@ -138,6 +148,7 @@ class ArtistViewModel @Inject constructor(
     private val remotePlayback: RemotePlayback,
     private val mergeRepo: ArtistMergeRepository,
     private val coverEdit: CoverEditRepository,
+    private val artistAdds: ArtistAddsRepository,
 ) : ViewModel() {
     private val artistId: String = savedState["artistId"] ?: ""
 
@@ -164,6 +175,7 @@ class ArtistViewModel @Inject constructor(
         catalog = catalog,
         artistIdProvider = { artistId },
         artistNameProvider = { uiState.value.artist?.name },
+        discoverProvider = { (uiState.value.discover as? ArtistDiscoverState.Ready)?.discover },
         songsProvider = {
             (uiState.value.discover as? ArtistDiscoverState.Ready)?.discover?.songs.orEmpty()
         },
@@ -185,6 +197,7 @@ class ArtistViewModel @Inject constructor(
             if (info?.libraryOnly == true) return@launch
             val artist = library.library.first { it?.artistsById?.get(artistId) != null }
                 ?.artistsById?.get(artistId) ?: return@launch
+            if (info?.capabilities?.artistAdds == true) artistAdds.refresh()
             loadDiscover(artist.name)
             resetPhotoLoadState()
             loadArtistPhoto(artist, acceptNull = true)
@@ -198,15 +211,25 @@ class ArtistViewModel @Inject constructor(
                 }
             }
         }
+        viewModelScope.launch {
+            library.successfulSync.collect { revision ->
+                if (revision > 0 && server.serverInfo.value?.capabilities?.artistAdds == true) {
+                    artistAdds.refresh()
+                }
+            }
+        }
     }
 
-    /** Refresh the artist photo metadata when the page returns to the foreground. */
+    /** Refresh the artist photo metadata and the server-side added-artist row when the page returns. */
     fun onResume() {
         val artist = uiState.value.artist ?: return
         if (photoLoadFailed) {
             photoLoadFailed = false
             photoLoadRetried = true
             loadArtistPhoto(artist, acceptNull = false)
+        }
+        if (server.serverInfo.value?.capabilities?.artistAdds == true) {
+            viewModelScope.launch { artistAdds.refresh() }
         }
     }
 
@@ -223,6 +246,13 @@ class ArtistViewModel @Inject constructor(
     }
 
     private fun artistNameMatches(a: String, b: String): Boolean = artistMergeKey(a) == artistMergeKey(b)
+
+    private fun findArtistAdd(rows: List<ArtistAdd>, canonicalId: String, artistName: String): ArtistAdd? {
+        val direct = rows.firstOrNull { it.artistId == canonicalId }
+        if (direct != null) return direct
+        val nameKey = artistMergeKey(artistName)
+        return rows.firstOrNull { artistMergeKey(it.name) == nameKey }
+    }
 
     private fun loadArtistPhoto(artist: Artist, acceptNull: Boolean) {
         viewModelScope.launch {
@@ -249,10 +279,16 @@ class ArtistViewModel @Inject constructor(
         }
     }
 
-    /** Persist a marker when the user completes "Add artist" so the check survives a revisit. */
+    /** Persist a marker when "Add artist" is accepted so the check survives a revisit. */
     private fun onArtistAdded() {
         val artist = uiState.value.artist ?: return
-        viewModelScope.launch { library.markArtistAdded(artist) }
+        viewModelScope.launch {
+            val fold = library.library.value?.artistFold ?: ArtistFold.Empty
+            val canonicalId = fold.canonicalId(artist.id)
+            val canonicalName = fold.displayName(canonicalId).ifEmpty { artist.name }
+            artistAdds.markAdded(canonicalId, canonicalName)
+            library.markArtistAdded(artist)
+        }
     }
 
     private data class ArtistLikedAndPlayed(
@@ -276,6 +312,7 @@ class ArtistViewModel @Inject constructor(
         val requestedAlbums: Map<String, List<String>>,
         val resolvingId: String?,
         val serverInfo: ServerInfo?,
+        val artistAdds: List<ArtistAdd> = emptyList(),
     )
 
     private data class ArtistMergeState(
@@ -350,8 +387,9 @@ class ArtistViewModel @Inject constructor(
             catalog.requestedAlbums,
             remotePlayback.resolvingId,
             server.serverInfo,
-        ) { jobs, requested, resolving, info ->
-            ArtistRemoteState(jobs, requested, resolving, info)
+            artistAdds.artistAdds,
+        ) { jobs, requested, resolving, info, adds ->
+            ArtistRemoteState(jobs, requested, resolving, info, adds)
         },
         query,
         showAll,
@@ -364,6 +402,13 @@ class ArtistViewModel @Inject constructor(
         val libraryOnly = remote.serverInfo?.libraryOnly == true
         val fold = local.snapshot?.artistFold ?: ArtistFold.Empty
         val variants = if (merge.isAdmin) mergeVariants(local.snapshot, local.libraryRevision) else emptyList()
+        val canonicalId = fold.canonicalId(artistId)
+        val serverRow = if (remote.serverInfo?.capabilities?.artistAdds == true && artist != null) {
+            findArtistAdd(remote.artistAdds, canonicalId, artist.name)
+        } else {
+            null
+        }
+        val serverAdded = serverRow?.state == ArtistAddState.Added
         var mappedDiscover: ArtistDiscoverState? = null
         ArtistUiState(
             loading = local.snapshot == null,
@@ -390,8 +435,12 @@ class ArtistViewModel @Inject constructor(
                 )
             }.also { mappedDiscover = it },
             discoverAllAdded = (mappedDiscover as? ArtistDiscoverState.Ready)?.allAdded ?: false,
-            artistAdded = local.addedIds.contains(fold.canonicalId(artistId)) ||
+            artistAdded = serverAdded ||
+                local.addedIds.contains(canonicalId) ||
                 (mappedDiscover as? ArtistDiscoverState.Ready)?.allAdded == true,
+            artistAddStatus = serverRow?.status ?: ArtistAddStatus.Unknown,
+            artistAddPresentTracks = serverRow?.presentTracks ?: 0,
+            artistAddRequestedTracks = serverRow?.requestedTracks ?: 0,
             streamVideoId = local.nowPlaying.streamVideoId,
             resolvingStreamId = remote.resolvingId,
             query = q,
@@ -554,6 +603,7 @@ class ArtistViewModel @Inject constructor(
         private val catalog: CatalogRepository? = null,
         private val artistIdProvider: () -> String = { "" },
         private val artistNameProvider: () -> String? = { null },
+        private val discoverProvider: () -> ArtistDiscover? = { null },
         private val songsProvider: () -> List<RemoteSong> = { emptyList() },
         private val songRowsProvider: () -> List<DiscoverSongRow> = { emptyList() },
         private val albumsProvider: () -> List<RemoteAlbum> = { emptyList() },
@@ -638,6 +688,16 @@ class ArtistViewModel @Inject constructor(
             val albums = albumsProvider()
             val library = libraryProvider() ?: LibrarySnapshot.Empty
             val (topSongs, claimedKeys) = songs.deduplicateByVersionKey(library.tracks)
+            val discover = discoverProvider()
+            val artistMarker = discover?.let {
+                RemoteArtist(
+                    id = "",
+                    name = it.remoteName,
+                    coverUrl = it.coverUrl ?: "",
+                    url = "",
+                    source = CatalogSource.Other,
+                )
+            }
             if (topSongs.isEmpty() && albums.isEmpty()) {
                 mutableDownloadAllCompleted.value = true
                 onArtistAdded()
@@ -648,16 +708,18 @@ class ArtistViewModel @Inject constructor(
             mutableDownloadAllCompleted.value = false
             scope.launch {
                 try {
+                    var markedAdded = false
                     if (topSongs.isNotEmpty()) {
-                        val result = repo.download(topSongs)
+                        val result = repo.download(topSongs, artist = artistMarker)
                         if (result !is ServerResult.Ok) {
                             mutableDownloadAllError.value = true
                             return@launch
                         }
+                        markedAdded = markArtistAdded(markedAdded)
                     }
                     var currentClaimed = claimedKeys
                     albums.forEach { album ->
-                        val result = repo.downloadAlbum(album) { song ->
+                        val result = repo.downloadAlbum(album, artist = artistMarker) { song ->
                             val key = song.versionKey()
                             val isNew = key !in currentClaimed
                             if (isNew) currentClaimed += key
@@ -667,9 +729,9 @@ class ArtistViewModel @Inject constructor(
                             mutableDownloadAllError.value = true
                             return@launch
                         }
+                        markedAdded = markArtistAdded(markedAdded)
                     }
                     mutableDownloadAllCompleted.value = true
-                    onArtistAdded()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -678,6 +740,11 @@ class ArtistViewModel @Inject constructor(
                     mutableDownloadAllBusy.value = false
                 }
             }
+        }
+
+        private fun markArtistAdded(alreadyMarked: Boolean): Boolean {
+            if (!alreadyMarked) onArtistAdded()
+            return true
         }
     }
 

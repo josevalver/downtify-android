@@ -61,6 +61,7 @@ data class ServerInfoDto(
                     librarySync = c.librarySync,
                     passwordSignIn = c.passwordSignIn,
                     reports = c.reports,
+                    artistAdds = c.artistAdds,
                 )
             },
         )
@@ -80,6 +81,8 @@ data class CapabilitiesDto(
     @SerialName("password_sign_in") val passwordSignIn: Boolean = false,
     /** Missing on servers without a reports queue; default keeps older servers and existing tests working. */
     val reports: Boolean = false,
+    /** Missing on servers without the added-artists table; default keeps older servers and tests working. */
+    @SerialName("artist_adds") val artistAdds: Boolean = false,
 ) {
     fun toModel() = Capabilities(
         transcoding.toModel(),
@@ -91,6 +94,7 @@ data class CapabilitiesDto(
         librarySync,
         passwordSignIn,
         reports,
+        artistAdds,
     )
 }
 

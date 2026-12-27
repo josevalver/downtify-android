@@ -150,6 +150,11 @@
     <string name="artist_adding_all">Hozzáadás…</string>
     <string name="artist_added_to_server">Hozzáadva a kiszolgálóhoz</string>
     <string name="artist_add_all_failed">Nem sikerült mindent hozzáadni</string>
+    <string name="artist_add_status_queued">Sorban</string>
+    <string name="artist_add_status_downloading">Letöltés: %1$d/%2$d</string>
+    <string name="artist_add_status_downloaded">Letöltve</string>
+    <string name="artist_add_status_some_failed">Néhány sikertelen</string>
+    <string name="artist_add_status_failed">Sikertelen</string>
     <string name="artist_merge_variants_title">Névváltozatok egyesítése</string>
     <string name="artist_merge_variants_body">Ezek az írásmódok ezen az oldalon jelennek meg. Az egyesítés átírja az albumelőadó-címkéiket „%1$s” névre a szerveren.</string>
     <string name="artist_merge_action">Egyesítés: %1$s</string>

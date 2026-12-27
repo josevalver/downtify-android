@@ -79,7 +79,7 @@ class SearchViewModelDownloadFilterTest {
         )
         val album = RemoteAlbum("alb", "Harbor Nights", "Nora Vale", "", "2021", "https://x/alb", "Album")
         val includeSlot = slot<(RemoteSong) -> Boolean>()
-        coEvery { catalog.downloadAlbum(album, capture(includeSlot)) } returns ServerResult.Ok(Unit)
+        coEvery { catalog.downloadAlbum(album, include = capture(includeSlot)) } returns ServerResult.Ok(Unit)
 
         val model = SearchViewModel(SavedStateHandle(), repository, player, catalog, queue, remotePlayback)
         viewModels.put("subject", model)
@@ -104,7 +104,7 @@ class SearchViewModelDownloadFilterTest {
         snapshot.value = LibrarySnapshot(emptyList())
         val album = RemoteAlbum("alb", "Harbor Nights", "Nora Vale", "", "2021", "https://x/alb", "Album")
         val includeSlot = slot<(RemoteSong) -> Boolean>()
-        coEvery { catalog.downloadAlbum(album, capture(includeSlot)) } returns ServerResult.Ok(Unit)
+        coEvery { catalog.downloadAlbum(album, include = capture(includeSlot)) } returns ServerResult.Ok(Unit)
 
         val model = SearchViewModel(SavedStateHandle(), repository, player, catalog, queue, remotePlayback)
         viewModels.put("subject", model)

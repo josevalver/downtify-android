@@ -42,6 +42,8 @@ data class Capabilities(
     val passwordSignIn: Boolean = false,
     /** Whether the server accepts track reports through `POST /api/v1/reports`. */
     val reports: Boolean = false,
+    /** Whether the server records added artists and exposes `GET /api/v1/artists/added`. */
+    val artistAdds: Boolean = false,
 )
 
 data class Transcoding(

@@ -150,6 +150,11 @@
     <string name="artist_adding_all">Ekleniyor…</string>
     <string name="artist_added_to_server">Sunucuya eklendi</string>
     <string name="artist_add_all_failed">Her şey eklenemedi</string>
+    <string name="artist_add_status_queued">Sırada</string>
+    <string name="artist_add_status_downloading">İndiriliyor %1$d / %2$d</string>
+    <string name="artist_add_status_downloaded">İndirildi</string>
+    <string name="artist_add_status_some_failed">Bazıları başarısız oldu</string>
+    <string name="artist_add_status_failed">Başarısız oldu</string>
     <string name="artist_merge_variants_title">Ad varyantlarını birleştir</string>
     <string name="artist_merge_variants_body">Bu yazımlar aynı sayfayı paylaşır. Birleştirmek, albüm sanatçısı etiketlerini sunucuda “%1$s” olarak yeniden yazar.</string>
     <string name="artist_merge_action">%1$s içine birleştir</string>

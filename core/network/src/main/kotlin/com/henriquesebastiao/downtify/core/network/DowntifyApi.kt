@@ -1,6 +1,7 @@
 package com.henriquesebastiao.downtify.core.network
 
 import com.henriquesebastiao.downtify.core.network.dto.AlbumCoverUpdateResponseDto
+import com.henriquesebastiao.downtify.core.network.dto.ArtistAddListDto
 import com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoCandidateDto
 import com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoDto
 import com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoUpdateResponseDto
@@ -137,4 +138,12 @@ interface DowntifyApi {
 
     @DELETE("api/v1/artists/{name}/photo")
     suspend fun removeArtistPhoto(@Path("name") name: String): ArtistPhotoUpdateResponseDto
+
+    // Added artists (servers with `capabilities.artist_adds`; stock servers answer 404).
+
+    @GET("api/v1/artists/added")
+    suspend fun artistAdds(
+        @Query("limit") limit: Int? = null,
+        @Query("before") before: String? = null,
+    ): ArtistAddListDto
 }

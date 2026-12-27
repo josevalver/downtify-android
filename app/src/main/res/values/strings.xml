@@ -151,6 +151,11 @@
     <string name="artist_adding_all">Adding…</string>
     <string name="artist_added_to_server">Added to the server</string>
     <string name="artist_add_all_failed">Couldn\u0027t add everything</string>
+    <string name="artist_add_status_queued">Queued</string>
+    <string name="artist_add_status_downloading">Downloading %1$d of %2$d</string>
+    <string name="artist_add_status_downloaded">Downloaded</string>
+    <string name="artist_add_status_some_failed">Some failed</string>
+    <string name="artist_add_status_failed">Failed</string>
     <string name="artist_merge_variants_title">Merge name variants</string>
     <string name="artist_merge_variants_body">These spellings share this page. Merging rewrites their album artist tags to “%1$s” on the server.</string>
     <string name="artist_merge_action">Merge into %1$s</string>

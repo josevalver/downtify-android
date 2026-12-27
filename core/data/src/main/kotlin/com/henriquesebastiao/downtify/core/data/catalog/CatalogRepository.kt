@@ -3,6 +3,7 @@ package com.henriquesebastiao.downtify.core.data.catalog
 import com.henriquesebastiao.downtify.core.data.ServerResult
 import com.henriquesebastiao.downtify.core.data.callServer
 import com.henriquesebastiao.downtify.core.model.RemoteAlbum
+import com.henriquesebastiao.downtify.core.model.RemoteArtist
 import com.henriquesebastiao.downtify.core.model.RemoteSong
 import com.henriquesebastiao.downtify.core.model.ResolvedLink
 import com.henriquesebastiao.downtify.core.model.StreamVideo
@@ -81,17 +82,20 @@ class CatalogRepository @Inject constructor(
      * Queues [songs] on the server.
      * A [playlistUrl] keeps them together as that playlist; [playlistName] and [coverUrl] seed the
      * playlist when the server accepts them.
+     * An [artist] marker is sent only by the artist-page "Add artist" flow so the server can
+     * record a row before the downloads finish.
      */
     suspend fun download(
         songs: List<RemoteSong>,
         playlistUrl: String? = null,
         playlistName: String? = null,
         coverUrl: String? = null,
+        artist: RemoteArtist? = null,
     ): ServerResult<Unit> {
         if (songs.isEmpty()) return ServerResult.Ok(Unit)
         val result = call { api ->
             val response = api.downloadBatch(
-                CatalogJson.batch(songs, playlistUrl, playlistName, coverUrl),
+                CatalogJson.batch(songs, playlistUrl, playlistName, coverUrl, artist),
             )
             if (!response.isSuccessful) throw HttpException(response)
         }
@@ -100,30 +104,35 @@ class CatalogRepository @Inject constructor(
     }
 
     /** Resolves [album]'s tracks and queues them all. */
-    suspend fun downloadAlbum(album: RemoteAlbum): ServerResult<Unit> = downloadAlbum(album, include = { true })
+    suspend fun downloadAlbum(album: RemoteAlbum): ServerResult<Unit> =
+        downloadAlbum(album, artist = null, include = { true })
 
     /**
      * Resolves [album]'s tracks, keeps only the ones matching [include], and queues them.
      * The caller (usually a ViewModel) owns the filter because it has the LibrarySnapshot.
+     * An [artist] marker is forwarded only by the artist-page "Add artist" flow.
      */
-    suspend fun downloadAlbum(album: RemoteAlbum, include: (RemoteSong) -> Boolean): ServerResult<Unit> =
-        when (val resolved = resolve(album.url)) {
-            is ServerResult.Ok -> {
-                val tracks = resolved.value.tracks.filter(include)
-                requested.update { it + (album.id to tracks.map { t -> t.id }) }
-                download(tracks)
-            }
-
-            is ServerResult.Failed -> ServerResult.Failed(resolved.status)
-
-            ServerResult.Unreachable -> ServerResult.Unreachable
-
-            ServerResult.WebSessionExpired -> ServerResult.WebSessionExpired
-
-            ServerResult.AlreadySubscribed -> ServerResult.AlreadySubscribed
-
-            is ServerResult.RateLimited -> ServerResult.RateLimited(resolved.retryAfterSeconds)
+    suspend fun downloadAlbum(
+        album: RemoteAlbum,
+        artist: RemoteArtist? = null,
+        include: (RemoteSong) -> Boolean,
+    ): ServerResult<Unit> = when (val resolved = resolve(album.url)) {
+        is ServerResult.Ok -> {
+            val tracks = resolved.value.tracks.filter(include)
+            requested.update { it + (album.id to tracks.map { t -> t.id }) }
+            download(tracks, artist = artist)
         }
+
+        is ServerResult.Failed -> ServerResult.Failed(resolved.status)
+
+        ServerResult.Unreachable -> ServerResult.Unreachable
+
+        ServerResult.WebSessionExpired -> ServerResult.WebSessionExpired
+
+        ServerResult.AlreadySubscribed -> ServerResult.AlreadySubscribed
+
+        is ServerResult.RateLimited -> ServerResult.RateLimited(resolved.retryAfterSeconds)
+    }
 
     private suspend fun <T> call(block: suspend (WebApi) -> T): ServerResult<T> =
         callServer(sessions, apis, block = block)

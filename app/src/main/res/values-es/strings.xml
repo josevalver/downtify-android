@@ -152,6 +152,11 @@
     <string name="artist_adding_all">Añadiendo…</string>
     <string name="artist_added_to_server">Añadido al servidor</string>
     <string name="artist_add_all_failed">No se pudo añadir todo</string>
+    <string name="artist_add_status_queued">En cola</string>
+    <string name="artist_add_status_downloading">Descargando %1$d de %2$d</string>
+    <string name="artist_add_status_downloaded">Descargado</string>
+    <string name="artist_add_status_some_failed">Algunos fallaron</string>
+    <string name="artist_add_status_failed">Falló</string>
     <string name="artist_merge_variants_title">Unir variantes del nombre</string>
     <string name="artist_merge_variants_body">Estas grafías comparten esta página. Unirlas reescribe sus etiquetas de artista del álbum a «%1$s» en el servidor.</string>
     <string name="artist_merge_action">Unir en %1$s</string>

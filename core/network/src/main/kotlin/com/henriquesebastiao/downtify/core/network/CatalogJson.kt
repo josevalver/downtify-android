@@ -126,21 +126,35 @@ object CatalogJson {
 
     /**
      * `POST /api/download/batch`: the songs as the server sent them, plus optional playlist
-     * metadata for links the server resolved as playlists.
+     * metadata for links the server resolved as playlists, plus an optional artist marker
+     * for the artist-page "Add artist" flow.
      */
     fun batch(
         songs: List<RemoteSong>,
         playlistUrl: String? = null,
         playlistName: String? = null,
         coverUrl: String? = null,
+        artist: RemoteArtist? = null,
     ): JsonObject = buildJsonObject {
         put("songs", JsonArray(songs.map { NetworkJson.parseToJsonElement(it.raw) }))
         if (playlistUrl != null) put("playlist_url", playlistUrl)
         if (playlistName != null) put("playlist_name", playlistName)
         if (coverUrl != null && coverUrl.isNotBlank()) put("cover_url", coverUrl)
+        artist?.let { put("artist", artistJson(it)) }
         // A search result or an album isn't a playlist: no M3U for it.
         put("generate_m3u", playlistUrl != null)
         put("skip_if_in_library", true)
+    }
+
+    private fun artistJson(artist: RemoteArtist): JsonObject = buildJsonObject {
+        put("name", artist.name)
+        if (artist.url.isNotBlank()) put("url", artist.url)
+        if (artist.coverUrl.isNotBlank()) put("cover_url", artist.coverUrl)
+        when (artist.source) {
+            CatalogSource.Spotify -> put("source", "spotify")
+            CatalogSource.YouTube -> put("source", "youtube")
+            CatalogSource.TextSearch, CatalogSource.Other -> { }
+        }
     }
 
     private fun JsonObject.string(key: String): String = when (val v = this[key]) {

@@ -73,6 +73,7 @@ import com.henriquesebastiao.downtify.core.designsystem.theme.DowntifyShape
 import com.henriquesebastiao.downtify.core.designsystem.theme.DowntifyTheme
 import com.henriquesebastiao.downtify.core.designsystem.theme.ListStyle
 import com.henriquesebastiao.downtify.core.designsystem.theme.Spacing
+import com.henriquesebastiao.downtify.core.model.ArtistAddStatus
 import com.henriquesebastiao.downtify.core.model.ArtistDiscover
 import com.henriquesebastiao.downtify.core.model.ArtistPhotoHeaderState
 import com.henriquesebastiao.downtify.core.model.CatalogSource
@@ -454,72 +455,107 @@ private fun Actions(
 ) {
     val playing = state.isCurrentContext && state.isPlaying
     val ready = state.discover as? ArtistDiscoverState.Ready
-    Row(
+    Column(
         Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End),
+        horizontalAlignment = Alignment.End,
     ) {
-        CircleButton(
-            icon = if (state.isLoved) DowntifyIcons.FavoriteFilled else DowntifyIcons.Favorite,
-            contentDescription = stringResource(
-                if (state.isLoved) R.string.artist_unlove else R.string.artist_love,
-            ),
-            onClick = onToggleLove,
-            containerColor = if (state.isLoved) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerHigh
-            },
-            contentColor = if (state.isLoved) {
-                MaterialTheme.colorScheme.onPrimaryContainer
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            },
-        )
-        if (ready != null) {
-            val done = state.discoverAddCompleted || state.discoverAllAdded || state.artistAdded
-            when {
-                done -> CircleButton(
-                    DowntifyIcons.Check,
-                    stringResource(R.string.artist_added_to_server),
-                    onClick = {},
-                    enabled = false,
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End),
+        ) {
+            CircleButton(
+                icon = if (state.isLoved) DowntifyIcons.FavoriteFilled else DowntifyIcons.Favorite,
+                contentDescription = stringResource(
+                    if (state.isLoved) R.string.artist_unlove else R.string.artist_love,
+                ),
+                onClick = onToggleLove,
+                containerColor = if (state.isLoved) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
+                contentColor = if (state.isLoved) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+            )
+            if (ready != null) {
+                val done = state.discoverAddCompleted || state.discoverAllAdded || state.artistAdded
+                when {
+                    done -> CircleButton(
+                        DowntifyIcons.Check,
+                        stringResource(R.string.artist_added_to_server),
+                        onClick = {},
+                        enabled = false,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
 
-                else -> CircleButton(
-                    DowntifyIcons.Add,
-                    stringResource(R.string.artist_add_all),
-                    onAddArtist,
-                    enabled = !state.discoverDownloadBusy,
+                    else -> CircleButton(
+                        DowntifyIcons.Add,
+                        stringResource(R.string.artist_add_all),
+                        onAddArtist,
+                        enabled = !state.discoverDownloadBusy,
+                    )
+                }
+            }
+            onChangeArtistPhoto?.let { change ->
+                CircleButton(
+                    DowntifyIcons.Artist,
+                    stringResource(R.string.cover_change_title_artist),
+                    change,
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            CircleButton(DowntifyIcons.Shuffle, stringResource(R.string.collection_shuffle), onShuffle)
+            FilledIconButton(
+                onClick = onPlayOrPause,
+                shapes = IconButtonShapes(shape = DowntifyShape.Fab, pressedShape = RoundedCornerShape(16.dp)),
+                modifier = Modifier.size(64.dp),
+            ) {
+                Icon(
+                    painterResource(if (playing) DowntifyIcons.Pause else DowntifyIcons.Play),
+                    contentDescription = stringResource(
+                        if (playing) R.string.collection_pause else R.string.collection_play,
+                        name,
+                    ),
+                    modifier = Modifier.size(32.dp),
                 )
             }
         }
-        onChangeArtistPhoto?.let { change ->
-            CircleButton(
-                DowntifyIcons.Artist,
-                stringResource(R.string.cover_change_title_artist),
-                change,
-            )
-        }
-        Spacer(Modifier.weight(1f))
-        CircleButton(DowntifyIcons.Shuffle, stringResource(R.string.collection_shuffle), onShuffle)
-        FilledIconButton(
-            onClick = onPlayOrPause,
-            shapes = IconButtonShapes(shape = DowntifyShape.Fab, pressedShape = RoundedCornerShape(16.dp)),
-            modifier = Modifier.size(64.dp),
-        ) {
-            Icon(
-                painterResource(if (playing) DowntifyIcons.Pause else DowntifyIcons.Play),
-                contentDescription = stringResource(
-                    if (playing) R.string.collection_pause else R.string.collection_play,
-                    name,
-                ),
-                modifier = Modifier.size(32.dp),
-            )
+        if (state.artistAdded) {
+            val statusLabel = artistAddStatusLabel(state)
+            if (statusLabel != null) {
+                Text(
+                    text = statusLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = Spacing.xs),
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun artistAddStatusLabel(state: ArtistUiState): String? = when (state.artistAddStatus) {
+    ArtistAddStatus.Queued -> stringResource(R.string.artist_add_status_queued)
+
+    ArtistAddStatus.Downloading -> stringResource(
+        R.string.artist_add_status_downloading,
+        state.artistAddPresentTracks,
+        state.artistAddRequestedTracks,
+    )
+
+    ArtistAddStatus.Downloaded -> stringResource(R.string.artist_add_status_downloaded)
+
+    ArtistAddStatus.SomeFailed -> stringResource(R.string.artist_add_status_some_failed)
+
+    ArtistAddStatus.Failed -> stringResource(R.string.artist_add_status_failed)
+
+    ArtistAddStatus.Unknown -> null
 }
 
 @Composable

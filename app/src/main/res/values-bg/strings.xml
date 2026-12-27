@@ -150,6 +150,11 @@
     <string name="artist_adding_all">Добавяне…</string>
     <string name="artist_added_to_server">Добавен към сървъра</string>
     <string name="artist_add_all_failed">Не успях да добавя всичко</string>
+    <string name="artist_add_status_queued">На опашка</string>
+    <string name="artist_add_status_downloading">Изтегляне %1$d от %2$d</string>
+    <string name="artist_add_status_downloaded">Изтеглено</string>
+    <string name="artist_add_status_some_failed">Някои неуспешни</string>
+    <string name="artist_add_status_failed">Неуспешно</string>
     <string name="artist_merge_variants_title">Обединяване на варианти на името</string>
     <string name="artist_merge_variants_body">Тези изписвания споделят тази страница. Обединяването пренаписва таговете им за изпълнител на албума на „%1$s“ на сървъра.</string>
     <string name="artist_merge_action">Обедини в %1$s</string>

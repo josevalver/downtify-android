@@ -109,6 +109,52 @@ class CatalogJsonTest {
     }
 
     @Test
+    fun theBatchIncludesArtistMarkerWhenProvided() {
+        val song = CatalogJson.song(obj(ytSong))!!
+        val artist = com.henriquesebastiao.downtify.core.model.RemoteArtist(
+            id = "UC_x5XG1OV2P6uZZ5FSM9Ttw",
+            name = "Nora Vale",
+            coverUrl = "https://cover/x",
+            url = "https://music.youtube.com/channel/UC_x5XG1OV2P6uZZ5FSM9Ttw",
+            source = com.henriquesebastiao.downtify.core.model.CatalogSource.YouTube,
+        )
+        val body = CatalogJson.batch(listOf(song), artist = artist)
+        val marker = body["artist"]!!.jsonObject
+        assertEquals("Nora Vale", marker["name"]!!.jsonPrimitive.content)
+        assertEquals("youtube", marker["source"]!!.jsonPrimitive.content)
+        assertEquals(
+            "https://music.youtube.com/channel/UC_x5XG1OV2P6uZZ5FSM9Ttw",
+            marker["url"]!!.jsonPrimitive.content,
+        )
+        assertEquals("https://cover/x", marker["cover_url"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun theBatchOmitsArtistMarkerWhenNotProvided() {
+        val song = CatalogJson.song(obj(ytSong))!!
+        val body = CatalogJson.batch(listOf(song))
+        assertTrue("artist" !in body)
+    }
+
+    @Test
+    fun theBatchOmitsBlankArtistFields() {
+        val song = CatalogJson.song(obj(ytSong))!!
+        val artist = com.henriquesebastiao.downtify.core.model.RemoteArtist(
+            id = "",
+            name = "Nora Vale",
+            coverUrl = "",
+            url = "",
+            source = com.henriquesebastiao.downtify.core.model.CatalogSource.Other,
+        )
+        val body = CatalogJson.batch(listOf(song), artist = artist)
+        val marker = body["artist"]!!.jsonObject
+        assertEquals("Nora Vale", marker["name"]!!.jsonPrimitive.content)
+        assertTrue("source" !in marker)
+        assertTrue("url" !in marker)
+        assertTrue("cover_url" !in marker)
+    }
+
+    @Test
     fun readsAlbumsAndResolvedLinks() {
         val albums = CatalogJson.albums(
             NetworkJson.parseToJsonElement(

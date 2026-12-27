@@ -6,6 +6,8 @@ import com.henriquesebastiao.downtify.core.data.ServerResult
 import com.henriquesebastiao.downtify.core.data.catalog.ArtistDiscoverRepository
 import com.henriquesebastiao.downtify.core.data.catalog.CatalogRepository
 import com.henriquesebastiao.downtify.core.data.catalog.ServerQueueRepository
+import com.henriquesebastiao.downtify.core.data.library.ArtistAddsRefreshResult
+import com.henriquesebastiao.downtify.core.data.library.ArtistAddsRepository
 import com.henriquesebastiao.downtify.core.data.library.ArtistMergeRepository
 import com.henriquesebastiao.downtify.core.data.library.ArtistPhotoChange
 import com.henriquesebastiao.downtify.core.data.library.CoverEditRepository
@@ -14,6 +16,9 @@ import com.henriquesebastiao.downtify.core.data.library.LibrarySnapshot
 import com.henriquesebastiao.downtify.core.data.library.MergeProgress
 import com.henriquesebastiao.downtify.core.data.session.ServerRepository
 import com.henriquesebastiao.downtify.core.model.Artist
+import com.henriquesebastiao.downtify.core.model.ArtistAdd
+import com.henriquesebastiao.downtify.core.model.ArtistAddState
+import com.henriquesebastiao.downtify.core.model.ArtistAddStatus
 import com.henriquesebastiao.downtify.core.model.ArtistDiscover
 import com.henriquesebastiao.downtify.core.model.Capabilities
 import com.henriquesebastiao.downtify.core.model.CatalogSource
@@ -65,6 +70,7 @@ class ArtistViewModelTest {
     private val remotePlayback = mockk<RemotePlayback>()
     private val mergeRepo = mockk<ArtistMergeRepository>()
     private val coverEdit = mockk<CoverEditRepository>()
+    private val artistAdds = mockk<ArtistAddsRepository>()
 
     private val artist = Artist(
         id = "a1",
@@ -106,6 +112,26 @@ class ArtistViewModelTest {
         every { remotePlayback.resolvingId } returns MutableStateFlow(null)
         every { mergeRepo.mergeProgress } returns MutableStateFlow(null)
         every { coverEdit.artistPhotoChanged } returns MutableSharedFlow<ArtistPhotoChange>()
+        val artistAddsFlow = MutableStateFlow(emptyList<ArtistAdd>())
+        every { artistAdds.artistAdds } returns artistAddsFlow
+        coEvery { artistAdds.refresh() } returns ArtistAddsRefreshResult.Ok
+        every { artistAdds.markAdded(any(), any()) } answers {
+            val id = firstArg<String>()
+            val name = secondArg<String>()
+            artistAddsFlow.value = listOf(
+                ArtistAdd(
+                    artistAddId = "",
+                    artistId = id,
+                    name = name,
+                    state = ArtistAddState.Added,
+                    status = ArtistAddStatus.Queued,
+                    requestedTracks = 0,
+                    presentTracks = 0,
+                    failedTracks = 0,
+                    pendingTracks = 0,
+                ),
+            )
+        }
         coEvery { discoverRepo.moreFrom(any()) } returns ServerResult.Unreachable
         coEvery { coverEdit.artistPhotoUrl(any()) } returns null
     }
@@ -427,6 +453,84 @@ class ArtistViewModelTest {
         advanceUntilIdle()
     }
 
+    @Test
+    fun `server reports added shows check although top songs are not all owned`() = runTest(dispatcher) {
+        val remote = remoteSong("s1", "Remote Song")
+        val artistAdd = ArtistAdd(
+            artistAddId = "aa1",
+            artistId = artist.id,
+            name = artist.name,
+            state = ArtistAddState.Added,
+            status = ArtistAddStatus.Downloading,
+            requestedTracks = 10,
+            presentTracks = 3,
+            failedTracks = 0,
+            pendingTracks = 7,
+        )
+        every { artistAdds.artistAdds } returns MutableStateFlow(listOf(artistAdd))
+        coEvery { discoverRepo.moreFrom(artist.name) } returns ServerResult.Ok(
+            artistDiscover(listOf(remote)),
+        )
+        val serverWithAdds = serverInfo.copy(capabilities = Capabilities(discover = true, artistAdds = true))
+        every { server.serverInfo } returns MutableStateFlow(serverWithAdds)
+
+        val model = model()
+        val state = model.uiState.first { it.discover is ArtistDiscoverState.Ready }
+
+        assertTrue(state.artistAdded)
+        assertEquals(ArtistAddStatus.Downloading, state.artistAddStatus)
+        assertEquals(3, state.artistAddPresentTracks)
+        assertEquals(10, state.artistAddRequestedTracks)
+    }
+
+    @Test
+    fun `capability absent keeps ownership rule unchanged`() = runTest(dispatcher) {
+        val remote = remoteSong("s1", "Remote Song")
+        coEvery { discoverRepo.moreFrom(artist.name) } returns ServerResult.Ok(
+            artistDiscover(listOf(remote)),
+        )
+
+        val model = model()
+        val state = model.uiState.first { it.discover is ArtistDiscoverState.Ready }
+
+        assertEquals(false, state.artistAdded)
+    }
+
+    @Test
+    fun `check appears right after the first add artist batch is accepted`() = runTest(dispatcher) {
+        val remote = remoteSong("s1", "Remote Song")
+        val serverWithAdds = serverInfo.copy(capabilities = Capabilities(discover = true, artistAdds = true))
+        every { server.serverInfo } returns MutableStateFlow(serverWithAdds)
+        every { library.library } returns MutableStateFlow(snapshot)
+        coEvery { discoverRepo.moreFrom(artist.name) } returns ServerResult.Ok(
+            artistDiscover(listOf(remote)),
+        )
+        coEvery { catalog.download(any(), artist = any()) } returns ServerResult.Ok(Unit)
+
+        val model = model()
+        model.uiState.first { it.discover is ArtistDiscoverState.Ready }
+
+        model.discoverActions.downloadAll()
+        advanceUntilIdle()
+
+        coVerify { artistAdds.markAdded(artist.id, artist.name) }
+        assertTrue(model.uiState.value.artistAdded)
+        model.viewModelScope.cancel()
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `re-check after reopening refreshes server state`() = runTest(dispatcher) {
+        val serverWithAdds = serverInfo.copy(capabilities = Capabilities(discover = true, artistAdds = true))
+        every { server.serverInfo } returns MutableStateFlow(serverWithAdds)
+
+        val model = model()
+        model.onResume()
+        advanceUntilIdle()
+
+        coVerify { artistAdds.refresh() }
+    }
+
     private fun model() = ArtistViewModel(
         savedState = SavedStateHandle(mapOf("artistId" to artist.id)),
         library = library,
@@ -438,6 +542,7 @@ class ArtistViewModelTest {
         remotePlayback = remotePlayback,
         mergeRepo = mergeRepo,
         coverEdit = coverEdit,
+        artistAdds = artistAdds,
     )
 
     private fun track() = Track(
