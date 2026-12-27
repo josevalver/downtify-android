@@ -728,6 +728,7 @@
     <string name="cover_change_source_youtube_music">YouTube Music</string>
     <string name="cover_change_source_deezer">Deezer</string>
     <string name="cover_change_source_upload">Upload</string>
+    <string name="cover_change_default">Padrão</string>
     <string name="cover_change_admin_required">Somente administradores podem alterar as capas.</string>
     <string name="cover_change_unsupported">Este servidor não permite editar capas.</string>
     <string name="cover_change_sign_in_title">Entre para alterar a capa</string>

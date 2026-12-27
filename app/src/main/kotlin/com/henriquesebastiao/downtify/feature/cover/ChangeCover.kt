@@ -52,6 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -301,6 +302,25 @@ private fun CandidateTile(candidate: CoverCandidate, selected: Boolean, onClick:
                     contentDescription = stringResource(R.string.cover_change_apply),
                     onClick = {},
                 )
+            }
+        }
+        if (candidate.isDefault) {
+            Box(
+                modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.xs),
+            ) {
+                Surface(
+                    shape = DowntifyShape.ArtworkThumb,
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
+                ) {
+                    Text(
+                        text = stringResource(R.string.cover_change_default),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+                    )
+                }
             }
         }
         Box(

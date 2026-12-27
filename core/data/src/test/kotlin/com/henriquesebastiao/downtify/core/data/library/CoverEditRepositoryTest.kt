@@ -34,6 +34,7 @@ import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
 
+@Suppress("LargeClass")
 class CoverEditRepositoryTest {
 
     private fun track(id: String = "t1") = Track(
@@ -127,6 +128,105 @@ class CoverEditRepositoryTest {
         assertEquals(1, candidates.size)
         assertEquals("spotify", candidates[0].source)
         assertEquals("https://example.com/cover.jpg", candidates[0].url)
+        assertEquals(false, candidates[0].isDefault)
+    }
+
+    @Test
+    fun `track cover candidates move Apple Music to front and mark default`() = runTest {
+        val api = mockk<DowntifyApi>()
+        coEvery { api.trackCoverCandidates("t1", any()) } returns
+            com.henriquesebastiao.downtify.core.network.dto.CoverCandidatesDto(
+                items = listOf(
+                    com.henriquesebastiao.downtify.core.network.dto.CoverCandidateDto(
+                        source = "spotify",
+                        url = "https://example.com/spotify.jpg",
+                        width = 300,
+                        height = 300,
+                    ),
+                    com.henriquesebastiao.downtify.core.network.dto.CoverCandidateDto(
+                        source = "itunes",
+                        url = "https://example.com/apple.jpg",
+                        width = 600,
+                        height = 600,
+                    ),
+                    com.henriquesebastiao.downtify.core.network.dto.CoverCandidateDto(
+                        source = "deezer",
+                        url = "https://example.com/deezer.jpg",
+                        width = 400,
+                        height = 400,
+                    ),
+                ),
+            )
+        val repo = newRepository(api = api)
+        val result = repo.trackCoverCandidates(track())
+        assertTrue(result is CoverCandidatesResult.Ok)
+        val candidates = (result as CoverCandidatesResult.Ok).candidates
+        assertEquals(3, candidates.size)
+        assertEquals("itunes", candidates[0].source)
+        assertEquals("https://example.com/apple.jpg", candidates[0].url)
+        assertEquals(true, candidates[0].isDefault)
+        assertEquals("spotify", candidates[1].source)
+        assertEquals(false, candidates[1].isDefault)
+        assertEquals("deezer", candidates[2].source)
+        assertEquals(false, candidates[2].isDefault)
+    }
+
+    @Test
+    fun `track cover candidates keep server order when Apple Music absent`() = runTest {
+        val api = mockk<DowntifyApi>()
+        coEvery { api.trackCoverCandidates("t1", any()) } returns
+            com.henriquesebastiao.downtify.core.network.dto.CoverCandidatesDto(
+                items = listOf(
+                    com.henriquesebastiao.downtify.core.network.dto.CoverCandidateDto(
+                        source = "spotify",
+                        url = "https://example.com/spotify.jpg",
+                    ),
+                    com.henriquesebastiao.downtify.core.network.dto.CoverCandidateDto(
+                        source = "deezer",
+                        url = "https://example.com/deezer.jpg",
+                    ),
+                ),
+            )
+        val repo = newRepository(api = api)
+        val result = repo.trackCoverCandidates(track())
+        assertTrue(result is CoverCandidatesResult.Ok)
+        val candidates = (result as CoverCandidatesResult.Ok).candidates
+        assertEquals("spotify", candidates[0].source)
+        assertEquals("deezer", candidates[1].source)
+        assertEquals(false, candidates.any { it.isDefault })
+    }
+
+    @Test
+    fun `artist photo candidates move Apple Music to front and mark default`() = runTest {
+        val webApi = mockk<WebApi>()
+        coEvery { webApi.searchArtistArt("Artist") } returns listOf(
+            com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoCandidateDto(
+                source = "spotify",
+                name = "Artist",
+                imageUrl = "https://example.com/spotify.jpg",
+            ),
+            com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoCandidateDto(
+                source = "itunes",
+                name = "Artist",
+                imageUrl = "https://example.com/apple.jpg",
+            ),
+        )
+        coEvery { webApi.artistSpotifyCandidate(any(), any(), any()) } returns
+            com.henriquesebastiao.downtify.core.network.dto.ArtistPhotoCandidateDto(
+                source = "spotify",
+                name = "Artist",
+                imageUrl = "https://example.com/spotify2.jpg",
+            )
+        val repo = newRepository(webApi = webApi)
+        val result = repo.artistPhotoCandidates(artist())
+        assertTrue(result is CoverCandidatesResult.Ok)
+        val candidates = (result as CoverCandidatesResult.Ok).candidates
+        assertEquals(3, candidates.size)
+        assertEquals("itunes", candidates[0].source)
+        assertEquals("https://example.com/apple.jpg", candidates[0].url)
+        assertEquals(true, candidates[0].isDefault)
+        assertEquals("spotify", candidates[1].source)
+        assertEquals(false, candidates[1].isDefault)
     }
 
     @Test

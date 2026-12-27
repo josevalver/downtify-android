@@ -728,6 +728,7 @@
     <string name="cover_change_source_youtube_music">YouTube Music</string>
     <string name="cover_change_source_deezer">Deezer</string>
     <string name="cover_change_source_upload">Upload</string>
+    <string name="cover_change_default">Par défaut</string>
     <string name="cover_change_admin_required">Seuls les administrateurs peuvent modifier les pochettes.</string>
     <string name="cover_change_unsupported">Ce serveur ne prend pas en charge la modification des pochettes.</string>
     <string name="cover_change_sign_in_title">Connectez-vous pour modifier la pochette</string>

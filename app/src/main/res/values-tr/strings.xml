@@ -712,6 +712,7 @@
     <string name="cover_change_source_youtube_music">YouTube Music</string>
     <string name="cover_change_source_deezer">Deezer</string>
     <string name="cover_change_source_upload">Upload</string>
+    <string name="cover_change_default">Varsayılan</string>
     <string name="cover_change_admin_required">Sadece yöneticiler kapak resmini değiştirebilir.</string>
     <string name="cover_change_unsupported">Bu sunucu kapak düzenlemeyi desteklemiyor.</string>
     <string name="cover_change_sign_in_title">Kapak değiştirmek için oturum açın</string>

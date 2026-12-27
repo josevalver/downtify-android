@@ -29,6 +29,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -153,6 +154,54 @@ class ChangeCoverViewModelTest {
         model.uiState.test {
             assertEquals(ChangeCoverUiState.Hidden, awaitItem())
         }
+    }
+
+    @Test
+    fun `track cover preselects Apple Music and applies it without an explicit tap`() = runTest(dispatcher) {
+        val track = track()
+        val apple = CoverCandidate("itunes", "https://x/apple.jpg", 600, 600, isDefault = true)
+        val spotify = CoverCandidate("spotify", "https://x/spotify.jpg", 300, 300)
+        coEvery { repository.probe(any()) } returns Unit
+        coEvery { repository.trackCoverCandidates(any()) } returns CoverCandidatesResult.Ok(
+            listOf(apple, spotify),
+        )
+        coEvery { repository.downloadImageBytes("https://x/apple.jpg") } returns
+            ImageDownloadResult.Ok(byteArrayOf(1, 2, 3), "image/jpeg")
+        coEvery { repository.updateTrackCover(any(), any(), any()) } returns CoverEditResult.Ok()
+        coEvery { repository.bumpTrackRevision(any()) } returns Unit
+
+        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        model.open(CoverEditTarget.Track(track))
+        advanceUntilIdle()
+
+        val ready = model.uiState.value as? ChangeCoverUiState.Ready
+        assertEquals(apple, ready?.selected)
+
+        model.apply()
+        advanceUntilIdle()
+
+        coVerify { repository.downloadImageBytes("https://x/apple.jpg") }
+        coVerify { repository.updateTrackCover(track, byteArrayOf(1, 2, 3), "image/jpeg") }
+        assertEquals(ChangeCoverUiState.Hidden, model.uiState.value)
+    }
+
+    @Test
+    fun `track cover keeps server order and no preselection when Apple Music absent`() = runTest(dispatcher) {
+        val track = track()
+        val spotify = CoverCandidate("spotify", "https://x/spotify.jpg", 300, 300)
+        val deezer = CoverCandidate("deezer", "https://x/deezer.jpg", 400, 400)
+        coEvery { repository.probe(any()) } returns Unit
+        coEvery { repository.trackCoverCandidates(any()) } returns CoverCandidatesResult.Ok(
+            listOf(spotify, deezer),
+        )
+
+        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        model.open(CoverEditTarget.Track(track))
+        advanceUntilIdle()
+
+        val ready = model.uiState.value as? ChangeCoverUiState.Ready
+        assertEquals(listOf(spotify, deezer), ready?.candidates)
+        assertNull(ready?.selected)
     }
 
     @Test

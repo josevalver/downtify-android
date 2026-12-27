@@ -40,7 +40,13 @@ import retrofit2.HttpException
 import retrofit2.Response
 
 /** One candidate image for a track cover or artist photo. */
-data class CoverCandidate(val source: String, val url: String, val width: Int?, val height: Int?)
+data class CoverCandidate(
+    val source: String,
+    val url: String,
+    val width: Int?,
+    val height: Int?,
+    val isDefault: Boolean = false,
+)
 
 /** Result of asking the server what images it knows for a track/album/artist. */
 sealed interface CoverCandidatesResult {
@@ -165,7 +171,10 @@ class CoverEditRepository @Inject constructor(
                     )
                 }.getOrNull()?.takeIf { it.imageUrl.isNotBlank() }
                 CoverCandidatesResult.Ok(
-                    (search + listOfNotNull(spotify)).distinctBy { it.imageUrl }.map { it.toModel() },
+                    (search + listOfNotNull(spotify))
+                        .distinctBy { it.imageUrl }
+                        .map { it.toModel() }
+                        .withAppleMusicDefault(),
                 )
             }
         }
@@ -600,7 +609,7 @@ class CoverEditRepository @Inject constructor(
     }
 
     private fun CoverCandidatesDto.toResult(): CoverCandidatesResult =
-        CoverCandidatesResult.Ok(items.map { it.toModel() })
+        CoverCandidatesResult.Ok(items.map { it.toModel() }.withAppleMusicDefault())
 
     private fun CoverCandidateDto.toModel() = CoverCandidate(
         source = source,
@@ -615,6 +624,21 @@ class CoverEditRepository @Inject constructor(
         width = null,
         height = null,
     )
+
+    /**
+     * Moves the Apple Music (`itunes`) candidate to the front, marks it as the
+     * default choice, and keeps the server's order for everything else.
+     * When no Apple Music candidate is present the list is returned unchanged.
+     */
+    private fun List<CoverCandidate>.withAppleMusicDefault(): List<CoverCandidate> {
+        val defaultIndex = indexOfFirst { it.source.equals("itunes", ignoreCase = true) }
+        if (defaultIndex < 0) return this
+        return mapIndexed { index, candidate ->
+            candidate.copy(isDefault = index == defaultIndex)
+        }.let { marked ->
+            listOf(marked[defaultIndex]) + marked.filterIndexed { index, _ -> index != defaultIndex }
+        }
+    }
 
     private companion object {
         const val TAG = "CoverEditRepository"

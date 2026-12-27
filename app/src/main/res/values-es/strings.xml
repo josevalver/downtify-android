@@ -728,6 +728,7 @@
     <string name="cover_change_source_youtube_music">YouTube Music</string>
     <string name="cover_change_source_deezer">Deezer</string>
     <string name="cover_change_source_upload">Upload</string>
+    <string name="cover_change_default">Predeterminada</string>
     <string name="cover_change_admin_required">Solo los administradores pueden cambiar las carátulas.</string>
     <string name="cover_change_unsupported">Este servidor no permite editar carátulas.</string>
     <string name="cover_change_sign_in_title">Inicia sesión para cambiar la carátula</string>

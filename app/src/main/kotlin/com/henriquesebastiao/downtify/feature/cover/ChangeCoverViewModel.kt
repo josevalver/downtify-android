@@ -264,7 +264,13 @@ class ChangeCoverViewModel @Inject constructor(
             is CoverEditTarget.Artist -> repository.artistPhotoCandidates(target.artist)
         }
         _uiState.value = when (result) {
-            is CoverCandidatesResult.Ok -> ChangeCoverUiState.Ready(result.candidates)
+            is CoverCandidatesResult.Ok -> {
+                val default = result.candidates.firstOrNull { it.isDefault }
+                ChangeCoverUiState.Ready(
+                    candidates = result.candidates,
+                    selected = default,
+                )
+            }
 
             is CoverCandidatesResult.Unsupported -> ChangeCoverUiState.Unsupported
 

@@ -712,6 +712,7 @@
     <string name="cover_change_source_youtube_music">YouTube Music</string>
     <string name="cover_change_source_deezer">Deezer</string>
     <string name="cover_change_source_upload">Upload</string>
+    <string name="cover_change_default">Alapértelmezett</string>
     <string name="cover_change_admin_required">Csak adminok módosíthatják a borítót.</string>
     <string name="cover_change_unsupported">Ez a szerver nem támogatja a borító szerkesztését.</string>
     <string name="cover_change_sign_in_title">Jelentkezz be a borító módosításához</string>

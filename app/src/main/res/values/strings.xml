@@ -710,6 +710,7 @@
     <string name="cover_change_source_youtube_music">YouTube Music</string>
     <string name="cover_change_source_deezer">Deezer</string>
     <string name="cover_change_source_upload">Upload</string>
+    <string name="cover_change_default">Default</string>
     <string name="cover_change_admin_required">Only admins can change artwork.</string>
     <string name="cover_change_unsupported">This server doesn\'t support cover editing.</string>
     <string name="cover_change_sign_in_title">Sign in to change artwork</string>
