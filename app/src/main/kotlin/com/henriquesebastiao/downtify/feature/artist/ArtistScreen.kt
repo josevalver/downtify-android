@@ -54,6 +54,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -273,7 +274,13 @@ fun ArtistScreen(
                                     }
                                 },
                                 placeholderMemoryCacheKey = placeholderKey,
-                                modifier = Modifier.size(AVATAR_SIZE),
+                                onLongClick = onChangeArtistPhoto,
+                                onLongClickLabel = onChangeArtistPhoto?.let {
+                                    stringResource(R.string.cover_change_title_artist)
+                                },
+                                modifier = Modifier
+                                    .size(AVATAR_SIZE)
+                                    .semantics { testTag = "artist-photo" },
                             )
                             Text(
                                 artist.name,

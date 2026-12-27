@@ -39,6 +39,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -187,7 +189,14 @@ fun TrackItem(
                         url = coverUrl,
                         contentDescription = null,
                         shape = morphShape(DowntifyShape.ArtworkThumb, CircleShape, playing),
-                        modifier = Modifier.size(if (compact) COMPACT_COVER else ITEM_COVER),
+                        onClick = onClick,
+                        onLongClick = actions.onChangeCover?.let { change -> { change(track) } },
+                        onLongClickLabel = actions.onChangeCover?.let {
+                            stringResource(R.string.track_change_cover)
+                        },
+                        modifier = Modifier
+                            .size(if (compact) COMPACT_COVER else ITEM_COVER)
+                            .semantics { testTag = "track-cover-${track.id}" },
                     )
                 } else {
                     Text(

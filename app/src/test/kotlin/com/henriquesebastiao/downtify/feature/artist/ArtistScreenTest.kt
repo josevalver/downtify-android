@@ -1,10 +1,13 @@
 package com.henriquesebastiao.downtify.feature.artist
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.henriquesebastiao.downtify.core.designsystem.theme.DowntifyTheme
@@ -15,6 +18,7 @@ import com.henriquesebastiao.downtify.core.model.RemoteSong
 import com.henriquesebastiao.downtify.core.model.Track
 import com.henriquesebastiao.downtify.ui.common.PreviewData
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,6 +67,7 @@ class ArtistScreenTest {
         onCancelMerge: () -> Unit = {},
         onConfirmMerge: (MergeVariant) -> Unit = {},
         onClearMergeMessage: () -> Unit = {},
+        onChangeArtistPhoto: (() -> Unit)? = null,
     ) {
         compose.setContent {
             DowntifyTheme {
@@ -84,6 +89,7 @@ class ArtistScreenTest {
                     onCancelMerge = onCancelMerge,
                     onConfirmMerge = onConfirmMerge,
                     onClearMergeMessage = onClearMergeMessage,
+                    onChangeArtistPhoto = onChangeArtistPhoto,
                 )
             }
         }
@@ -523,5 +529,50 @@ class ArtistScreenTest {
         )
         compose.onNodeWithText(artist.tracks[1].displayTitle).performClick()
         assertEquals(1, played)
+    }
+
+    @Test
+    fun artistPhotoLongPressFiresChangeArtistPhoto() {
+        var fired = 0
+        show(
+            ArtistUiState(
+                loading = false,
+                artist = artist.copy(albums = emptyList(), tracks = emptyList()),
+                songs = emptyList(),
+                topSongs = emptyList(),
+            ),
+            onChangeArtistPhoto = { fired++ },
+        )
+        compose.onNodeWithTag("artist-photo")
+            .performSemanticsAction(SemanticsActions.OnLongClick) { it() }
+        assertEquals(1, fired)
+    }
+
+    @Test
+    fun artistPhotoHasNoLongClickActionWhenCallbackIsMissing() {
+        compose.setContent {
+            DowntifyTheme {
+                ArtistScreen(
+                    state = ArtistUiState(
+                        loading = false,
+                        artist = artist.copy(albums = emptyList(), tracks = emptyList()),
+                        songs = emptyList(),
+                        topSongs = emptyList(),
+                    ),
+                    onBack = {},
+                    onAlbum = {},
+                    onOpenLink = {},
+                    onSimilar = { _, _ -> },
+                    onPlayVisible = {},
+                    onPlayOrPause = {},
+                    onShuffle = {},
+                    onQueryChange = {},
+                    onToggleShowAll = {},
+                    onToggleLove = {},
+                )
+            }
+        }
+        val node = compose.onNodeWithTag("artist-photo").fetchSemanticsNode()
+        assertFalse(node.config.contains(SemanticsActions.OnLongClick))
     }
 }

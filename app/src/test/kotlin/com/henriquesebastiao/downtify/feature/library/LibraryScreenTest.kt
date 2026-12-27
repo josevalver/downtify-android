@@ -4,14 +4,17 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.henriquesebastiao.downtify.core.data.settings.LibrarySort
 import com.henriquesebastiao.downtify.core.designsystem.theme.DowntifyTheme
@@ -22,6 +25,7 @@ import com.henriquesebastiao.downtify.feature.artist.LocalArtistPicker
 import com.henriquesebastiao.downtify.ui.common.PreviewData
 import com.henriquesebastiao.downtify.ui.common.TrackActions
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -157,6 +161,72 @@ class LibraryScreenTest {
         compose.onNodeWithContentDescription("More options for ${track.displayTitle}").performClick()
         compose.onNodeWithText("Change cover").performClick()
         assertEquals(track, changed)
+    }
+
+    @Test
+    fun trackCoverLongPressFiresChangeCover() {
+        val track = PreviewData.tracks.first()
+        var changed: Track? = null
+        compose.setContent {
+            DowntifyTheme {
+                LibraryScreen(
+                    state = songsState(),
+                    navigation = LibraryNavigation(),
+                    onSelectTab = {},
+                    onSort = {},
+                    onToggleLayout = {},
+                    onRefresh = {},
+                    onPlaySong = {},
+                    trackActions = TrackActions(
+                        onChangeCover = { changed = it },
+                    ),
+                )
+            }
+        }
+        compose.onNodeWithTag("track-cover-${track.id}")
+            .performSemanticsAction(SemanticsActions.OnLongClick) { it() }
+        assertEquals(track, changed)
+    }
+
+    @Test
+    fun trackCoverHasNoLongClickActionWhenChangeCoverIsUnavailable() {
+        val track = PreviewData.tracks.first()
+        compose.setContent {
+            DowntifyTheme {
+                LibraryScreen(
+                    state = songsState(),
+                    navigation = LibraryNavigation(),
+                    onSelectTab = {},
+                    onSort = {},
+                    onToggleLayout = {},
+                    onRefresh = {},
+                    onPlaySong = {},
+                )
+            }
+        }
+        val node = compose.onNodeWithTag("track-cover-${track.id}").fetchSemanticsNode()
+        assertFalse(node.config.contains(SemanticsActions.OnLongClick))
+    }
+
+    @Test
+    fun trackCoverClickStillPlaysTheSong() {
+        val track = PreviewData.tracks.first()
+        var played: Int? = null
+        compose.setContent {
+            DowntifyTheme {
+                LibraryScreen(
+                    state = songsState(),
+                    navigation = LibraryNavigation(),
+                    onSelectTab = {},
+                    onSort = {},
+                    onToggleLayout = {},
+                    onRefresh = {},
+                    onPlaySong = { played = it },
+                )
+            }
+        }
+        compose.onNodeWithTag("track-cover-${track.id}").performClick()
+        assertEquals(0, played)
     }
 
     @Test

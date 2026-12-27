@@ -1,9 +1,12 @@
 package com.henriquesebastiao.downtify.feature.collection
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.henriquesebastiao.downtify.core.designsystem.theme.DowntifyTheme
 import com.henriquesebastiao.downtify.core.model.AlbumDiscover
@@ -13,6 +16,7 @@ import com.henriquesebastiao.downtify.core.model.Playlist
 import com.henriquesebastiao.downtify.core.model.RemoteSong
 import com.henriquesebastiao.downtify.ui.common.PreviewData
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,6 +46,7 @@ class CollectionScreenTest {
         onToggleOffline: () -> Unit = {},
         onToggleFavorite: () -> Unit = {},
         onDownloadMissing: () -> Unit = {},
+        onChangeAlbumCover: (() -> Unit)? = null,
     ) {
         compose.setContent {
             DowntifyTheme {
@@ -55,6 +60,7 @@ class CollectionScreenTest {
                     onToggleOffline = onToggleOffline,
                     onToggleFavorite = onToggleFavorite,
                     onDownloadMissing = onDownloadMissing,
+                    onChangeAlbumCover = onChangeAlbumCover,
                 )
             }
         }
@@ -76,6 +82,33 @@ class CollectionScreenTest {
     fun whileItPlaysThePlayButtonPauses() {
         show(state.copy(isCurrentContext = true, isPlaying = true, currentTrackId = album.tracks.first().id))
         compose.onNodeWithContentDescription("Pause ${album.title}").assertExists()
+    }
+
+    @Test
+    fun albumCoverLongPressFiresChangeAlbumCover() {
+        var fired = 0
+        show(state, onChangeAlbumCover = { fired++ })
+        compose.onNodeWithTag("album-cover")
+            .performSemanticsAction(SemanticsActions.OnLongClick) { it() }
+        assertEquals(1, fired)
+    }
+
+    @Test
+    fun albumCoverHasNoLongClickActionWhenCallbackIsMissing() {
+        compose.setContent {
+            DowntifyTheme {
+                CollectionScreen(
+                    state = state,
+                    onBack = {},
+                    onArtist = {},
+                    onPlay = {},
+                    onPlayOrPause = {},
+                    onShuffle = {},
+                )
+            }
+        }
+        val node = compose.onNodeWithTag("album-cover").fetchSemanticsNode()
+        assertFalse(node.config.contains(SemanticsActions.OnLongClick))
     }
 
     @Test

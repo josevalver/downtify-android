@@ -1,6 +1,7 @@
 package com.henriquesebastiao.downtify.core.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -62,6 +63,9 @@ fun Artwork(
     onFinalState: ((success: Boolean) -> Unit)? = null,
     crossfade: Boolean = true,
     placeholderMemoryCacheKey: String? = null,
+    onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
 ) {
     val (container, content) = tone.colors()
     val context = LocalPlatformContext.current
@@ -80,7 +84,16 @@ fun Artwork(
     }
     var loaded by remember(url) { mutableStateOf(false) }
     if (url == null && onReady != null) SideEffect { onReady(true) }
-    Box(modifier.clip(shape).background(container)) {
+    val clickable = if (onClick != null || onLongClick != null) {
+        Modifier.combinedClickable(
+            onClick = onClick ?: {},
+            onLongClick = onLongClick,
+            onLongClickLabel = onLongClickLabel,
+        )
+    } else {
+        Modifier
+    }
+    Box(modifier.clip(shape).background(container).then(clickable)) {
         // Under the image, not instead of it: gone once the image is in (a cover may be transparent in places).
         if (!loaded) ArtworkPlaceholder(placeholderIcon, content)
         if (url != null) {

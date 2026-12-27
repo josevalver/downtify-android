@@ -56,6 +56,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -433,7 +434,13 @@ private fun Header(
                 DowntifyIcons.Album
             },
             tone = if (state.kind == CollectionKind.Liked) ArtworkTone.Primary else ArtworkTone.Neutral,
-            modifier = Modifier.size(COVER_SIZE),
+            onLongClick = onChangeAlbumCover,
+            onLongClickLabel = onChangeAlbumCover?.let {
+                stringResource(R.string.cover_change_title_album)
+            },
+            modifier = Modifier
+                .size(COVER_SIZE)
+                .semantics { testTag = "album-cover" },
         )
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
