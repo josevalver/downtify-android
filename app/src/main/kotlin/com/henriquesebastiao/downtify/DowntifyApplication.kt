@@ -15,6 +15,8 @@ import com.henriquesebastiao.downtify.core.data.offline.OfflineRepository
 import com.henriquesebastiao.downtify.core.data.sync.SyncCoordinator
 import com.henriquesebastiao.downtify.core.network.di.DefaultClient
 import com.henriquesebastiao.downtify.feature.diagnostics.CrashLogWriter
+import com.henriquesebastiao.downtify.feature.diagnostics.ProcessExitInfoCollector
+import com.henriquesebastiao.downtify.feature.diagnostics.installUncaughtCrashHandler
 import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -32,6 +34,8 @@ class DowntifyApplication :
 
     @Inject lateinit var offline: OfflineRepository
 
+    @Inject lateinit var exitCollector: ProcessExitInfoCollector
+
     @Inject
     @DefaultClient
     lateinit var httpClient: Lazy<OkHttpClient>
@@ -42,6 +46,7 @@ class DowntifyApplication :
     override fun onCreate() {
         super.onCreate()
         installCrashHandler()
+        exitCollector.start()
         syncCoordinator.start()
         offline.start()
     }
@@ -50,9 +55,8 @@ class DowntifyApplication :
     private fun installCrashHandler() {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         val writer = CrashLogWriter.create(filesDir)
-        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            writer.record(thread.name, throwable)
-            previous?.uncaughtException(thread, throwable)
+        installUncaughtCrashHandler(previous) { threadName, throwable ->
+            writer.record(threadName, throwable)
         }
     }
 
