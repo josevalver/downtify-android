@@ -1,18 +1,33 @@
 package com.henriquesebastiao.downtify.feature.player
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import coil3.ColorImage
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
+import coil3.decode.DataSource
+import coil3.intercept.Interceptor
+import coil3.request.ImageResult
+import coil3.request.SuccessResult
 import com.henriquesebastiao.downtify.core.designsystem.theme.DowntifyTheme
 import com.henriquesebastiao.downtify.core.model.PlaybackContext
 import com.henriquesebastiao.downtify.core.model.PlaybackContextType
 import com.henriquesebastiao.downtify.core.player.PlayerState
 import com.henriquesebastiao.downtify.core.player.PlayingStream
 import com.henriquesebastiao.downtify.core.player.QueueEntry
+import com.henriquesebastiao.downtify.ui.common.CoverUrls
+import com.henriquesebastiao.downtify.ui.common.LocalCoverUrls
 import com.henriquesebastiao.downtify.ui.common.PreviewData
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -127,5 +142,57 @@ class QueueScreenTest {
             }
         }
         compose.onNodeWithText("Nothing plays after this song.").assertExists()
+    }
+
+    @OptIn(DelicateCoilApi::class)
+    @Before
+    fun setUp() {
+        SingletonImageLoader.reset()
+    }
+
+    @OptIn(DelicateCoilApi::class)
+    @After
+    fun tearDown() {
+        SingletonImageLoader.reset()
+    }
+
+    @OptIn(DelicateCoilApi::class)
+    @Test
+    fun nowPlayingRowRequestsCoverWithRevision() {
+        val urls = mutableListOf<String>()
+        val imageLoader = ImageLoader.Builder(ApplicationProvider.getApplicationContext())
+            .components {
+                add(
+                    object : Interceptor {
+                        override suspend fun intercept(chain: Interceptor.Chain): ImageResult {
+                            val data = chain.request.data
+                            if (data is String) urls += data
+                            return SuccessResult(
+                                image = ColorImage(width = 100, height = 100),
+                                request = chain.request,
+                                dataSource = DataSource.MEMORY_CACHE,
+                            )
+                        }
+                    },
+                )
+            }
+            .build()
+        SingletonImageLoader.setUnsafe(imageLoader)
+
+        val track = PreviewData.tracks[0].copy(coverRevision = 5)
+        compose.setContent {
+            CompositionLocalProvider(LocalCoverUrls provides CoverUrls("https://nas")) {
+                DowntifyTheme {
+                    QueueScreen(
+                        state = state(queuedCount = 0).copy(track = track),
+                        actions = QueueActions(),
+                        controls = NowPlayingActions(),
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+
+        assertTrue(urls.any { it.endsWith("/cover?size=150&v=5") })
     }
 }

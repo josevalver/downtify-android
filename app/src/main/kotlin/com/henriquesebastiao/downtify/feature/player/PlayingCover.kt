@@ -1,6 +1,7 @@
 package com.henriquesebastiao.downtify.feature.player
 
 import androidx.compose.runtime.Composable
+import com.henriquesebastiao.downtify.core.model.Track
 import com.henriquesebastiao.downtify.core.network.ServerUrls
 import com.henriquesebastiao.downtify.core.player.PlayerState
 import com.henriquesebastiao.downtify.ui.common.LocalCoverUrls
@@ -14,4 +15,4 @@ import com.henriquesebastiao.downtify.ui.common.LocalCoverUrls
 fun playingCoverUrl(state: PlayerState, size: Int = ServerUrls.COVER_SMALL): String? =
     state.episode?.artworkUrl?.ifBlank { null }
         ?: state.stream?.coverUrl?.ifBlank { null }
-        ?: state.track?.let { LocalCoverUrls.current.track(it.id.takeIf { _ -> it.hasCover }, size) }
+        ?: state.track?.let { track -> LocalCoverUrls.current.track(track.takeIf(Track::hasCover), size) }
