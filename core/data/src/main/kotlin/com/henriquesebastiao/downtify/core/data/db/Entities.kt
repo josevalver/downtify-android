@@ -67,8 +67,28 @@ data class PlaylistEntity(
     @ColumnInfo(defaultValue = "0") val favorite: Boolean = false,
     @ColumnInfo(defaultValue = "''") val displayName: String = "",
     @ColumnInfo(defaultValue = "0") val favoriteSupported: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val manual: Boolean = false,
+    @ColumnInfo(defaultValue = "''") val owner: String = "",
+    @ColumnInfo(defaultValue = "1") val mine: Boolean = true,
+    @ColumnInfo(defaultValue = "'private'") val visibility: String = "private",
+    @ColumnInfo(defaultValue = "0") val sharedWithMe: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val canEditTracks: Boolean = false,
 ) {
-    fun toModel() = Playlist(name, liked, cover, trackIds, favorite, displayName, favoriteSupported)
+    fun toModel() = Playlist(
+        name = name,
+        liked = liked,
+        cover = cover,
+        trackIds = trackIds,
+        favorite = favorite,
+        displayName = displayName,
+        favoriteSupported = favoriteSupported,
+        owner = owner,
+        visibility = visibility,
+        mine = mine,
+        sharedWithMe = sharedWithMe,
+        canEditTracks = canEditTracks,
+        manual = manual,
+    )
 }
 
 @Entity(tableName = "likes")

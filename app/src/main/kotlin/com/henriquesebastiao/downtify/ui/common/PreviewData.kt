@@ -38,7 +38,19 @@ object PreviewData {
     val albums = LibraryGrouping.albums(tracks)
     val artists = LibraryGrouping.artists(tracks)
     val playlists = listOf(
-        Playlist("Deep Focus", liked = false, cover = "", trackIds = listOf("t1", "t5", "t8")),
-        Playlist("Late Night Drive", liked = false, cover = "", trackIds = listOf("t2", "t7")),
+        Playlist(
+            "Deep Focus",
+            liked = false,
+            cover = "",
+            trackIds = listOf("t1", "t5", "t8"),
+            manual = true,
+        ),
+        Playlist(
+            "Late Night Drive",
+            liked = false,
+            cover = "",
+            trackIds = listOf("t2", "t7"),
+            manual = true,
+        ),
     )
 }

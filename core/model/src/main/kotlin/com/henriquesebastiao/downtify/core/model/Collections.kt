@@ -39,6 +39,8 @@ data class Playlist(
     val mine: Boolean = true,
     val sharedWithMe: Boolean = false,
     val canEditTracks: Boolean = false,
+    /** Whether this playlist is a manually created one (rename/delete/cover eligible). */
+    val manual: Boolean = false,
 ) {
     val title: String get() = displayName.ifBlank { name }
 }

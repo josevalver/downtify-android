@@ -62,6 +62,8 @@ data class ServerInfoDto(
                     passwordSignIn = c.passwordSignIn,
                     reports = c.reports,
                     artistAdds = c.artistAdds,
+                    playlistEditing = c.playlistEditing,
+                    playlistDelete = c.playlistDelete,
                 )
             },
         )
@@ -83,6 +85,10 @@ data class CapabilitiesDto(
     val reports: Boolean = false,
     /** Missing on servers without the added-artists table; default keeps older servers and tests working. */
     @SerialName("artist_adds") val artistAdds: Boolean = false,
+    /** Missing on servers without the fork playlist-management routes. */
+    @SerialName("playlist_editing") val playlistEditing: Boolean = false,
+    /** Missing on servers without the playlist delete route. */
+    @SerialName("playlist_delete") val playlistDelete: Boolean = false,
 ) {
     fun toModel() = Capabilities(
         transcoding.toModel(),
@@ -95,6 +101,8 @@ data class CapabilitiesDto(
         passwordSignIn,
         reports,
         artistAdds,
+        playlistEditing,
+        playlistDelete,
     )
 }
 
@@ -309,20 +317,22 @@ data class PlaylistDto(
     val mine: Boolean = true,
     @SerialName("shared_with_me") val sharedWithMe: Boolean = false,
     @SerialName("can_edit_tracks") val canEditTracks: Boolean = false,
+    val manual: Boolean = false,
 ) {
     fun toModel() = Playlist(
-        name,
-        liked,
-        cover,
-        trackIds,
-        favorite == true,
-        displayName,
-        favorite != null,
-        owner,
-        visibility,
-        mine,
-        sharedWithMe,
-        canEditTracks,
+        name = name,
+        liked = liked,
+        cover = cover,
+        trackIds = trackIds,
+        favorite = favorite == true,
+        displayName = displayName,
+        favoriteSupported = favorite != null,
+        owner = owner,
+        visibility = visibility,
+        mine = mine,
+        sharedWithMe = sharedWithMe,
+        canEditTracks = canEditTracks,
+        manual = manual,
     )
 }
 
@@ -381,3 +391,20 @@ data class TrackMetadataResult(
 
 @Serializable
 data class TrackMetadataBatchResponse(val results: List<TrackMetadataResult> = emptyList())
+
+@Serializable
+data class PlaylistRenameRequest(val name: String, @SerialName("new_name") val newName: String)
+
+@Serializable
+data class PlaylistVisibilityRequest(
+    val name: String,
+    val visibility: String,
+    @SerialName("shared_with") val sharedWith: List<String> = emptyList(),
+    val editors: List<String> = emptyList(),
+)
+
+@Serializable
+data class PlaylistTransferRequest(val name: String, @SerialName("new_owner") val newOwner: String)
+
+@Serializable
+data class UserListDto(val usernames: List<String> = emptyList())

@@ -58,4 +58,16 @@ class PlaylistFavoritesTest {
         assertFalse(playlist.sharedWithMe)
         assertFalse(playlist.canEditTracks)
     }
+
+    @Test
+    fun manualFlagIsParsedFromNewerServers() {
+        val manual = Json.decodeFromString<PlaylistDto>(
+            """{"name":"Hand-picked","manual":true}""",
+        ).toModel()
+        assertTrue(manual.manual)
+        val imported = Json.decodeFromString<PlaylistDto>(
+            """{"name":"Imported"}""",
+        ).toModel()
+        assertFalse(imported.manual)
+    }
 }

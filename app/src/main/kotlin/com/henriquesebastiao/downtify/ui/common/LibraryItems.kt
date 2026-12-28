@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -87,9 +88,21 @@ fun CoverCard(
     placeholderIcon: Int = DowntifyIcons.Album,
     titleColor: Color = Color.Unspecified,
     centered: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
 ) {
+    val clickable = if (onLongClick != null) {
+        Modifier.combinedClickable(
+            onClick = onClick,
+            onClickLabel = title,
+            onLongClick = onLongClick,
+            onLongClickLabel = onLongClickLabel,
+        )
+    } else {
+        Modifier.clickable(onClickLabel = title, role = Role.Button, onClick = onClick)
+    }
     Column(
-        modifier = modifier.clickable(onClickLabel = title, role = Role.Button, onClick = onClick),
+        modifier = modifier.then(clickable),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
     ) {
@@ -253,6 +266,8 @@ fun CoverItem(
     shape: Shape = ListStyle.Separated.shapeOf(0, 1),
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     trailing: (@Composable RowScope.() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
 ) {
     MediaListItem(
         title = title,
@@ -260,6 +275,8 @@ fun CoverItem(
         subtitleLines = subtitleLines,
         meta = meta,
         onClick = onClick,
+        onLongClick = onLongClick,
+        onLongClickLabel = onLongClickLabel,
         active = active,
         shape = shape,
         containerColor = containerColor,

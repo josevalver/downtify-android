@@ -22,7 +22,7 @@ import androidx.room.TypeConverters
         LovedArtistEntity::class,
         AddedArtistEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
     // Offline collections, lyrics offsets, loved artists and added artists are the user's choices,
     // not a copy of the server's: migrate, never drop. 3 to 4 is MIGRATION_3_4, written by hand.
@@ -34,6 +34,7 @@ import androidx.room.TypeConverters
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8),
         AutoMigration(from = 8, to = 9),
+        AutoMigration(from = 9, to = 10),
     ],
 )
 @TypeConverters(Converters::class)

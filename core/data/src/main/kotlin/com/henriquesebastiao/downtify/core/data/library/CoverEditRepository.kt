@@ -3,6 +3,7 @@ package com.henriquesebastiao.downtify.core.data.library
 import android.util.Log
 import com.henriquesebastiao.downtify.core.model.Album
 import com.henriquesebastiao.downtify.core.model.Artist
+import com.henriquesebastiao.downtify.core.model.Playlist
 import com.henriquesebastiao.downtify.core.model.Track
 import com.henriquesebastiao.downtify.core.model.artistMergeKey
 import com.henriquesebastiao.downtify.core.network.ApiFactory
@@ -81,6 +82,7 @@ private data class ArtistPhotoOverride(val version: Long? = null, val bump: Long
  * writes need a web session. The repository probes once to detect fork support
  * and prefers a web session for artist photos when one is available.
  */
+@Suppress("TooManyFunctions")
 @Singleton
 class CoverEditRepository @Inject constructor(
     private val sessions: SessionStore,
@@ -154,6 +156,84 @@ class CoverEditRepository @Inject constructor(
     suspend fun albumCoverCandidates(album: Album): CoverCandidatesResult {
         val track = album.tracks.firstOrNull() ?: return CoverCandidatesResult.Failed(null)
         return trackCoverCandidates(track)
+    }
+
+    /** Candidates for a playlist cover, generated from a few of its own songs. */
+    @Suppress("SwallowedException", "TooGenericExceptionCaught")
+    suspend fun playlistCoverCandidates(playlist: Playlist): CoverCandidatesResult = try {
+        val tracks = playlist.trackIds.take(MAX_PLAYLIST_CANDIDATE_TRACKS)
+        if (tracks.isEmpty()) return CoverCandidatesResult.Failed(null)
+        val all = tracks.flatMap { id ->
+            when (val result = trackCoverCandidatesRaw(id)) {
+                is CoverCandidatesResult.Ok -> result.candidates
+                else -> emptyList()
+            }
+        }
+        val candidates = all.distinctBy { it.url }.take(MAX_PLAYLIST_CANDIDATES).withAppleMusicDefault()
+        if (candidates.isEmpty()) CoverCandidatesResult.Failed(null) else CoverCandidatesResult.Ok(candidates)
+    } catch (e: IOException) {
+        CoverCandidatesResult.Failed(null)
+    } catch (e: HttpException) {
+        if (e.code() == 404) CoverCandidatesResult.Unsupported else CoverCandidatesResult.Failed(e.code())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        CoverCandidatesResult.Failed(null)
+    }
+
+    /** Applies a custom image to a manual playlist's cover. */
+    suspend fun updatePlaylistCover(playlist: Playlist, imageBytes: ByteArray, contentType: String): CoverEditResult {
+        val body = imageBytes.toRequestBody(contentType.toMediaType())
+        return deviceWrite { api ->
+            api.updatePlaylistCover(playlist.name, body)
+            CoverEditResult.Ok()
+        }
+    }
+
+    /** Applies a candidate image (already hosted elsewhere) to a manual playlist's cover. */
+    suspend fun updatePlaylistCoverFromUrl(playlist: Playlist, url: String): CoverEditResult =
+        when (val download = downloader.download(url)) {
+            is ImageDownloadResult.Ok -> updatePlaylistCover(playlist, download.bytes, download.contentType)
+
+            is ImageDownloadResult.TooLarge -> CoverEditResult.Failed(
+                "Image too large",
+                status = 413,
+                code = "image_too_large",
+            )
+
+            is ImageDownloadResult.UnsupportedFormat -> CoverEditResult.Failed(
+                "Not an image",
+                status = 415,
+                code = "unsupported_format",
+            )
+
+            is ImageDownloadResult.Failed -> CoverEditResult.Failed(download.message)
+        }
+
+    /** Removes a manual playlist's cover. */
+    suspend fun removePlaylistCover(playlist: Playlist): CoverEditResult = deviceWrite { api ->
+        api.removePlaylistCover(playlist.name)
+        CoverEditResult.Ok()
+    }
+
+    @Suppress("SwallowedException", "TooGenericExceptionCaught")
+    private suspend fun trackCoverCandidatesRaw(trackId: String): CoverCandidatesResult {
+        val session = sessions.current ?: return CoverCandidatesResult.Failed(null)
+        return try {
+            CoverCandidatesResult.Ok(
+                apis.create(session.baseUrl).trackCoverCandidates(trackId)
+                    .items.map { it.toModel() }
+                    .withAppleMusicDefault(),
+            )
+        } catch (e: IOException) {
+            CoverCandidatesResult.Failed(null)
+        } catch (e: HttpException) {
+            if (e.code() == 404) CoverCandidatesResult.Unsupported else CoverCandidatesResult.Failed(e.code())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            CoverCandidatesResult.Failed(null)
+        }
     }
 
     /** Candidates for an artist photo from metadata providers. */
@@ -460,14 +540,6 @@ class CoverEditRepository @Inject constructor(
         _artistPhotoChanged.emit(ArtistPhotoChange(artist.name, version))
     }
 
-    private fun maxOfNonZero(a: Long?, b: Long?): Long? = maxOfNullable(a?.takeIf { it > 0L }, b?.takeIf { it > 0L })
-
-    private fun maxOfNullable(a: Long?, b: Long?): Long? = when {
-        a == null -> b
-        b == null -> a
-        else -> maxOf(a, b)
-    }
-
     /** Downloads and validates a candidate image. */
     suspend fun downloadImageBytes(url: String): ImageDownloadResult = downloader.download(url)
 
@@ -644,6 +716,8 @@ class CoverEditRepository @Inject constructor(
         const val TAG = "CoverEditRepository"
         const val MAX_ALBUM_TRACKS = 200
         const val RETRY_DELAY_MS = 250L
+        const val MAX_PLAYLIST_CANDIDATE_TRACKS = 5
+        const val MAX_PLAYLIST_CANDIDATES = 24
     }
 }
 
@@ -654,3 +728,11 @@ private fun parseErrorCode(response: Response<*>): String? = runCatching {
         NetworkJson.decodeFromString(ErrorResponseDto.serializer(), body).detail?.code
     }
 }.getOrNull()
+
+private fun maxOfNonZero(a: Long?, b: Long?): Long? = maxOfNullable(a?.takeIf { it > 0L }, b?.takeIf { it > 0L })
+
+private fun maxOfNullable(a: Long?, b: Long?): Long? = when {
+    a == null -> b
+    b == null -> a
+    else -> maxOf(a, b)
+}

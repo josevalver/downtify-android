@@ -8,6 +8,7 @@ import com.henriquesebastiao.downtify.core.data.library.CoverCandidate
 import com.henriquesebastiao.downtify.core.data.library.CoverCandidatesResult
 import com.henriquesebastiao.downtify.core.data.library.CoverEditRepository
 import com.henriquesebastiao.downtify.core.data.library.CoverEditResult
+import com.henriquesebastiao.downtify.core.data.library.LibraryRepository
 import com.henriquesebastiao.downtify.core.data.podcasts.PodcastSubscriptionRepository
 import com.henriquesebastiao.downtify.core.data.podcasts.SignInResult
 import com.henriquesebastiao.downtify.core.model.Album
@@ -61,6 +62,7 @@ sealed interface SignInError {
 @HiltViewModel
 class ChangeCoverViewModel @Inject constructor(
     private val repository: CoverEditRepository,
+    private val library: LibraryRepository,
     private val subscriptions: PodcastSubscriptionRepository,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
@@ -99,6 +101,7 @@ class ChangeCoverViewModel @Inject constructor(
                 is CoverEditTarget.Track -> repository.updateTrackCover(current.track, bytes, contentType)
                 is CoverEditTarget.Album -> repository.updateAlbumCover(current.album, bytes, contentType)
                 is CoverEditTarget.Artist -> repository.uploadArtistPhoto(current.artist, bytes, contentType)
+                is CoverEditTarget.Playlist -> repository.updatePlaylistCover(current.playlist, bytes, contentType)
             }
             val action = if (current is CoverEditTarget.Artist) {
                 PendingAction.Upload(bytes, contentType)
@@ -117,6 +120,7 @@ class ChangeCoverViewModel @Inject constructor(
                 is CoverEditTarget.Track -> repository.removeTrackCover(current.track)
                 is CoverEditTarget.Album -> return@launch
                 is CoverEditTarget.Artist -> repository.removeArtistPhoto(current.artist)
+                is CoverEditTarget.Playlist -> repository.removePlaylistCover(current.playlist)
             }
             val action = if (current is CoverEditTarget.Artist) PendingAction.Remove else null
             handleResult(result, current, action)
@@ -133,6 +137,7 @@ class ChangeCoverViewModel @Inject constructor(
                 is CoverEditTarget.Track -> applyCandidateToTrack(current.track, candidate)
                 is CoverEditTarget.Album -> applyCandidateToAlbum(current.album, candidate)
                 is CoverEditTarget.Artist -> applyCandidateToArtist(current.artist, candidate)
+                is CoverEditTarget.Playlist -> applyCandidateToPlaylist(current.playlist, candidate)
             }
             val action = if (current is CoverEditTarget.Artist) PendingAction.Apply(candidate) else null
             handleResult(result, current, action)
@@ -240,11 +245,38 @@ class ChangeCoverViewModel @Inject constructor(
         }
     }
 
+    private suspend fun applyCandidateToPlaylist(
+        playlist: com.henriquesebastiao.downtify.core.model.Playlist,
+        candidate: CoverCandidate,
+    ): CoverEditResult = when (val download = repository.downloadImageBytes(candidate.url)) {
+        is ImageDownloadResult.Ok -> repository.updatePlaylistCover(playlist, download.bytes, download.contentType)
+
+        is ImageDownloadResult.TooLarge -> CoverEditResult.Failed(
+            context.getString(R.string.cover_change_file_too_large),
+            status = 413,
+            code = "image_too_large",
+        )
+
+        is ImageDownloadResult.UnsupportedFormat -> CoverEditResult.Failed(
+            context.getString(R.string.cover_change_candidate_unsupported),
+            status = 415,
+            code = "unsupported_format",
+        )
+
+        is ImageDownloadResult.Failed -> CoverEditResult.Failed(download.message)
+    }
+
     private suspend fun ensureForkSupported(target: CoverEditTarget): Boolean {
         val firstTrack = when (target) {
             is CoverEditTarget.Track -> target.track
+
             is CoverEditTarget.Album -> target.album.tracks.firstOrNull()
+
             is CoverEditTarget.Artist -> target.artist.tracks.firstOrNull()
+
+            is CoverEditTarget.Playlist -> target.playlist.trackIds.firstOrNull()?.let { id ->
+                library.library.value?.tracks?.firstOrNull { it.id == id }
+            }
         }
         if (firstTrack != null) {
             repository.probe(firstTrack.id)
@@ -262,6 +294,7 @@ class ChangeCoverViewModel @Inject constructor(
             is CoverEditTarget.Track -> repository.trackCoverCandidates(target.track)
             is CoverEditTarget.Album -> repository.albumCoverCandidates(target.album)
             is CoverEditTarget.Artist -> repository.artistPhotoCandidates(target.artist)
+            is CoverEditTarget.Playlist -> repository.playlistCoverCandidates(target.playlist)
         }
         _uiState.value = when (result) {
             is CoverCandidatesResult.Ok -> {
@@ -294,6 +327,7 @@ class ChangeCoverViewModel @Inject constructor(
                     repository.bumpArtistPhoto(target.artist, result.newRevision)
                     repository.signalArtistPhotoChanged(target.artist, result.newRevision)
                 }
+                if (target is CoverEditTarget.Playlist) library.refreshPlaylists()
                 _uiState.value = ChangeCoverUiState.Hidden
             }
 

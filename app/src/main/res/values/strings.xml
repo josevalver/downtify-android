@@ -737,4 +737,42 @@
     <string name="player_lyrics_report">Report lyrics</string>
     <string name="report_share_chooser">Share report</string>
     <string name="report_share_subject">Downtify report: %1$s</string>
+
+    <!-- Playlist long-press menu -->
+    <string name="playlist_favorite">Mark as favourite</string>
+    <string name="playlist_unfavorite">Unfavourite</string>
+    <string name="playlist_rename">Rename</string>
+    <string name="playlist_change_cover">Change cover</string>
+    <string name="playlist_share">Share</string>
+    <string name="playlist_change_owner">Change owner</string>
+    <string name="playlist_delete">Delete</string>
+    <string name="playlist_menu_long_press_label">Options for %1$s</string>
+    <string name="playlist_rename_title">Rename playlist</string>
+    <string name="playlist_rename_hint">New name</string>
+    <string name="playlist_rename_name_taken">A playlist with that name already exists.</string>
+    <string name="playlist_rename_failed">Couldn\u0027t rename the playlist.</string>
+    <string name="playlist_delete_title">Delete playlist?</string>
+    <string name="playlist_delete_body">The playlist “%1$s” will be deleted. This can\u0027t be undone.</string>
+    <string name="playlist_delete_failed">Couldn\u0027t delete the playlist.</string>
+    <string name="playlist_delete_not_found">Playlist not found.</string>
+    <string name="playlist_share_title">Share playlist</string>
+    <string name="playlist_share_action">Save</string>
+    <string name="playlist_share_failed">Couldn\u0027t share the playlist.</string>
+    <string name="playlist_share_not_found">Playlist not found.</string>
+    <string name="playlist_share_editors_hint">Editors</string>
+    <string name="playlist_share_shared_hint">Shared with</string>
+    <string name="playlist_visibility_private">Private</string>
+    <string name="playlist_visibility_shared">Shared with selected users</string>
+    <string name="playlist_visibility_public">Public</string>
+    <string name="playlist_change_owner_title">Change owner</string>
+    <string name="playlist_change_owner_body">Transfer “%1$s” to another user.</string>
+    <string name="playlist_change_owner_action">Transfer</string>
+    <string name="playlist_change_owner_admin_only">Only admins can change the owner.</string>
+    <string name="playlist_transfer_failed">Couldn\u0027t transfer the playlist.</string>
+    <string name="playlist_transfer_not_found">User not found.</string>
+    <string name="playlist_user_picker_empty">No users</string>
+    <string name="action_confirm">Confirm</string>
+
+    <!-- Change cover -->
+    <string name="cover_change_title_playlist">Change playlist cover</string>
 </resources>

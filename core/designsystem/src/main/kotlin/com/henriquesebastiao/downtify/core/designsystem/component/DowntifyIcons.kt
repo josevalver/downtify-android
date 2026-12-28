@@ -174,6 +174,10 @@ object DowntifyIcons {
 
     @DrawableRes val OpenInNew = R.drawable.ic_open_in_new
 
+    @DrawableRes val Edit = R.drawable.ic_edit
+
+    @DrawableRes val Share = R.drawable.ic_share
+
     @DrawableRes val Coffee = R.drawable.ic_coffee
 
     @DrawableRes val Description = R.drawable.ic_description

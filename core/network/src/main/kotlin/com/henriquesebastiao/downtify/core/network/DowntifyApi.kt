@@ -27,6 +27,9 @@ import com.henriquesebastiao.downtify.core.network.dto.PlaybackActivityRequest
 import com.henriquesebastiao.downtify.core.network.dto.PlaylistDto
 import com.henriquesebastiao.downtify.core.network.dto.PlaylistFavoriteRequest
 import com.henriquesebastiao.downtify.core.network.dto.PlaylistFavoriteResponse
+import com.henriquesebastiao.downtify.core.network.dto.PlaylistRenameRequest
+import com.henriquesebastiao.downtify.core.network.dto.PlaylistTransferRequest
+import com.henriquesebastiao.downtify.core.network.dto.PlaylistVisibilityRequest
 import com.henriquesebastiao.downtify.core.network.dto.PodcastEpisodeDto
 import com.henriquesebastiao.downtify.core.network.dto.PodcastEpisodesDto
 import com.henriquesebastiao.downtify.core.network.dto.PodcastPlaybackRequest
@@ -37,6 +40,7 @@ import com.henriquesebastiao.downtify.core.network.dto.ServerInfoDto
 import com.henriquesebastiao.downtify.core.network.dto.SignInRequest
 import com.henriquesebastiao.downtify.core.network.dto.TrackMetadataBatchRequest
 import com.henriquesebastiao.downtify.core.network.dto.TrackMetadataBatchResponse
+import com.henriquesebastiao.downtify.core.network.dto.UserListDto
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import okhttp3.RequestBody
@@ -78,8 +82,29 @@ interface DowntifyApi {
     @GET("api/v1/playlists")
     suspend fun playlists(): List<PlaylistDto>
 
+    @POST("api/v1/playlists/rename")
+    suspend fun renamePlaylist(@Body body: PlaylistRenameRequest)
+
+    @DELETE("api/v1/playlists")
+    suspend fun deletePlaylist(@Query("name") name: String)
+
     @PUT("api/v1/playlists/favorite")
     suspend fun setPlaylistFavorite(@Body body: PlaylistFavoriteRequest): PlaylistFavoriteResponse
+
+    @PUT("api/v1/playlists/cover")
+    suspend fun updatePlaylistCover(@Query("name") name: String, @Body body: RequestBody)
+
+    @DELETE("api/v1/playlists/cover")
+    suspend fun removePlaylistCover(@Query("name") name: String)
+
+    @POST("api/v1/playlists/visibility")
+    suspend fun setPlaylistVisibility(@Body body: PlaylistVisibilityRequest)
+
+    @POST("api/v1/playlists/transfer")
+    suspend fun transferPlaylist(@Body body: PlaylistTransferRequest)
+
+    @GET("api/v1/usernames")
+    suspend fun usernames(): UserListDto
 
     @GET("api/v1/likes")
     suspend fun likes(): LikesDto

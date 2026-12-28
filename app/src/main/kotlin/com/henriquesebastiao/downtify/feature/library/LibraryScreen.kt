@@ -93,6 +93,7 @@ import com.henriquesebastiao.downtify.core.network.ServerUrls
 import com.henriquesebastiao.downtify.feature.artist.LocalArtistPicker
 import com.henriquesebastiao.downtify.feature.cover.CoverEditTarget
 import com.henriquesebastiao.downtify.feature.cover.LocalChangeCover
+import com.henriquesebastiao.downtify.feature.playlistmenu.LocalPlaylistMenu
 import com.henriquesebastiao.downtify.feature.report.LocalReportTrack
 import com.henriquesebastiao.downtify.feature.trash.LocalMoveToTrash
 import com.henriquesebastiao.downtify.ui.common.ArtistCard
@@ -125,6 +126,9 @@ fun LibraryRoute(
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val onPlaylistMenu = LocalPlaylistMenu.current?.let { menu ->
+        { item: PlaylistItem -> menu(item) }
+    }
     LibraryScreen(
         state = state,
         navigation = navigation,
@@ -136,6 +140,7 @@ fun LibraryRoute(
         onShuffle = viewModel::shuffle,
         onRefresh = viewModel::refresh,
         onPlaySong = viewModel::playSong,
+        onPlaylistMenu = onPlaylistMenu,
         trackActions = TrackActions(
             onToggleLike = viewModel::toggleLike,
             onAddToQueue = viewModel::addToQueue,
@@ -169,6 +174,7 @@ fun LibraryScreen(
     onPlaySong: (Int) -> Unit,
     onShuffle: () -> Unit = {},
     onSortDescending: (Boolean) -> Unit = {},
+    onPlaylistMenu: ((PlaylistItem) -> Unit)? = null,
     modifier: Modifier = Modifier,
     trackActions: TrackActions = TrackActions(),
 ) {
@@ -213,7 +219,7 @@ fun LibraryScreen(
                             else -> when (state.tab) {
                                 LibraryTab.Albums -> Albums(state, navigation)
                                 LibraryTab.Artists -> Artists(state, navigation)
-                                LibraryTab.Playlists -> Playlists(state, navigation)
+                                LibraryTab.Playlists -> Playlists(state, navigation, onPlaylistMenu)
                                 LibraryTab.Songs -> Songs(state, onPlaySong, trackActions)
                             }
                         }
@@ -618,7 +624,11 @@ private fun playlistSubtitle(item: PlaylistItem): String {
 }
 
 @Composable
-private fun Playlists(state: LibraryUiState, navigation: LibraryNavigation) {
+private fun Playlists(
+    state: LibraryUiState,
+    navigation: LibraryNavigation,
+    onPlaylistMenu: ((PlaylistItem) -> Unit)? = null,
+) {
     val covers = LocalCoverUrls.current
     val liked = stringResource(R.string.liked_songs)
     fun open(item: PlaylistItem) = item.playlist?.let { navigation.onPlaylist(it.name) } ?: navigation.onLiked()
@@ -648,6 +658,10 @@ private fun Playlists(state: LibraryUiState, navigation: LibraryNavigation) {
                         coverUrl = cover(item, 300),
                         onClick = { open(item) },
                         placeholderIcon = placeholder(item),
+                        onLongClick = onPlaylistMenu?.let { menu -> { menu(item) } },
+                        onLongClickLabel = item.playlist?.title?.let {
+                            stringResource(R.string.playlist_menu_long_press_label, it)
+                        },
                     )
                 }
             }
@@ -662,6 +676,10 @@ private fun Playlists(state: LibraryUiState, navigation: LibraryNavigation) {
                         coverUrl = cover(item, 150),
                         onClick = { open(item) },
                         placeholderIcon = placeholder(item),
+                        onLongClick = onPlaylistMenu?.let { menu -> { menu(item) } },
+                        onLongClickLabel = item.playlist?.title?.let {
+                            stringResource(R.string.playlist_menu_long_press_label, it)
+                        },
                     )
                 }
             }

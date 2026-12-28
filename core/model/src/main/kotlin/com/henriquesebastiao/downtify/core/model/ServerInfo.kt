@@ -44,6 +44,10 @@ data class Capabilities(
     val reports: Boolean = false,
     /** Whether the server records added artists and exposes `GET /api/v1/artists/added`. */
     val artistAdds: Boolean = false,
+    /** Whether the server supports playlist editing routes (rename, cover, share). */
+    val playlistEditing: Boolean = false,
+    /** Whether the server supports the playlist delete route. */
+    val playlistDelete: Boolean = false,
 )
 
 data class Transcoding(

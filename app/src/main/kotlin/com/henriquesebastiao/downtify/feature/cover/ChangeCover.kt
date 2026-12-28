@@ -80,6 +80,7 @@ sealed interface CoverEditTarget {
     data class Track(val track: com.henriquesebastiao.downtify.core.model.Track) : CoverEditTarget
     data class Album(val album: com.henriquesebastiao.downtify.core.model.Album) : CoverEditTarget
     data class Artist(val artist: com.henriquesebastiao.downtify.core.model.Artist) : CoverEditTarget
+    data class Playlist(val playlist: com.henriquesebastiao.downtify.core.model.Playlist) : CoverEditTarget
 }
 
 /** Handle passed to track rows and screen headers to open the shared cover editor. */
@@ -410,6 +411,7 @@ private fun titleFor(target: CoverEditTarget): Int = when (target) {
     is CoverEditTarget.Track -> R.string.cover_change_title_track
     is CoverEditTarget.Album -> R.string.cover_change_title_album
     is CoverEditTarget.Artist -> R.string.cover_change_title_artist
+    is CoverEditTarget.Playlist -> R.string.cover_change_title_playlist
 }
 
 @StringRes
@@ -422,6 +424,7 @@ private fun showRemoveButton(target: CoverEditTarget): Boolean = when (target) {
     is CoverEditTarget.Track -> target.track.hasCover
     is CoverEditTarget.Album -> target.album.coverTrackId != null
     is CoverEditTarget.Artist -> true
+    is CoverEditTarget.Playlist -> target.playlist.cover.isNotBlank()
 }
 
 @Composable

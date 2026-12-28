@@ -138,6 +138,18 @@ class ContractParsingTest {
     }
 
     @Test
+    fun `capabilities playlist editing and delete parse and default to false`() {
+        val absent = NetworkJson.decodeFromString<ServerInfoDto>("""{"capabilities":{}}""").toModel()
+        assertFalse(absent.capabilities.playlistEditing)
+        assertFalse(absent.capabilities.playlistDelete)
+        val explicit = NetworkJson.decodeFromString<ServerInfoDto>(
+            """{"capabilities":{"playlist_editing":true,"playlist_delete":true}}""",
+        ).toModel()
+        assertTrue(explicit.capabilities.playlistEditing)
+        assertTrue(explicit.capabilities.playlistDelete)
+    }
+
+    @Test
     fun `report request serializes and response tolerates unknown fields`() {
         val body = NetworkJson.encodeToString(
             ReportRequestDto.serializer(),

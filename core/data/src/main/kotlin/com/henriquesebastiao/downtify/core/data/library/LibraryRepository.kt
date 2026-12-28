@@ -21,8 +21,14 @@ import com.henriquesebastiao.downtify.core.model.LyricsTiming
 import com.henriquesebastiao.downtify.core.model.Playlist
 import com.henriquesebastiao.downtify.core.network.ApiFactory
 import com.henriquesebastiao.downtify.core.network.DowntifyApi
+import com.henriquesebastiao.downtify.core.network.NetworkJson
+import com.henriquesebastiao.downtify.core.network.dto.ErrorResponseDto
 import com.henriquesebastiao.downtify.core.network.dto.LikeRequest
 import com.henriquesebastiao.downtify.core.network.dto.PlaylistFavoriteRequest
+import com.henriquesebastiao.downtify.core.network.dto.PlaylistRenameRequest
+import com.henriquesebastiao.downtify.core.network.dto.PlaylistTransferRequest
+import com.henriquesebastiao.downtify.core.network.dto.PlaylistVisibilityRequest
+import com.henriquesebastiao.downtify.core.network.dto.UserListDto
 import com.henriquesebastiao.downtify.core.network.session.SessionStore
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -49,9 +55,15 @@ sealed interface SyncStatus {
     data class Failed(val offline: Boolean) : SyncStatus
 }
 
+/** Result of a playlist management operation. */
+sealed interface PlaylistManageResult {
+    data object Success : PlaylistManageResult
+    data class Error(val code: String? = null) : PlaylistManageResult
+}
+
 /** The synced library, playlists and likes, and keeping them in step with the server. */
 // Server calls here fail soft: any error leaves the local library as it was.
-@Suppress("TooGenericExceptionCaught")
+@Suppress("TooGenericExceptionCaught", "TooManyFunctions")
 @Singleton
 class LibraryRepository @Inject constructor(
     private val db: DowntifyDatabase,
@@ -141,8 +153,6 @@ class LibraryRepository @Inject constructor(
         db.addedArtists().upsert(AddedArtistEntity(canonicalId, canonicalName, System.currentTimeMillis()))
     }
 
-    private fun api(): DowntifyApi? = sessions.current?.let { apis.create(it.baseUrl) }
-
     /**
      * Pulls the library feed, then playlists and likes. [refresh] asks the server
      * to rescan its folder now (pull to refresh). Returns false when the server
@@ -175,7 +185,9 @@ class LibraryRepository @Inject constructor(
     }
 
     suspend fun refreshLikes() {
-        api()?.let { runCatching { refreshLikes(it) }.onFailure { if (it is CancellationException) throw it } }
+        api(sessions, apis)?.let {
+            runCatching { refreshLikes(it) }.onFailure { if (it is CancellationException) throw it }
+        }
     }
 
     suspend fun setPlaylistFavorite(name: String, favorite: Boolean): Boolean {
@@ -194,11 +206,56 @@ class LibraryRepository @Inject constructor(
         }
     }
 
+    /** Renames a manual playlist owned by this user (or by an admin). */
+    suspend fun renamePlaylist(name: String, newName: String): PlaylistManageResult = manage(sessions, apis) {
+        it.renamePlaylist(PlaylistRenameRequest(name, newName))
+        refreshPlaylists(it)
+    }
+
+    /** Deletes a manual playlist owned by this user (or by an admin). */
+    suspend fun deletePlaylist(name: String): PlaylistManageResult = manage(sessions, apis) {
+        it.deletePlaylist(name)
+        refreshPlaylists(it)
+    }
+
+    /** Sets a playlist's visibility and shared users/editors. */
+    suspend fun setPlaylistVisibility(
+        name: String,
+        visibility: String,
+        sharedWith: List<String>,
+        editors: List<String>,
+    ): PlaylistManageResult = manage(sessions, apis) {
+        it.setPlaylistVisibility(
+            PlaylistVisibilityRequest(name, visibility, sharedWith, editors),
+        )
+        refreshPlaylists(it)
+    }
+
+    /** Transfers ownership of a manual playlist to another user (admin only). */
+    suspend fun transferPlaylist(name: String, newOwner: String): PlaylistManageResult = manage(sessions, apis) {
+        it.transferPlaylist(PlaylistTransferRequest(name, newOwner))
+        refreshPlaylists(it)
+    }
+
+    /** Usernames available for pickers, or an empty list when the server has no route. */
+    @Suppress("SwallowedException")
+    suspend fun usernames(): List<String> {
+        val api = api(sessions, apis) ?: return emptyList()
+        return try {
+            api.usernames().usernames
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not load usernames", e)
+            emptyList()
+        }
+    }
+
     /** Likes or unlikes [trackId] here at once, then on the server; undone if the server says no. */
     suspend fun setLiked(trackId: String, liked: Boolean): Boolean {
         val likes = db.likes()
         if (liked) likes.upsert(listOf(LikeEntity(trackId, (likes.minPosition() ?: 0) - 1))) else likes.delete(trackId)
-        val api = api() ?: return false
+        val api = api(sessions, apis) ?: return false
         return try {
             api.setLike(LikeRequest(trackId, liked))
             true
@@ -217,7 +274,7 @@ class LibraryRepository @Inject constructor(
      */
     suspend fun lyrics(trackId: String): Lyrics {
         lyricsCache[trackId]?.let { return it }
-        val api = api() ?: return Lyrics.Empty
+        val api = api(sessions, apis) ?: return Lyrics.Empty
         return try {
             withContext(Dispatchers.Default) { api.lyrics(trackId).toModel() }.also { lyricsCache.put(trackId, it) }
         } catch (e: CancellationException) {
@@ -253,6 +310,11 @@ class LibraryRepository @Inject constructor(
         db.tracks().bumpCoverRevisions(trackIds)
     }
 
+    suspend fun refreshPlaylists() {
+        val api = api(sessions, apis) ?: return
+        refreshPlaylists(api)
+    }
+
     private suspend fun refreshPlaylists(api: DowntifyApi) {
         val remote = api.playlists()
         db.withTransaction {
@@ -260,14 +322,20 @@ class LibraryRepository @Inject constructor(
             db.playlists().upsert(
                 remote.mapIndexed { index, p ->
                     PlaylistEntity(
-                        p.name,
-                        p.liked,
-                        p.cover,
-                        index,
-                        p.trackIds,
-                        p.favorite == true,
-                        p.displayName,
-                        p.favorite != null,
+                        name = p.name,
+                        liked = p.liked,
+                        cover = p.cover,
+                        position = index,
+                        trackIds = p.trackIds,
+                        favorite = p.favorite == true,
+                        displayName = p.displayName,
+                        favoriteSupported = p.favorite != null,
+                        manual = p.manual,
+                        owner = p.owner,
+                        mine = p.mine,
+                        visibility = p.visibility,
+                        sharedWithMe = p.sharedWithMe,
+                        canEditTracks = p.canEditTracks,
                     )
                 },
             )
@@ -297,3 +365,32 @@ class LibraryRepository @Inject constructor(
         const val LYRICS_CACHE_SIZE = 32
     }
 }
+
+private fun api(sessions: SessionStore, apis: ApiFactory): DowntifyApi? =
+    sessions.current?.let { apis.create(it.baseUrl) }
+
+@Suppress("TooGenericExceptionCaught")
+private suspend fun manage(
+    sessions: SessionStore,
+    apis: ApiFactory,
+    block: suspend (DowntifyApi) -> Unit,
+): PlaylistManageResult {
+    val api = api(sessions, apis) ?: return PlaylistManageResult.Error("not_paired")
+    return try {
+        block(api)
+        PlaylistManageResult.Success
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: HttpException) {
+        PlaylistManageResult.Error(errorCode(e))
+    } catch (e: Exception) {
+        Log.w("LibraryRepository", "Playlist manage failed", e)
+        PlaylistManageResult.Error(null)
+    }
+}
+
+private fun errorCode(e: HttpException): String? = runCatching {
+    e.response()?.errorBody()?.string()?.let { body ->
+        NetworkJson.decodeFromString(ErrorResponseDto.serializer(), body).detail?.code
+    }
+}.getOrNull()

@@ -9,6 +9,7 @@ import com.henriquesebastiao.downtify.core.data.library.CoverCandidate
 import com.henriquesebastiao.downtify.core.data.library.CoverCandidatesResult
 import com.henriquesebastiao.downtify.core.data.library.CoverEditRepository
 import com.henriquesebastiao.downtify.core.data.library.CoverEditResult
+import com.henriquesebastiao.downtify.core.data.library.LibraryRepository
 import com.henriquesebastiao.downtify.core.data.podcasts.PodcastSubscriptionRepository
 import com.henriquesebastiao.downtify.core.data.podcasts.SignInResult
 import com.henriquesebastiao.downtify.core.model.Album
@@ -43,6 +44,7 @@ class ChangeCoverViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val repository = mockk<CoverEditRepository>()
+    private val library = mockk<LibraryRepository>()
     private val subscriptions = mockk<PodcastSubscriptionRepository>()
     private val context: Context = ApplicationProvider.getApplicationContext()
 
@@ -54,6 +56,7 @@ class ChangeCoverViewModelTest {
         every { repository.artistPhotoChanged } returns MutableSharedFlow<ArtistPhotoChange>()
         coEvery { repository.bumpArtistPhoto(any(), any()) } returns Unit
         coEvery { repository.signalArtistPhotoChanged(any(), any()) } returns Unit
+        coEvery { library.refreshPlaylists() } returns Unit
     }
 
     @After
@@ -69,7 +72,7 @@ class ChangeCoverViewModelTest {
         coEvery { repository.updateTrackCover(any(), any(), any()) } returns CoverEditResult.Ok()
         coEvery { repository.bumpTrackRevision(any()) } returns Unit
 
-        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        val model = ChangeCoverViewModel(repository, library, subscriptions, context)
         model.open(CoverEditTarget.Track(track))
         advanceUntilIdle()
 
@@ -91,7 +94,7 @@ class ChangeCoverViewModelTest {
         coEvery { repository.updateTrackCover(any(), any(), any()) } returns CoverEditResult.Ok()
         coEvery { repository.bumpTrackRevision(any()) } returns Unit
 
-        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        val model = ChangeCoverViewModel(repository, library, subscriptions, context)
         model.open(CoverEditTarget.Track(track))
         advanceUntilIdle()
         model.selectCandidate(candidate)
@@ -112,7 +115,7 @@ class ChangeCoverViewModelTest {
         coEvery { repository.downloadImageBytes("https://x/file.txt") } returns
             ImageDownloadResult.UnsupportedFormat("text/plain")
 
-        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        val model = ChangeCoverViewModel(repository, library, subscriptions, context)
         model.open(CoverEditTarget.Track(track))
         advanceUntilIdle()
         model.selectCandidate(candidate)
@@ -135,7 +138,7 @@ class ChangeCoverViewModelTest {
         coEvery { repository.updateTrackCover(any(), any(), any()) } returns
             CoverEditResult.Failed("HTTP 404", status = 404, code = "not_found")
 
-        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        val model = ChangeCoverViewModel(repository, library, subscriptions, context)
         model.open(CoverEditTarget.Track(track))
         advanceUntilIdle()
         model.upload(byteArrayOf(), "image/jpeg")
@@ -150,7 +153,7 @@ class ChangeCoverViewModelTest {
 
     @Test
     fun `state flow emits initial hidden`() = runTest(dispatcher) {
-        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        val model = ChangeCoverViewModel(repository, library, subscriptions, context)
         model.uiState.test {
             assertEquals(ChangeCoverUiState.Hidden, awaitItem())
         }
@@ -170,7 +173,7 @@ class ChangeCoverViewModelTest {
         coEvery { repository.updateTrackCover(any(), any(), any()) } returns CoverEditResult.Ok()
         coEvery { repository.bumpTrackRevision(any()) } returns Unit
 
-        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        val model = ChangeCoverViewModel(repository, library, subscriptions, context)
         model.open(CoverEditTarget.Track(track))
         advanceUntilIdle()
 
@@ -195,7 +198,7 @@ class ChangeCoverViewModelTest {
             listOf(spotify, deezer),
         )
 
-        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        val model = ChangeCoverViewModel(repository, library, subscriptions, context)
         model.open(CoverEditTarget.Track(track))
         advanceUntilIdle()
 
@@ -216,7 +219,7 @@ class ChangeCoverViewModelTest {
         coEvery { repository.updateArtistPhotoFromUrlFork(artist, candidate.url) } returns
             CoverEditResult.Ok()
 
-        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        val model = ChangeCoverViewModel(repository, library, subscriptions, context)
         model.open(CoverEditTarget.Artist(artist))
         advanceUntilIdle()
         model.selectCandidate(candidate)
@@ -242,7 +245,7 @@ class ChangeCoverViewModelTest {
             .returnsMany(CoverEditResult.WebSessionExpired, CoverEditResult.Ok())
         coEvery { subscriptions.signIn("admin", "secret") } returns SignInResult.Success
 
-        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        val model = ChangeCoverViewModel(repository, library, subscriptions, context)
         model.open(CoverEditTarget.Artist(artist))
         advanceUntilIdle()
         model.selectCandidate(candidate)
@@ -271,7 +274,7 @@ class ChangeCoverViewModelTest {
             .returnsMany(CoverEditResult.WebSessionExpired, CoverEditResult.Ok())
         coEvery { subscriptions.signIn("admin", "secret") } returns SignInResult.Success
 
-        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        val model = ChangeCoverViewModel(repository, library, subscriptions, context)
         model.open(CoverEditTarget.Artist(artist))
         advanceUntilIdle()
         model.upload(byteArrayOf(1), "image/jpeg")
@@ -297,7 +300,7 @@ class ChangeCoverViewModelTest {
             .returnsMany(CoverEditResult.WebSessionExpired, CoverEditResult.Ok())
         coEvery { subscriptions.signIn("admin", "secret") } returns SignInResult.Success
 
-        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        val model = ChangeCoverViewModel(repository, library, subscriptions, context)
         model.open(CoverEditTarget.Artist(artist))
         advanceUntilIdle()
         model.remove()
@@ -324,7 +327,7 @@ class ChangeCoverViewModelTest {
         coEvery { repository.updateArtistPhotoFromUrlFork(artist, candidate.url) } returns
             CoverEditResult.Failed("HTTP 401", status = 401, code = "unauthorized")
 
-        val model = ChangeCoverViewModel(repository, subscriptions, context)
+        val model = ChangeCoverViewModel(repository, library, subscriptions, context)
         model.open(CoverEditTarget.Artist(artist))
         advanceUntilIdle()
         model.selectCandidate(candidate)
