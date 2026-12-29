@@ -6,6 +6,7 @@ import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -199,6 +200,34 @@ class CrashLogWriterTest {
         }
 
         assertTrue("cancellation was swallowed", thrown is CancellationException)
+    }
+
+    @Test
+    fun recordLastBreadcrumbIncludesAgeAndDisclaimer() {
+        val now = 1_700_000_000_000L
+        val writer = CrashLogWriter(temp.root, clock = { now })
+        val breadcrumb = DiagnosticBreadcrumb(
+            screen = ScreenBreadcrumb.Library("Playlists", "Grid"),
+            layout = LayoutBreadcrumb(0, 5, 6, 12),
+            memory = MemoryBreadcrumb(64_000, 128_000, 16_000),
+            monotonicMillis = 12_000L,
+            wallClockMillis = now - 4_000L,
+        )
+
+        writer.recordLastBreadcrumb(breadcrumb)
+
+        val files = crashLogs()
+        assertEquals(1, files.size)
+        val content = files.single().readText()
+        assertTrue("missing disclaimer", content.contains("Last observed state; not proof of cause"))
+        assertTrue("missing age", content.contains("Age: 4s"))
+        assertTrue("missing tab", content.contains("Tab: Playlists"))
+        assertTrue("missing layout", content.contains("Layout mode: Grid"))
+        assertTrue("missing first index", content.contains("First visible index: 0"))
+        assertTrue("missing last index", content.contains("Last visible index: 5"))
+        assertTrue("missing memory used", content.contains("Memory used: 64000 KB"))
+        assertTrue("missing build", content.contains(BuildConfig.GIT_SHA))
+        assertFalse("must not contain user content", content.contains("Liked songs"))
     }
 
     private fun crashLogs(): List<File> = temp.root

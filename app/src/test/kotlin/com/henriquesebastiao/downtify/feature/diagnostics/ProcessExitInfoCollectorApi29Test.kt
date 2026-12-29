@@ -31,6 +31,7 @@ class ProcessExitInfoCollectorApi29Test {
             logsDir = temp.root,
             scope = CoroutineScope(UnconfinedTestDispatcher()),
             source = source,
+            breadcrumbStore = BreadcrumbStore.create(temp.root),
             clock = { 1_700_000_000_000L },
         )
 

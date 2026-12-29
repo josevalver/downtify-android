@@ -93,6 +93,7 @@ import com.henriquesebastiao.downtify.core.network.ServerUrls
 import com.henriquesebastiao.downtify.feature.artist.LocalArtistPicker
 import com.henriquesebastiao.downtify.feature.cover.CoverEditTarget
 import com.henriquesebastiao.downtify.feature.cover.LocalChangeCover
+import com.henriquesebastiao.downtify.feature.diagnostics.LocalBreadcrumbCollector
 import com.henriquesebastiao.downtify.feature.playlistmenu.LocalPlaylistMenu
 import com.henriquesebastiao.downtify.feature.report.LocalReportTrack
 import com.henriquesebastiao.downtify.feature.trash.LocalMoveToTrash
@@ -520,10 +521,17 @@ private fun BoxScope.scrollbarPlacement(): Modifier = Modifier
 @Composable
 private fun Albums(state: LibraryUiState, navigation: LibraryNavigation) {
     val covers = LocalCoverUrls.current
+    val collector = LocalBreadcrumbCollector.current
     if (state.albums.isEmpty()) return Empty(R.string.library_empty_albums)
     Box(Modifier.fillMaxSize()) {
         if (state.layout == LibraryLayout.Grid) {
             val grid = rememberLazyGridState()
+            collector?.CaptureLibraryGrid(
+                tab = LibraryTab.Albums,
+                layout = state.layout,
+                totalCount = state.albums.size,
+                state = grid,
+            )
             LazyVerticalGrid(
                 columns = gridCells,
                 state = grid,
@@ -541,6 +549,12 @@ private fun Albums(state: LibraryUiState, navigation: LibraryNavigation) {
             Scrollbar(grid)
         } else {
             val list = rememberLazyListState()
+            collector?.CaptureLibraryList(
+                tab = LibraryTab.Albums,
+                layout = state.layout,
+                totalCount = state.albums.size,
+                state = list,
+            )
             LazyColumn(Modifier.fillMaxSize(), list, contentPadding = listPadding, verticalArrangement = listGap) {
                 items(state.albums, key = { it.id }) { album ->
                     CoverItem(
@@ -559,6 +573,7 @@ private fun Albums(state: LibraryUiState, navigation: LibraryNavigation) {
 @Composable
 private fun Artists(state: LibraryUiState, navigation: LibraryNavigation) {
     val covers = LocalCoverUrls.current
+    val collector = LocalBreadcrumbCollector.current
     val artists = if (state.showLovedOnly) {
         state.artists.filter { state.artistFold.isLoved(it.id, state.lovedArtistIds) }
     } else {
@@ -572,6 +587,12 @@ private fun Artists(state: LibraryUiState, navigation: LibraryNavigation) {
     Box(Modifier.fillMaxSize()) {
         if (state.layout == LibraryLayout.Grid) {
             val grid = rememberLazyGridState()
+            collector?.CaptureLibraryGrid(
+                tab = LibraryTab.Artists,
+                layout = state.layout,
+                totalCount = artists.size,
+                state = grid,
+            )
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 104.dp),
                 state = grid,
@@ -589,6 +610,12 @@ private fun Artists(state: LibraryUiState, navigation: LibraryNavigation) {
             Scrollbar(grid)
         } else {
             val list = rememberLazyListState()
+            collector?.CaptureLibraryList(
+                tab = LibraryTab.Artists,
+                layout = state.layout,
+                totalCount = artists.size,
+                state = list,
+            )
             LazyColumn(Modifier.fillMaxSize(), list, contentPadding = listPadding, verticalArrangement = listGap) {
                 items(artists, key = { it.id }) { artist ->
                     CoverItem(
@@ -630,6 +657,7 @@ private fun Playlists(
     onPlaylistMenu: ((PlaylistItem) -> Unit)? = null,
 ) {
     val covers = LocalCoverUrls.current
+    val collector = LocalBreadcrumbCollector.current
     val liked = stringResource(R.string.liked_songs)
     fun open(item: PlaylistItem) = item.playlist?.let { navigation.onPlaylist(it.name) } ?: navigation.onLiked()
 
@@ -643,6 +671,12 @@ private fun Playlists(
     Box(Modifier.fillMaxSize()) {
         if (state.layout == LibraryLayout.Grid) {
             val grid = rememberLazyGridState()
+            collector?.CaptureLibraryGrid(
+                tab = LibraryTab.Playlists,
+                layout = state.layout,
+                totalCount = state.playlists.size,
+                state = grid,
+            )
             LazyVerticalGrid(
                 columns = gridCells,
                 state = grid,
@@ -668,6 +702,12 @@ private fun Playlists(
             Scrollbar(grid)
         } else {
             val list = rememberLazyListState()
+            collector?.CaptureLibraryList(
+                tab = LibraryTab.Playlists,
+                layout = state.layout,
+                totalCount = state.playlists.size,
+                state = list,
+            )
             LazyColumn(Modifier.fillMaxSize(), list, contentPadding = listPadding, verticalArrangement = listGap) {
                 items(state.playlists, key = { it.playlist?.name ?: "" }) { item ->
                     CoverItem(
@@ -691,9 +731,16 @@ private fun Playlists(
 @Composable
 private fun Songs(state: LibraryUiState, onPlay: (Int) -> Unit, actions: TrackActions) {
     val covers = LocalCoverUrls.current
+    val collector = LocalBreadcrumbCollector.current
     if (state.songs.isEmpty()) return Empty(R.string.library_empty_songs)
     Box(Modifier.fillMaxSize()) {
         val list = rememberLazyListState()
+        collector?.CaptureLibraryList(
+            tab = LibraryTab.Songs,
+            layout = LibraryLayout.List,
+            totalCount = state.songs.size,
+            state = list,
+        )
         LazyColumn(Modifier.fillMaxSize(), list, contentPadding = listPadding, verticalArrangement = songsGap) {
             itemsIndexed(state.songs, key = { _, track: Track -> track.id }) { index, track ->
                 TrackItem(

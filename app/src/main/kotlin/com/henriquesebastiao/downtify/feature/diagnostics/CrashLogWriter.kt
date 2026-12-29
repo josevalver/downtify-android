@@ -40,6 +40,48 @@ class CrashLogWriter(private val logsDir: File, private val clock: () -> Long = 
     }
 
     /**
+     * Writes the last saved [breadcrumb] as a crash log the user can share.
+     *
+     * The output is explicitly labelled "last observed state; not proof of cause"
+     * and includes the breadcrumb's age in seconds so data from an unrelated
+     * earlier session is easy to distinguish.
+     *
+     * Returns true when the report was successfully persisted.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    fun recordLastBreadcrumb(breadcrumb: DiagnosticBreadcrumb): Boolean = try {
+        val timestamp = formatTimestamp(clock())
+        File(logsDir, "crash-$timestamp-breadcrumb.txt").bufferedWriter().use { writer ->
+            writer.appendLine("Type: Last observed state; not proof of cause")
+            writer.appendLine("Time: ${formatReadableTime(breadcrumb.wallClockMillis)}")
+            writer.appendLine("Age: ${(clock() - breadcrumb.wallClockMillis) / 1000}s")
+            writer.appendLine("Monotonic: ${breadcrumb.monotonicMillis}ms")
+            val screen = breadcrumb.screen as ScreenBreadcrumb.Library
+            writer.appendLine("Screen: library")
+            writer.appendLine("Tab: ${screen.tab}")
+            writer.appendLine("Layout mode: ${screen.layoutMode}")
+            breadcrumb.layout?.let { layout ->
+                writer.appendLine("First visible index: ${layout.firstVisibleIndex}")
+                writer.appendLine("Last visible index: ${layout.lastVisibleIndex}")
+                writer.appendLine("Visible rows: ${layout.visibleCount}")
+                writer.appendLine("Total rows: ${layout.totalCount}")
+            }
+            writer.appendLine("Memory used: ${breadcrumb.memory.usedKbytes} KB")
+            writer.appendLine("Memory total: ${breadcrumb.memory.totalKbytes} KB")
+            writer.appendLine("Memory threshold: ${breadcrumb.memory.thresholdKbytes} KB")
+            writer.appendLine(
+                "Recording build: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) ${BuildConfig.GIT_SHA}",
+            )
+        }
+        prune()
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
+    }
+
+    /**
      * Writes an OS process exit [report] and prunes old logs. The file name uses
      * the event timestamp plus a stable SHA-256 suffix derived from the exit
      * identity, so distinct exits at the same millisecond do not collide.

@@ -52,7 +52,7 @@ Compose:
     active: true
   CompositionLocalAllowlist:
     active: true
-    allowedCompositionLocals: LocalDowntifyColors,LocalFloatingNavBar
+    allowedCompositionLocals: LocalDowntifyColors,LocalFloatingNavBar,LocalBreadcrumbCollector
   PreviewPublic:
     active: false
   ModifierNotUsedAtRoot:

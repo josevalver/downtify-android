@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -112,6 +113,132 @@ class ProcessExitInfoCollectorTest {
         assertTrue(crashLogs().isEmpty())
     }
 
+    @Test
+    fun unexpectedMatchingExitMergesBreadcrumbThenClearsStore() = runTest {
+        val store = BreadcrumbStore.create(temp.root)
+        val deathTime = 1_700_000_000_000L
+        val breadcrumb = DiagnosticBreadcrumb(
+            screen = ScreenBreadcrumb.Library("Playlists", "Grid"),
+            memory = MemoryBreadcrumb(1, 2, 3),
+            monotonicMillis = 1L,
+            wallClockMillis = deathTime,
+        )
+        store.write(breadcrumb)
+        val report = ProcessExitReport(deathTime, "main", ApplicationExitInfo.REASON_OTHER, 0, 100, 1000, 2000)
+
+        createCollector(FakeProcessExitSource(listOf(report))).collect()
+
+        val logs = crashLogs()
+        assertEquals(2, logs.size)
+        val texts = logs.map { it.readText() }
+        assertTrue(texts.any { it.contains("Last observed state; not proof of cause") })
+        assertTrue(texts.any { it.contains("Reason: OTHER") })
+        assertNull(store.read())
+    }
+
+    @Test
+    fun normalExitDoesNotCreateBreadcrumbReportAndPreservesStore() = runTest {
+        val store = BreadcrumbStore.create(temp.root)
+        val breadcrumb = DiagnosticBreadcrumb(
+            screen = ScreenBreadcrumb.Library("Playlists", "Grid"),
+            memory = MemoryBreadcrumb(1, 2, 3),
+            monotonicMillis = 1L,
+            wallClockMillis = 1_700_000_000_000L,
+        )
+        store.write(breadcrumb)
+        val source = FakeProcessExitSource(
+            listOf(
+                ProcessExitReport(1_700_000_000_000L, "main", ApplicationExitInfo.REASON_EXIT_SELF, 0, 100, 1000, 2000),
+                ProcessExitReport(
+                    1_700_000_000_000L,
+                    "main",
+                    ApplicationExitInfo.REASON_USER_REQUESTED,
+                    0,
+                    100,
+                    1000,
+                    2000,
+                ),
+                ProcessExitReport(
+                    1_700_000_000_000L,
+                    "main",
+                    ApplicationExitInfo.REASON_USER_STOPPED,
+                    0,
+                    100,
+                    1000,
+                    2000,
+                ),
+            ),
+        )
+
+        createCollector(source).collect()
+
+        assertTrue("no crash logs should be written for normal exits", crashLogs().isEmpty())
+        assertEquals("breadcrumb store should be preserved", breadcrumb, store.read())
+    }
+
+    @Test
+    fun noUnexpectedExitDoesNotCreateBreadcrumbReportAndPreservesStore() = runTest {
+        val store = BreadcrumbStore.create(temp.root)
+        val breadcrumb = DiagnosticBreadcrumb(
+            screen = ScreenBreadcrumb.Library("Playlists", "Grid"),
+            memory = MemoryBreadcrumb(1, 2, 3),
+            monotonicMillis = 1L,
+            wallClockMillis = 1_700_000_000_000L,
+        )
+        store.write(breadcrumb)
+
+        createCollector(FakeProcessExitSource(emptyList())).collect()
+
+        assertTrue("no crash logs should be written when there is no death", crashLogs().isEmpty())
+        assertEquals("breadcrumb store should be preserved", breadcrumb, store.read())
+    }
+
+    @Test
+    fun unexpectedExitOutsideToleranceDoesNotMergeBreadcrumb() = runTest {
+        val store = BreadcrumbStore.create(temp.root)
+        val breadcrumb = DiagnosticBreadcrumb(
+            screen = ScreenBreadcrumb.Library("Playlists", "Grid"),
+            memory = MemoryBreadcrumb(1, 2, 3),
+            monotonicMillis = 1L,
+            wallClockMillis = 1_700_000_000_000L,
+        )
+        store.write(breadcrumb)
+        // More than 60 seconds away from the breadcrumb, so not a plausible match.
+        val report = ProcessExitReport(1_700_000_100_000L, "main", ApplicationExitInfo.REASON_OTHER, 0, 100, 1000, 2000)
+
+        createCollector(FakeProcessExitSource(listOf(report))).collect()
+
+        val logs = crashLogs()
+        assertEquals(1, logs.size)
+        assertTrue(logs.single().readText().contains("Reason: OTHER"))
+        assertEquals("breadcrumb store should be preserved when exit is unrelated", breadcrumb, store.read())
+    }
+
+    @Test
+    fun postDeathBreadcrumbFromStartupRaceIsNotMergedAndStaysInStore() = runTest {
+        val store = BreadcrumbStore.create(temp.root)
+        val deathTime = 1_700_000_000_000L
+        // A breadcrumb written after the process death can only happen from a
+        // startup race where the UI composes before the exit collector runs.
+        val postDeathBreadcrumb = DiagnosticBreadcrumb(
+            screen = ScreenBreadcrumb.Library("Playlists", "Grid"),
+            memory = MemoryBreadcrumb(1, 2, 3),
+            monotonicMillis = 1L,
+            wallClockMillis = deathTime + 10_000L,
+        )
+        store.write(postDeathBreadcrumb)
+        val report = ProcessExitReport(deathTime, "main", ApplicationExitInfo.REASON_OTHER, 0, 100, 1000, 2000)
+
+        createCollector(FakeProcessExitSource(listOf(report))).collect()
+
+        // Only the exit log should be recorded; the post-death breadcrumb must
+        // remain in the store because it is not a plausible witness of the death.
+        val logs = crashLogs()
+        assertEquals(1, logs.size)
+        assertTrue(logs.single().readText().contains("Reason: OTHER"))
+        assertEquals(postDeathBreadcrumb, store.read())
+    }
+
     private fun crashLogs(): List<File> {
         val dir = File(temp.root, "crash-logs")
         return dir.listFiles { it.isFile && it.name.startsWith("crash-") && it.name.endsWith(".txt") }
@@ -131,13 +258,17 @@ class ProcessExitInfoCollectorTest {
         )}-exit-${report.identityKey()}.txt"
     }
 
-    private fun createCollector(source: FakeProcessExitSource, clock: () -> Long = defaultClock()) =
-        ProcessExitInfoCollector(
-            logsDir = temp.root,
-            scope = scope,
-            source = source,
-            clock = clock,
-        )
+    private fun createCollector(
+        source: FakeProcessExitSource,
+        clock: () -> Long = defaultClock(),
+        breadcrumbStore: BreadcrumbStore = BreadcrumbStore.create(temp.root),
+    ) = ProcessExitInfoCollector(
+        logsDir = temp.root,
+        scope = scope,
+        source = source,
+        breadcrumbStore = breadcrumbStore,
+        clock = clock,
+    )
 
     private fun defaultClock(): () -> Long {
         var time = 1_700_000_000_000L

@@ -6,6 +6,7 @@ import com.henriquesebastiao.downtify.core.data.session.ServerRepository
 import com.henriquesebastiao.downtify.core.data.settings.SettingsRepository
 import com.henriquesebastiao.downtify.core.data.settings.UserSettings
 import com.henriquesebastiao.downtify.core.model.PairingPayload
+import com.henriquesebastiao.downtify.feature.diagnostics.BreadcrumbCollector
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,8 +26,11 @@ sealed interface AppState {
 }
 
 @HiltViewModel
-class MainViewModel @Inject constructor(private val server: ServerRepository, settings: SettingsRepository) :
-    ViewModel() {
+class MainViewModel @Inject constructor(
+    private val server: ServerRepository,
+    settings: SettingsRepository,
+    val breadcrumbCollector: BreadcrumbCollector,
+) : ViewModel() {
     private val loaded = MutableStateFlow(false)
     private val pendingPairing = MutableStateFlow<PairingPayload?>(null)
 

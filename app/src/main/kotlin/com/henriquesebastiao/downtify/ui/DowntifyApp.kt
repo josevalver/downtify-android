@@ -77,6 +77,7 @@ import com.henriquesebastiao.downtify.feature.artist.LocalArtistPicker
 import com.henriquesebastiao.downtify.feature.collection.CollectionRoute
 import com.henriquesebastiao.downtify.feature.connect.ConnectRoute
 import com.henriquesebastiao.downtify.feature.cover.ChangeCoverHost
+import com.henriquesebastiao.downtify.feature.diagnostics.LocalBreadcrumbCollector
 import com.henriquesebastiao.downtify.feature.discover.DiscoverRoute
 import com.henriquesebastiao.downtify.feature.downloads.DownloadsRoute
 import com.henriquesebastiao.downtify.feature.home.HomeRoute
@@ -157,7 +158,10 @@ fun DowntifyApp(viewModel: MainViewModel, modifier: Modifier = Modifier) {
             is AppState.Paired -> {
                 // Opening a pairing link while paired does nothing: unpair in Settings first.
                 LaunchedEffect(pairingRequest) { if (pairingRequest != null) viewModel.consumePairingRequest() }
-                CompositionLocalProvider(LocalCoverUrls provides remember(state.baseUrl) { CoverUrls(state.baseUrl) }) {
+                CompositionLocalProvider(
+                    LocalCoverUrls provides remember(state.baseUrl) { CoverUrls(state.baseUrl) },
+                    LocalBreadcrumbCollector provides viewModel.breadcrumbCollector,
+                ) {
                     MainShell()
                 }
             }
